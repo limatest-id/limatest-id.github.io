@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ujian Sekolah – Masuk</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--card:light-dark(#fff,#221f1c);--ink:light-dark(#141414,#f1eee9);--muted:light-dark(#5c5853,#aaa49c);--line:light-dark(#cfcac3,#3a3632);--brick:#c8371e;--ok:#2e7d4f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;display:grid;place-items:center;padding:24px max(5vw,16px)}
+main{width:100%;max-width:400px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.mark{width:40px;height:40px;border-radius:10px;background:var(--brick);color:#fff;display:grid;place-items:center;font-weight:700;font-size:20px}
+.brand b{display:block;font-size:17px}
+.brand span{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+p.sub{color:var(--muted);margin:0 0 20px;font-size:15px}
+label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink)}
+input:focus{outline:2px solid var(--brick);outline-offset:1px}
+.pw{position:relative}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);font:inherit;font-size:14px;padding:8px;cursor:pointer}
+.go{width:100%;margin-top:22px;padding:14px;border:0;border-radius:10px;background:var(--brick);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer;min-height:48px}
+.go:disabled{opacity:.6}
+.msg{margin-top:14px;font-size:14px;color:var(--brick);min-height:1.2em}
+.who{display:flex;align-items:center;gap:14px;margin:8px 0 18px}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--brick);color:#fff;display:grid;place-items:center;font-weight:700;font-size:22px}
+.role{display:inline-block;padding:2px 10px;border-radius:99px;background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok);font-size:13px;font-weight:600}
+.ghost{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><div class="mark">5</div><div><b>Ujian Sekolah</b><span>Sistem ujian digital</span></div></div>
+  <section class="card" id="formView">
+    <h1>Masuk</h1>
+    <p class="sub">Siswa memakai NIS. Guru dan admin memakai email.</p>
+    <form id="f" novalidate>
+      <label for="id">NIS atau email</label>
+      <input id="id" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="pw">Password</label>
+      <div class="pw"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye">Lihat</button></div>
+      <button class="go" id="go" type="submit">Masuk</button>
+      <div class="msg" id="msg" role="alert"></div>
+    </form>
+  </section>
+  <section class="card" id="homeView" hidden>
+    <div class="who"><div class="avatar" id="av"></div><div><h1 id="nm" style="font-size:24px;margin:0"></h1><span class="role" id="rl"></span></div></div>
+    <p class="sub" id="info"></p>
+    <button class="ghost" id="out">Keluar</button>
+  </section>
+  <footer>Versi uji coba tahap 2</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+  firebase.initializeApp({
+    apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",
+    authDomain:"limatest.firebaseapp.com",
+    projectId:"limatest",
+    storageBucket:"limatest.firebasestorage.app",
+    messagingSenderId:"31036013351",
+    appId:"1:31036013351:web:03e7123b268780a0094702"
+  });
+  const auth=firebase.auth(), db=firebase.firestore();
+  const $=id=>document.getElementById(id);
+  const DOMAIN_SISWA="limatest.id";
+  const label={admin:"Admin",guru:"Guru",siswa:"Siswa"};
+  $("eye").onclick=()=>{const p=$("pw");p.type=p.type==="password"?"text":"password";$("eye").textContent=p.type==="password"?"Lihat":"Sembunyi";};
+  const pesan=e=>{
+    const c=e&&e.code||"";
+    if(["auth/invalid-credential","auth/wrong-password","auth/user-not-found","auth/invalid-email","auth/invalid-login-credentials"].includes(c))return"NIS/email atau password salah.";
+    if(c==="auth/too-many-requests")return"Terlalu banyak percobaan. Tunggu beberapa menit.";
+    if(c==="auth/network-request-failed")return"Tidak ada koneksi internet.";
+    return"Gagal masuk ("+(c||e.message)+").";
+  };
+  $("f").addEventListener("submit",async ev=>{
+    ev.preventDefault();
+    let id=$("id").value.trim(), pw=$("pw").value;
+    if(!id||!pw){$("msg").textContent="Isi NIS/email dan password.";return;}
+    if(!id.includes("@"))id=id+"@"+DOMAIN_SISWA;
+    $("go").disabled=true;$("go").textContent="Memeriksa…";$("msg").textContent="";
+    try{await auth.signInWithEmailAndPassword(id,pw);}
+    catch(e){$("msg").textContent=pesan(e);}
+    $("go").disabled=false;$("go").textContent="Masuk";
+  });
+  $("out").onclick=()=>auth.signOut();
+  auth.onAuthStateChanged(async u=>{
+    if(!u){$("formView").hidden=false;$("homeView").hidden=true;return;}
+    try{
+      const snap=await db.collection("users").doc(u.uid).get();
+      if(!snap.exists){$("msg").textContent="Akun ini belum punya data di database. Hubungi admin.";await auth.signOut();return;}
+      const d=snap.data(), nama=String(d.nama||"Pengguna");
+      $("nm").textContent="Halo, "+nama;
+      $("av").textContent=nama.charAt(0).toUpperCase();
+      $("rl").textContent=label[d.peran]||("Peran tidak dikenal: "+d.peran);
+      $("info").textContent=d.peran==="siswa"
+        ?"Kelas "+(d.kelas||"-")+". Halaman ujian menyusul di tahap berikutnya."
+        :"Login berhasil dan data akun terbaca dari database. Halaman guru dan admin menyusul di tahap berikutnya.";
+      $("formView").hidden=true;$("homeView").hidden=false;
+    }catch(e){$("msg").textContent="Login berhasil, tapi data akun gagal dibaca ("+(e.code||e.message)+").";}
+  });
+}
+</script>
+</body>
+</html>
