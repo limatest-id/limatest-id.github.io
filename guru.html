@@ -56,6 +56,17 @@ details summary{cursor:pointer;font-weight:600}
 .q .vid{position:relative;width:100%;max-width:560px;aspect-ratio:16/9;margin:10px 0;border-radius:10px;overflow:hidden;background:#000}
 .q .vid.tt{aspect-ratio:9/16;max-width:325px}
 .q .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.qa{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ov{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,#000 55%,transparent);display:grid;place-items:center;padding:16px}
+.ov .card{width:100%;max-width:680px;max-height:92vh;overflow:auto;margin:0}
+textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:90px;resize:vertical}
+.orow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start;margin-top:8px}
+.orow input[type=radio]{width:22px;height:22px;margin-top:12px;accent-color:var(--ok)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.thumbs span{position:relative}.thumbs img{height:64px;border-radius:6px;border:1px solid var(--line);display:block}
+.thumbs button{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:0;background:var(--brick);color:#fff;cursor:pointer;font-weight:700;line-height:1}
+label.mini{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px dashed var(--line);border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap}
+label.mini input{display:none}
 code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 5px;border-radius:5px}
 </style>
 </head>
@@ -73,10 +84,10 @@ code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 5px;
 
 <section id="app" hidden>
   <h1>Bank soal</h1>
-  <p class="sub">Unggah soal dari file Word. Sistem membaca soal, opsi, kunci, dan gambar, lalu menampilkan pratinjau sebelum disimpan.</p>
+  <p class="sub">Unggah soal dari file Word, atau tulis satu per satu. Setiap soal bisa diedit, dihapus, dan diurutkan sebelum disimpan.</p>
 
   <div class="card">
-    <h2>Unggah soal baru</h2>
+    <h2>Tambah soal baru</h2>
     <div class="grid">
       <div><label class="f" for="mapel">Mata pelajaran</label><select id="mapel"></select></div>
       <div><label class="f" for="jenjang">Kelas</label><select id="jenjang"><option value="7">Kelas 7</option><option value="8">Kelas 8</option><option value="9">Kelas 9</option></select></div>
@@ -84,6 +95,7 @@ code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 5px;
     </div>
     <div class="row" style="margin-top:14px">
       <label class="file">📄 Pilih file Word (.docx)<input type="file" id="file" accept=".docx"></label>
+      <button class="btn ghost" id="manual" type="button">✏️ Tulis soal satu per satu</button>
       <span id="fname" class="sub" style="margin:0"></span>
     </div>
     <details style="margin-top:14px"><summary>Format penulisan soal</summary>
@@ -103,14 +115,14 @@ ESSAY
 
   <div id="preview" hidden>
     <div class="card">
-      <h2>Pratinjau</h2>
+      <h2 id="pvJudul">Pratinjau</h2>
       <div class="stats" id="stats"></div>
       <div class="row">
         <button class="btn" id="save">Simpan ke bank soal</button>
         <button class="btn ghost" id="cancel">Batal</button>
         <span id="saveMsg" class="sub" style="margin:0"></span>
       </div>
-      <p class="sub" style="margin:10px 0 0">Opsi berwarna hijau adalah kunci. Opsi seperti "semua benar" atau "A dan B" otomatis tidak ikut diacak (tetap di bawah). Soal bertanda merah perlu diperbaiki di Word lalu diunggah ulang.</p>
+      <p class="sub" style="margin:10px 0 0">Opsi berwarna hijau adalah kunci. Opsi seperti "semua benar" atau "A dan B" otomatis tidak ikut diacak (tetap di bawah). Soal bertanda merah perlu diperbaiki: klik Edit pada soal itu.</p>
     </div>
     <div class="card" id="qs"></div>
   </div>
@@ -121,6 +133,21 @@ ESSAY
   </div>
 </section>
 </main>
+
+<div class="ov" id="ed" hidden><div class="card">
+  <h2 id="edJudul">Edit soal</h2>
+  <label class="f" for="edQ">Teks soal</label>
+  <textarea id="edQ" placeholder="Tulis pertanyaan. Link YouTube/TikTok/gambar boleh ditempel di sini."></textarea>
+  <div class="thumbs" id="edImg"></div>
+  <label class="mini" style="margin-top:8px">🖼 Tambah gambar soal<input type="file" id="edImgIn" accept="image/*" multiple></label>
+  <div id="edOpsiBox">
+    <label class="f" style="margin-top:16px">Opsi jawaban <span class="sub" style="font-weight:400">(pilih bulatan pada kunci)</span></label>
+    <div id="edOpsi"></div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost sm" id="edPlus" type="button">+ Tambah opsi E</button><button class="btn ghost sm" id="edMin" type="button">− Hapus opsi E</button></div>
+  </div>
+  <div class="msg" id="edMsg"></div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="edOk" type="button">Simpan soal</button><button class="btn ghost" id="edBatal" type="button">Batal</button></div>
+</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
@@ -244,48 +271,132 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       const blocks=await keBlok(await f.arrayBuffer());
       if(blocks.some(b=>b.list)&&!blocks.some(b=>/^\s*\d+\s*[.)]/.test(b.text)))
         {$("err").textContent="File ini memakai penomoran otomatis Word, sehingga nomor dan huruf opsi tidak terbaca. Ketik nomor dan huruf secara manual lalu unggah ulang.";return;}
-      hasil=bacaSoal(blocks);
+      hasil=bacaSoal(blocks);editId=null;hasil.pg.forEach(x=>x.linkMasalah=x.masalah.filter(m=>/link/i.test(m)));hasil.essay.forEach(x=>x.linkMasalah=x.masalah.filter(m=>/link/i.test(m)));
       if(!hasil.pg.length&&!hasil.essay.length){$("err").textContent="Tidak ada soal yang terbaca. Cek format penulisan di atas.";return;}
       tampil();
     }catch(err){$("err").textContent="File tidak bisa dibaca: "+err.message;}
   };
 
+  // ---------- validasi & tampilan yang bisa diedit ----------
+  let editId=null;
+  function cek(x,jenis){
+    const m=[...(x.linkMasalah||[])];
+    if(!x.q&&!x.img.length&&!(x.media||[]).length)m.push("teks soal kosong");
+    if(jenis==="pg"){
+      if(x.opsi.length<4||x.opsi.length>5)m.push(`opsi ${x.opsi.length} (harus 4 atau 5)`);
+      x.opsi.forEach((o,j)=>{if(!o.teks&&!o.img.length)m.push(`opsi ${String.fromCharCode(65+j)} kosong`);o.tetap=TETAP.test(o.teks);});
+      if(x.kunci==null||x.kunci>=x.opsi.length)m.push("kunci belum dipilih");
+    }
+    x.masalah=m;return m;
+  }
   function tampil(){
-    const {pg,essay}=hasil,bad=[...pg,...essay].filter(s=>s.masalah.length).length;
-    const nImg=[...pg,...essay].reduce((n,s)=>n+s.img.length+(s.opsi||[]).reduce((m,o)=>m+o.img.length,0),0);
+    const {pg,essay}=hasil;pg.forEach(x=>cek(x,"pg"));essay.forEach(x=>cek(x,"essay"));
+    const bad=[...pg,...essay].filter(x=>x.masalah.length).length;
+    const nImg=[...pg,...essay].reduce((n,x)=>n+x.img.length+(x.opsi||[]).reduce((m,o)=>m+o.img.length,0),0);
     $("stats").innerHTML=[["Soal PG",pg.length,""],["Essay",essay.length,""],["Gambar",nImg,""],["Perlu diperbaiki",bad,bad?"bad":""]]
       .map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
-    const im=a=>a.map(s=>`<img src="${s}" alt="">`).join("");
-    $("qs").innerHTML=`<h2>Pilihan ganda</h2>`+pg.map((s,i)=>`<div class="q ${s.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(s.q)}${im(s.img)}${mediaHtml(s.media)}
-      <ul class="opsi">${s.opsi.map((o,j)=>`<li class="${j===s.kunci?"key":""}">${br(o.teks)}${im(o.img)}${o.tetap?' <small>(tetap di bawah)</small>':""}</li>`).join("")}</ul>
-      ${s.masalah.length?`<div class="warn">⚠ ${esc(s.masalah.join(", "))}</div>`:""}</div>`).join("")
-      +(essay.length?`<h2 style="margin-top:18px">Essay (dikerjakan di kertas)</h2>`+essay.map((s,i)=>`<div class="q"><span class="no">${i+1}.</span>${br(s.q)}${im(s.img)}${mediaHtml(s.media)}</div>`).join(""):"");
+    const im=a=>a.map(x=>`<img src="${x}" alt="">`).join("");
+    const aksi=(j,i,n)=>`<div class="qa"><button class="btn ghost sm" data-q="edit" data-j="${j}" data-i="${i}">Edit</button><button class="btn ghost sm" data-q="up" data-j="${j}" data-i="${i}" ${i===0?"disabled":""}>↑</button><button class="btn ghost sm" data-q="down" data-j="${j}" data-i="${i}" ${i===n-1?"disabled":""}>↓</button><button class="btn ghost sm" data-q="del" data-j="${j}" data-i="${i}">Hapus</button></div>`;
+    $("qs").innerHTML=`<h2>Pilihan ganda</h2>`+(pg.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(x.q)}${im(x.img)}${mediaHtml(x.media)}
+      <ul class="opsi">${x.opsi.map((o,j)=>`<li class="${j===x.kunci?"key":""}">${br(o.teks)}${im(o.img)}${o.tetap?' <small>(tetap di bawah)</small>':""}</li>`).join("")}</ul>
+      ${x.masalah.length?`<div class="warn">⚠ ${esc(x.masalah.join(", "))}</div>`:""}${aksi("pg",i,pg.length)}</div>`).join("")||'<p class="sub">Belum ada soal pilihan ganda.</p>')
+      +`<button class="btn ghost" data-q="add" data-j="pg" style="margin-top:10px">+ Tambah soal pilihan ganda</button>`
+      +`<h2 style="margin-top:22px">Essay (dikerjakan di kertas)</h2>`+(essay.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(x.q)}${im(x.img)}${mediaHtml(x.media)}${x.masalah.length?`<div class="warn">⚠ ${esc(x.masalah.join(", "))}</div>`:""}${aksi("essay",i,essay.length)}</div>`).join("")||'<p class="sub">Belum ada soal essay.</p>')
+      +`<button class="btn ghost" data-q="add" data-j="essay" style="margin-top:10px">+ Tambah soal essay</button>`;
     $("save").disabled=!!bad||!pg.length;
-    $("save").textContent=bad?"Perbaiki dulu soal bertanda merah":"Simpan ke bank soal";
-    $("preview").hidden=false;$("preview").scrollIntoView({behavior:"smooth"});
+    $("save").textContent=bad?"Perbaiki dulu soal bertanda merah":!pg.length?"Tambahkan minimal 1 soal PG":editId?"Simpan perubahan":"Simpan ke bank soal";
+    $("pvJudul").textContent=editId?"Edit bank soal":"Pratinjau";
+    $("preview").hidden=false;
   }
-  $("cancel").onclick=()=>{$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;};
+  $("cancel").onclick=()=>{$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;editId=null;};
+  $("manual").onclick=()=>{editId=null;hasil={pg:[],essay:[]};$("err").textContent="";$("saveMsg").textContent="";tampil();bukaEditor("pg",-1);};
+
+  $("qs").onclick=e=>{
+    const b=e.target.closest("button[data-q]");if(!b)return;const j=b.dataset.j,i=+b.dataset.i,a=hasil[j];
+    if(b.dataset.q==="add")return bukaEditor(j,-1);
+    if(b.dataset.q==="edit")return bukaEditor(j,i);
+    if(b.dataset.q==="up"&&i>0)[a[i-1],a[i]]=[a[i],a[i-1]];
+    if(b.dataset.q==="down"&&i<a.length-1)[a[i+1],a[i]]=[a[i],a[i+1]];
+    if(b.dataset.q==="del"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Yakin?";setTimeout(()=>{b.dataset.sure="";b.textContent="Hapus";},3000);return;}a.splice(i,1);}
+    tampil();
+  };
+
+  // ---------- editor satu soal ----------
+  let ed=null;
+  function bukaEditor(j,i){
+    const src=i>=0?hasil[j][i]:null;
+    ed={j,i,q:src?src.q+((src.media||[]).length?"":""):"",img:[...(src?.img||[])],media:[...(src?.media||[])],
+        opsi:j==="pg"?(src?src.opsi.map(o=>({teks:o.teks,img:[...o.img]})):[0,1,2,3].map(()=>({teks:"",img:[]}))):[],kunci:src?.kunci??null};
+    // tampilkan link media yang sudah ada kembali sebagai teks agar bisa diubah
+    ed.q=[ed.q,...ed.media.map(m=>m.jenis==="youtube"?"https://youtu.be/"+m.id:m.jenis==="tiktok"?"https://www.tiktok.com/@x/video/"+m.id:m.url)].filter(Boolean).join("\n");
+    $("edJudul").textContent=(i>=0?"Edit ":"Tambah ")+(j==="pg"?"soal pilihan ganda":"soal essay");
+    $("edQ").value=ed.q;$("edOpsiBox").hidden=j!=="pg";$("edMsg").textContent="";
+    gambarEditor();$("ed").hidden=false;$("edQ").focus();
+  }
+  function gambarEditor(){
+    $("edImg").innerHTML=ed.img.map((x,k)=>`<span><img src="${x}" alt=""><button type="button" data-rm="q" data-k="${k}">×</button></span>`).join("");
+    $("edOpsi").innerHTML=ed.opsi.map((o,k)=>`<div class="orow"><input type="radio" name="kunci" value="${k}" ${ed.kunci===k?"checked":""} aria-label="Kunci ${String.fromCharCode(65+k)}">
+      <div><input type="text" data-o="${k}" value="${esc(o.teks)}" placeholder="Opsi ${String.fromCharCode(65+k)}" style="width:100%">
+      <div class="thumbs">${o.img.map((x,m)=>`<span><img src="${x}" alt=""><button type="button" data-rm="${k}" data-k="${m}">×</button></span>`).join("")}</div></div>
+      <label class="mini">🖼<input type="file" accept="image/*" data-oi="${k}"></label></div>`).join("");
+    $("edPlus").hidden=ed.opsi.length>=5;$("edMin").hidden=ed.opsi.length<=4;
+  }
+  const simpanKetik=()=>{ed.q=$("edQ").value;$("edOpsi").querySelectorAll("input[data-o]").forEach(x=>ed.opsi[+x.dataset.o].teks=x.value.trim());const r=$("edOpsi").querySelector("input[name=kunci]:checked");ed.kunci=r?+r.value:null;};
+  $("edImgIn").onchange=async e=>{simpanKetik();for(const f of e.target.files){const d=await kecilkan(URL.createObjectURL(f));if(d)ed.img.push(d);}e.target.value="";gambarEditor();};
+  $("edOpsi").onchange=async e=>{const k=e.target.dataset?.oi;if(k==null)return;simpanKetik();const f=e.target.files[0];if(f){const d=await kecilkan(URL.createObjectURL(f));if(d)ed.opsi[+k].img.push(d);}gambarEditor();};
+  $("ed").onclick=e=>{const b=e.target.closest("button[data-rm]");if(!b)return;simpanKetik();const k=+b.dataset.k;b.dataset.rm==="q"?ed.img.splice(k,1):ed.opsi[+b.dataset.rm].img.splice(k,1);gambarEditor();};
+  $("edPlus").onclick=()=>{simpanKetik();ed.opsi.push({teks:"",img:[]});gambarEditor();};
+  $("edMin").onclick=()=>{simpanKetik();ed.opsi.pop();if(ed.kunci===4)ed.kunci=null;gambarEditor();};
+  $("edBatal").onclick=()=>{$("ed").hidden=true;ed=null;};
+  $("edOk").onclick=()=>{
+    simpanKetik();const r=bacaMedia(ed.q.trim(),[]);
+    if(!r.teks&&!ed.img.length&&!r.media.length){$("edMsg").textContent="Teks soal masih kosong.";return;}
+    if(ed.j==="pg"&&ed.opsi.some(o=>!o.teks&&!o.img.length)){$("edMsg").textContent="Semua opsi harus diisi (teks atau gambar).";return;}
+    if(ed.j==="pg"&&ed.kunci==null){$("edMsg").textContent="Pilih kunci jawaban (klik bulatan di samping opsi yang benar).";return;}
+    const x={q:r.teks,img:ed.img,media:r.media,linkMasalah:r.masalah,opsi:ed.j==="pg"?ed.opsi.map(o=>({teks:o.teks,img:o.img})):[],kunci:ed.j==="pg"?ed.kunci:null};
+    ed.i>=0?hasil[ed.j][ed.i]=x:hasil[ed.j].push(x);
+    $("ed").hidden=true;ed=null;tampil();
+  };
 
   // ---------- simpan ----------
   $("save").onclick=async()=>{
     const periode=$("periode").value.trim();if(!periode){$("saveMsg").textContent="Isi periode ujian.";return;}
     $("save").disabled=true;$("saveMsg").textContent="Menyimpan…";
     try{
-      const ref=db.collection("bankSoal").doc(), gref=ref.collection("gambar");
+      const ref=editId?db.collection("bankSoal").doc(editId):db.collection("bankSoal").doc(), gref=ref.collection("gambar");
       let gi=0;const gambar=[];
       const simpanImg=a=>a.map(d=>{const id="g"+(++gi);gambar.push([id,d]);return id;});
-      const pg=hasil.pg.map(s=>({q:s.q,img:simpanImg(s.img),media:s.media||[],opsi:s.opsi.map(o=>({teks:o.teks,img:simpanImg(o.img),tetap:o.tetap}))}));
-      const essay=hasil.essay.map(s=>({q:s.q,img:simpanImg(s.img),media:s.media||[]}));
-      for(const [id,data] of gambar){if(data.length>900000)throw new Error("ada gambar terlalu besar");await gref.doc(id).set({data});}
+      const pg=hasil.pg.map(x=>({q:x.q,img:simpanImg(x.img),media:x.media||[],opsi:x.opsi.map(o=>({teks:o.teks,img:simpanImg(o.img),tetap:TETAP.test(o.teks)}))}));
+      const essay=hasil.essay.map(x=>({q:x.q,img:simpanImg(x.img),media:x.media||[]}));
+      if(gambar.some(([,d])=>d.length>900000))throw new Error("ada gambar terlalu besar");
+      if(editId){const lama=await gref.get();for(let i=0;i<lama.docs.length;i+=400){const b=db.batch();lama.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit();}}
+      for(const [id,data] of gambar)await gref.doc(id).set({data});
       const ts=firebase.firestore.FieldValue.serverTimestamp();
       const b=db.batch();
-      b.set(ref,{mapel:$("mapel").value,jenjang:$("jenjang").value,periode,pg,essay,jumlahPG:pg.length,jumlahEssay:essay.length,
-        pembuat:uidSaya,namaPembuat:me.nama||"",dibuat:ts});
-      b.set(db.collection("kunciJawaban").doc(ref.id),{kunci:hasil.pg.map(s=>s.kunci),dibuat:ts});
+      const meta={mapel:$("mapel").value,jenjang:$("jenjang").value,periode,pg,essay,jumlahPG:pg.length,jumlahEssay:essay.length};
+      if(editId)b.set(ref,{...meta,diubah:ts,diubahOleh:me.nama||""},{merge:true});
+      else b.set(ref,{...meta,pembuat:uidSaya,namaPembuat:me.nama||"",dibuat:ts});
+      b.set(db.collection("kunciJawaban").doc(ref.id),{kunci:hasil.pg.map(x=>x.kunci),dibuat:ts});
       await b.commit();
-      $("saveMsg").innerHTML='<span class="ok">Tersimpan ✓</span>';$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;muatDaftar();
+      $("saveMsg").innerHTML='<span class="ok">Tersimpan ✓</span>';$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;editId=null;muatDaftar();
     }catch(e){$("saveMsg").textContent="Gagal menyimpan: "+(e.code||e.message);$("save").disabled=false;}
   };
+
+  // ---------- buka bank soal untuk diedit ----------
+  async function bukaBank(id){
+    $("saveMsg").textContent="";$("err").textContent="Membuka…";
+    try{
+      const ref=db.collection("bankSoal").doc(id);
+      const [d,k,g]=await Promise.all([ref.get(),db.collection("kunciJawaban").doc(id).get(),ref.collection("gambar").get()]);
+      const x=d.data(),kunci=k.data()?.kunci||[],img={};g.forEach(z=>img[z.id]=z.data().data);
+      const ambil=a=>(a||[]).map(i=>img[i]).filter(Boolean);
+      hasil={pg:x.pg.map((q,i)=>({q:q.q,img:ambil(q.img),media:q.media||[],opsi:q.opsi.map(o=>({teks:o.teks,img:ambil(o.img)})),kunci:kunci[i]??null})),
+             essay:(x.essay||[]).map(q=>({q:q.q,img:ambil(q.img),media:q.media||[]}))};
+      if(![...$("mapel").options].some(o=>o.value===x.mapel))$("mapel").insertAdjacentHTML("beforeend",`<option>${esc(x.mapel)}</option>`);
+      $("mapel").value=x.mapel;$("jenjang").value=x.jenjang;$("periode").value=x.periode;editId=id;$("err").textContent="";
+      tampil();$("preview").scrollIntoView({behavior:"smooth"});
+    }catch(e){$("err").textContent="Gagal membuka: "+(e.code||e.message);}
+  }
 
   // ---------- daftar ----------
   async function muatDaftar(){
@@ -294,10 +405,11 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       const rows=[];snap.forEach(d=>{const x=d.data();if(me.peran==="admin"||x.pembuat===uidSaya||me.mapel?.includes(x.mapel))rows.push([d.id,x]);});
       $("list").innerHTML=rows.length?rows.map(([id,x])=>`<div class="item"><div><b>${esc(x.mapel)} · Kelas ${esc(x.jenjang)}</b>
         <small>${esc(x.periode)} · ${x.jumlahPG} PG, ${x.jumlahEssay} essay · ${esc(x.namaPembuat)}${x.dibuat?" · "+x.dibuat.toDate().toLocaleDateString("id-ID"):""}</small></div>
-        <button class="btn ghost sm" data-del="${esc(id)}">Hapus</button></div>`).join(""):'<p class="sub">Belum ada soal.</p>';
+        <button class="btn ghost sm" data-edit="${esc(id)}">Buka &amp; edit</button><button class="btn ghost sm" data-del="${esc(id)}">Hapus</button></div>`).join(""):'<p class="sub">Belum ada soal.</p>';
     }catch(e){$("list").innerHTML=`<p class="msg">Gagal memuat: ${esc(e.code||e.message)}</p>`;}
   }
   $("list").onclick=async e=>{
+    if(e.target.dataset?.edit)return bukaBank(e.target.dataset.edit);
     const id=e.target.dataset?.del;if(!id)return;
     if(e.target.dataset.sure!=="1"){e.target.dataset.sure="1";e.target.textContent="Yakin hapus?";setTimeout(()=>{e.target.dataset.sure="";e.target.textContent="Hapus";},4000);return;}
     e.target.disabled=true;
