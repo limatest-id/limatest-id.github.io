@@ -85,6 +85,8 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       <label class="file">📄 Pilih file Excel<input type="file" id="file" accept=".xlsx,.xls"></label>
       <span id="fname" class="note"></span>
     </div>
+    <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:15px"><input type="checkbox" id="nonaktif" style="width:20px;height:20px;margin-top:2px">
+      <span>Nonaktifkan akun yang <b>tidak ada</b> di file ini <span class="note">(centang hanya saat mengunggah data lengkap satu sekolah, misalnya awal tahun ajaran)</span></span></label>
     <div id="pwGuruRow" hidden style="margin-top:12px">
       <p class="note">Password guru: <b>nama panggilan + tanggal &amp; bulan lahir</b> (diambil dari NIP), huruf kecil tanpa spasi. Contoh: Tuti, NIP 19850314… → <code>tuti1403</code>. Daftarnya bisa diunduh setelah proses.</p>
       <div class="row" style="margin-top:8px"><button class="btn ghost" id="dlPw" type="button" disabled>Unduh daftar password guru (Excel)</button><button class="btn ghost" id="clrPw" type="button" disabled>Hapus daftar dari komputer ini</button><span class="note" id="pwCount"></span></div>
@@ -220,7 +222,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       if(!ex)o.status="new";
       else o.status=(ex.aktif===false||fields().some(k=>!same(ex[k],o[k])))?"upd":"same";
     });
-    rows.hilang=[...existing.values()].filter(x=>x.aktif!==false&&!ids.has(mode==="siswa"?x.nisn:x.nip));
+    rows.hilang=$("nonaktif").checked?[...existing.values()].filter(x=>x.aktif!==false&&!ids.has(mode==="siswa"?x.nisn:x.nip)):[];
   }
 
   function render(){
@@ -329,6 +331,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     try{localStorage.removeItem(KEY);}catch(e){}b.dataset.sure="";b.textContent="Hapus daftar dari komputer ini";tampilPw();};
   tampilPw();
   $("bersih").onclick=()=>{if(adminUid)db.collection("users").doc(adminUid).update({impor:firebase.firestore.FieldValue.delete()}).catch(()=>{});};
+  $("nonaktif").onchange=()=>{if(rows.length&&!sibuk){classify();render();}};
   $("hitung").onclick=async()=>{
     $("jml").textContent="menghitung…";
     const n=async p=>{const q=db.collection("users").where("peran","==",p);try{return (await q.count().get()).data().count;}catch(e){return (await q.get()).size;}};
