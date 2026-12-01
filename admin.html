@@ -247,7 +247,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 
   // ---------- proses ----------
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-  async function wait(ms,label){const end=Date.now()+ms;while(Date.now()<end&&!stopFlag){$("log").textContent=label+" "+Math.ceil((end-Date.now())/1000)+" detik";laporFn?.(false);await sleep(1000);}}
+  async function wait(ms,label){const end=Date.now()+ms;while(Date.now()<end&&!stopFlag){$("log").textContent=label+" "+Math.ceil((end-Date.now())/1000)+" detik";laporFn?.(false);await sleep(document.hidden?Math.max(0,end-Date.now()):1000);}}
   const docData=o=>mode==="siswa"
     ?{peran:"siswa",nisn:o.id,nama:o.nama,jk:o.jk,kelas:o.kelas,agama:o.agama,aktif:true}
     :{peran:"guru",nip:o.id,nama:o.nama,jk:o.jk,panggilan:o.panggilan,email:o.email,mapel:o.mapel,jenjang:o.jenjang,kelasDiajar:o.kelasDiajar,waliKelas:o.waliKelas,aktif:true};
