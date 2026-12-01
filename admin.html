@@ -69,7 +69,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     <div class="row"><b>Akun terdaftar</b><span id="jml" class="note" style="margin:0">–</span><div style="flex:1"></div><button class="btn ghost" id="hitung" type="button" style="min-height:38px;padding:6px 14px">Hitung</button></div>
   </div>
   <div class="card" id="remote" hidden style="border-color:var(--ok)">
-    <b>Proses unggah yang sedang berjalan</b>
+    <div class="row"><b>Proses unggah</b><div style="flex:1"></div><button class="btn ghost" id="bersih" type="button" style="min-height:34px;padding:4px 12px;font-size:14px">Bersihkan catatan</button></div>
     <div id="remoteList" class="note" style="margin-top:6px"></div>
   </div>
   <h1>Data siswa dan guru</h1>
@@ -146,7 +146,8 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   });
 
   // ---------- tab ----------
-  const setMode=m=>{mode=m;$("tabS").setAttribute("aria-pressed",m==="siswa");$("tabG").setAttribute("aria-pressed",m==="guru");
+  let sibuk=false;
+  const setMode=m=>{if(sibuk)return;mode=m;$("tabS").setAttribute("aria-pressed",m==="siswa");$("tabG").setAttribute("aria-pressed",m==="guru");
     $("pwGuruRow").hidden=m!=="guru";$("preview").hidden=true;$("file").value="";$("fname").textContent="";$("err").textContent="";};
   $("tabS").onclick=()=>setMode("siswa");$("tabG").onclick=()=>setMode("guru");
 
@@ -261,7 +262,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   }
 
   $("go").onclick=async()=>{
-    stopFlag=false;$("go").disabled=true;$("stop").hidden=false;$("file").disabled=true;
+    stopFlag=false;sibuk=true;$("tabS").disabled=$("tabG").disabled=true;$("go").disabled=true;$("stop").hidden=false;$("file").disabled=true;
     try{wake=await navigator.wakeLock?.request("screen");}catch(e){}
     const ts=firebase.firestore.FieldValue.serverTimestamp();
     const upd=rows.filter(o=>o.status==="upd"), baru=rows.filter(o=>o.status==="new"), total=upd.length+baru.length+rows.hilang.length;
@@ -301,7 +302,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       setTimeout(()=>lapor(true,stopFlag?"dijeda":"selesai"),0);
       $("log").textContent=stopFlag?`Dijeda. ${done} dari ${total} selesai. Unggah file yang sama untuk melanjutkan.`:`Selesai: ${done} berhasil${gagal?`, ${gagal} gagal (lihat kolom catatan)`:""}.`;
     }catch(e){$("log").textContent="Berhenti karena galat: "+(e.code||e.message);}
-    $("stop").hidden=true;$("file").disabled=false;$("go").disabled=false;try{await wake?.release();}catch(e){}
+    sibuk=false;$("tabS").disabled=$("tabG").disabled=false;$("stop").hidden=true;$("file").disabled=false;$("go").disabled=false;try{await wake?.release();}catch(e){}
     if(gagal)render();
   };
   // ---------- password guru: nama panggilan + tanggal & bulan lahir dari NIP ----------
@@ -327,6 +328,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   $("clrPw").onclick=()=>{const b=$("clrPw");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sudah diunduh? Klik lagi untuk hapus";setTimeout(()=>{b.dataset.sure="";b.textContent="Hapus daftar dari komputer ini";},5000);return;}
     try{localStorage.removeItem(KEY);}catch(e){}b.dataset.sure="";b.textContent="Hapus daftar dari komputer ini";tampilPw();};
   tampilPw();
+  $("bersih").onclick=()=>{if(adminUid)db.collection("users").doc(adminUid).update({impor:firebase.firestore.FieldValue.delete()}).catch(()=>{});};
   $("hitung").onclick=async()=>{
     $("jml").textContent="menghitung…";
     const n=async p=>{const q=db.collection("users").where("peran","==",p);try{return (await q.count().get()).data().count;}catch(e){return (await q.get()).size;}};
