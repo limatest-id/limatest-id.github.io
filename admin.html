@@ -81,7 +81,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     <div class="row" id="pwGuruRow" hidden style="margin-top:12px">
       <span>Password awal guru</span>
       <input type="text" id="pwGuru" value="limatest5" autocomplete="off">
-      <span class="note">Minimal 6 karakter. Guru wajib menggantinya saat login pertama.</span>
+      <span class="note">Minimal 6 karakter. Dipakai semua guru.</span>
     </div>
     <div class="msg" id="err"></div>
   </div>
@@ -269,7 +269,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         $("log").textContent=`Membuat akun ${i+1}/${baru.length}: ${o.nama}`;
         try{
           const r=await buatAkun(o,mode==="siswa"?o.pw:pwG);
-          await db.collection("users").doc(r.uid).set({...docData(o),...(mode==="guru"?{gantiPassword:true}:{}),dibuat:ts,diperbarui:ts},{merge:true});
+          await db.collection("users").doc(r.uid).set({...docData(o),dibuat:ts,diperbarui:ts},{merge:true});
           o.status="same"; done++; prog();
           if(r.baru&&i<baru.length-1)await wait(JEDA_MS,`Akun ${i+1}/${baru.length} jadi. Lanjut dalam`);
         }catch(e){
