@@ -80,7 +80,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     </div>
     <div id="pwGuruRow" hidden style="margin-top:12px">
       <p class="note">Password guru: <b>nama panggilan + tanggal &amp; bulan lahir</b> (diambil dari NIP), huruf kecil tanpa spasi. Contoh: Tuti, NIP 19850314… → <code>tuti1403</code>. Daftarnya bisa diunduh setelah proses.</p>
-      <div class="row" style="margin-top:8px"><button class="btn ghost" id="dlPw" type="button" disabled>Unduh daftar password guru (Excel)</button><span class="note" id="pwCount"></span></div>
+      <div class="row" style="margin-top:8px"><button class="btn ghost" id="dlPw" type="button" disabled>Unduh daftar password guru (Excel)</button><button class="btn ghost" id="clrPw" type="button" disabled>Hapus daftar dari komputer ini</button><span class="note" id="pwCount"></span></div>
     </div>
     <div class="msg" id="err"></div>
   </div>
@@ -301,12 +301,14 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   const KEY="limatest_pw_guru";
   const ambilPw=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]");}catch(e){return [];}};
   function simpanPw(o,pw){const a=ambilPw().filter(x=>x.NIP!==o.id);a.push({NIP:o.id,Nama:o.nama,Password:pw});try{localStorage.setItem(KEY,JSON.stringify(a));}catch(e){}tampilPw();}
-  function tampilPw(){const n=ambilPw().length;$("dlPw").disabled=!n;$("pwCount").textContent=n?n+" password tersimpan di laptop ini":"";}
+  function tampilPw(){const n=ambilPw().length;$("dlPw").disabled=!n;$("clrPw").disabled=!n;$("pwCount").textContent=n?n+" password tersimpan di laptop ini":"";}
   $("dlPw").onclick=()=>{
     const ws=XLSX.utils.json_to_sheet(ambilPw());ws["!cols"]=[{wch:22},{wch:36},{wch:14}];
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Password Guru");
     XLSX.writeFile(wb,"Password_Guru_limatest.xlsx");
   };
+  $("clrPw").onclick=()=>{const b=$("clrPw");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sudah diunduh? Klik lagi untuk hapus";setTimeout(()=>{b.dataset.sure="";b.textContent="Hapus daftar dari komputer ini";},5000);return;}
+    try{localStorage.removeItem(KEY);}catch(e){}b.dataset.sure="";b.textContent="Hapus daftar dari komputer ini";tampilPw();};
   tampilPw();
   $("stop").onclick=()=>{stopFlag=true;$("log").textContent="Menjeda…";};
 }
