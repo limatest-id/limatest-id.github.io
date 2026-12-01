@@ -78,10 +78,9 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       <label class="file">📄 Pilih file Excel<input type="file" id="file" accept=".xlsx,.xls"></label>
       <span id="fname" class="note"></span>
     </div>
-    <div class="row" id="pwGuruRow" hidden style="margin-top:12px">
-      <span>Password awal guru</span>
-      <input type="text" id="pwGuru" value="limatest5" autocomplete="off">
-      <span class="note">Minimal 6 karakter. Dipakai semua guru.</span>
+    <div id="pwGuruRow" hidden style="margin-top:12px">
+      <p class="note">Setiap guru baru mendapat <b>password acak</b> (contoh: <code>tarimo4827</code>). Setelah proses, unduh daftarnya lalu bagikan ke masing-masing guru secara pribadi.</p>
+      <div class="row" style="margin-top:8px"><button class="btn ghost" id="dlPw" type="button" disabled>Unduh daftar password guru (Excel)</button><span class="note" id="pwCount"></span></div>
     </div>
     <div class="msg" id="err"></div>
   </div>
@@ -249,8 +248,6 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   }
 
   $("go").onclick=async()=>{
-    let pwG=$("pwGuru").value.trim();
-    if(mode==="guru"&&pwG.length<6){$("err").textContent="Password awal guru minimal 6 karakter.";return;}
     stopFlag=false;$("go").disabled=true;$("stop").hidden=false;$("file").disabled=true;
     try{wake=await navigator.wakeLock?.request("screen");}catch(e){}
     const ts=firebase.firestore.FieldValue.serverTimestamp();
@@ -268,7 +265,9 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         const o=baru[i];
         $("log").textContent=`Membuat akun ${i+1}/${baru.length}: ${o.nama}`;
         try{
-          const r=await buatAkun(o,mode==="siswa"?o.pw:pwG);
+          const pw=mode==="siswa"?o.pw:acak();
+          const r=await buatAkun(o,pw);
+          if(mode==="guru"&&r.baru)simpanPw(o,pw);
           await db.collection("users").doc(r.uid).set({...docData(o),dibuat:ts,diperbarui:ts},{merge:true});
           o.status="same"; done++; prog();
           if(r.baru&&i<baru.length-1)await wait(JEDA_MS,`Akun ${i+1}/${baru.length} jadi. Lanjut dalam`);
@@ -283,6 +282,22 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     $("stop").hidden=true;$("file").disabled=false;$("go").disabled=false;try{await wake?.release();}catch(e){}
     if(gagal)render();
   };
+  // ---------- password acak guru ----------
+  function acak(){
+    const k="bdfgjklmnprstw",v="aiueo",n=new Uint32Array(7);crypto.getRandomValues(n);
+    let p="";for(let i=0;i<3;i++)p+=k[n[i]%k.length]+v[n[i+3]%v.length];
+    return p+String(1000+n[6]%9000);
+  }
+  const KEY="limatest_pw_guru";
+  const ambilPw=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]");}catch(e){return [];}};
+  function simpanPw(o,pw){const a=ambilPw().filter(x=>x.NIP!==o.id);a.push({NIP:o.id,Nama:o.nama,Password:pw});try{localStorage.setItem(KEY,JSON.stringify(a));}catch(e){}tampilPw();}
+  function tampilPw(){const n=ambilPw().length;$("dlPw").disabled=!n;$("pwCount").textContent=n?n+" password tersimpan di laptop ini":"";}
+  $("dlPw").onclick=()=>{
+    const ws=XLSX.utils.json_to_sheet(ambilPw());ws["!cols"]=[{wch:22},{wch:36},{wch:14}];
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Password Guru");
+    XLSX.writeFile(wb,"Password_Guru_limatest.xlsx");
+  };
+  tampilPw();
   $("stop").onclick=()=>{stopFlag=true;$("log").textContent="Menjeda…";};
 }
 </script>
