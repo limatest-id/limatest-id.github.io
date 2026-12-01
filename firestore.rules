@@ -21,8 +21,12 @@ service cloud.firestore {
     function sesiDoc(sid) {
       return get(/databases/$(database)/documents/sesi/$(sid)).data;
     }
+    // Sesi bisa dikerjakan siswa hanya pada jam jadwalnya (toleransi 2 menit setelah selesai).
     function sesiBerjalanUntukSaya(sid) {
-      return sesiDoc(sid).status == 'berjalan' && profil().kelas in sesiDoc(sid).kelas;
+      return sesiDoc(sid).status != 'selesai'
+        && profil().kelas in sesiDoc(sid).kelas
+        && request.time >= sesiDoc(sid).jadwalMulai
+        && request.time <= sesiDoc(sid).jadwalSelesai + duration.value(2, 'm');
     }
 
     // ---------- Akun ----------
