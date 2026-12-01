@@ -62,7 +62,9 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
       <button class="ghost" id="linkBtn" type="button">Hubungkan akun belajar.id</button>
       <p class="sub" id="linkInfo" style="margin:8px 0 0;font-size:14px">Setelah terhubung, kamu bisa masuk dengan akun belajar.id tanpa mengetik NISN dan password.</p>
     </div>
-    <a class="go" id="toBank" href="guru.html" hidden style="display:block;text-align:center;text-decoration:none;margin:0 0 10px">Bank soal</a>
+    <a class="go" id="toUjian" href="ujian.html" hidden style="display:block;text-align:center;text-decoration:none;margin:0 0 10px">Mulai ujian</a>
+    <a class="go" id="toSesi" href="sesi.html" hidden style="display:block;text-align:center;text-decoration:none;margin:0 0 10px">Sesi ujian</a>
+    <a class="ghost" id="toBank" href="guru.html" hidden style="display:block;text-align:center;text-decoration:none;margin:0 0 10px">Bank soal</a>
     <a class="ghost" id="toAdmin" href="admin.html" hidden style="display:block;box-sizing:border-box;text-align:center;text-decoration:none;margin:0 0 10px">Buka halaman admin</a>
     <button class="ghost" id="out">Keluar</button>
   </section>
@@ -181,14 +183,16 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
       $("av").textContent=depan.charAt(0).toUpperCase();
       $("toAdmin").hidden=d.peran!=="admin";
       $("toBank").hidden=!["guru","admin"].includes(d.peran);
+      $("toSesi").hidden=!["guru","admin"].includes(d.peran);
+      $("toUjian").hidden=d.peran!=="siswa";
       const g=u.providerData.find(p=>p.providerId==="google.com");
       $("linkBox").hidden=d.peran!=="siswa";
       $("linkBtn").hidden=!!g;
       $("linkInfo").textContent=g?"Akun belajar.id terhubung: "+g.email:"Setelah terhubung, kamu bisa masuk dengan akun belajar.id tanpa mengetik NISN dan password.";
       $("rl").textContent=label[d.peran]||("Peran tidak dikenal: "+d.peran);
       $("info").textContent=d.peran==="siswa"
-        ?"Kelas "+(d.kelas||"-")+". Halaman ujian menyusul di tahap berikutnya."
-        :"Login berhasil dan data akun terbaca dari database. Halaman guru dan admin menyusul di tahap berikutnya.";
+        ?"Kelas "+(d.kelas||"-")+". Tekan Mulai ujian saat pengawas memberi aba-aba."
+        :"Kelola soal dan sesi ujian dari tombol di bawah.";
       $("formView").hidden=true;$("homeView").hidden=false;
     }catch(e){$("msg").textContent="Login berhasil, tapi data akun gagal dibaca ("+(e.code||e.message)+").";}
   });

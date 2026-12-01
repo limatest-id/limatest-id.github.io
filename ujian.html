@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>limatest – Ujian</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--card:light-dark(#fff,#221f1c);--ink:light-dark(#141414,#f1eee9);--muted:light-dark(#5c5853,#aaa49c);--line:light-dark(#cfcac3,#3a3632);--brick:#c8371e;--ok:#2e7d4f;--warn:#b26a00;--sel:light-dark(#fde8e3,#3a1e17)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.wrap{max-width:760px;margin:0 auto;padding:18px max(4vw,16px) 40px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.logo{width:42px;height:42px;object-fit:contain;background:#fff;border-radius:10px;padding:3px}
+.brand b{display:block;font-size:16px}.brand span{color:var(--muted);font-size:14px}
+.brand .sp{flex:1}
+a{color:var(--brick)}
+h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 14px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}
+.btn{width:100%;padding:14px;border:0;border-radius:12px;background:var(--brick);color:#fff;font:inherit;font-weight:700;cursor:pointer;min-height:50px}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn:disabled{opacity:.5}
+.msg{color:var(--brick);font-size:15px;margin:10px 0 0;min-height:1.2em}
+.sesi{display:grid;gap:10px}
+.sesi button{text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.sesi button b{display:block}.sesi button small{color:var(--muted)}
+.rules{margin:0 0 16px;padding-left:20px;color:var(--muted);font-size:15px}
+input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:14px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);-webkit-user-select:text;user-select:text}
+.wait{display:grid;place-items:center;text-align:center;min-height:50vh}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--ok);margin:0 auto 14px;animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+/* ujian */
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px max(4vw,16px);padding-top:calc(10px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+.bar .t{font:700 22px/1 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.bar .t.low{color:var(--brick)}
+.bar .m{flex:1;font-size:14px;color:var(--muted);line-height:1.3}
+.bar .m b{color:var(--ink);display:block;font-size:15px}
+.navb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;min-height:42px}
+.prog{height:4px;background:var(--line)}.prog i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.qno{color:var(--muted);font-weight:700;font-size:15px;margin-bottom:6px}
+.qtx{font-size:18px;white-space:pre-wrap}
+.qtx img,.op img{display:block;max-width:100%;border-radius:8px;margin:10px 0;border:1px solid var(--line);background:#fff}
+.ops{display:grid;gap:10px;margin-top:16px}
+.op{display:block;width:100%;text-align:left;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;white-space:pre-wrap;min-height:54px}
+.op[aria-pressed=true]{border-color:var(--brick);background:var(--sel);font-weight:600}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;margin-top:16px}
+.nav .btn{min-height:48px}
+.rg{padding:0 16px}
+.rg[aria-pressed=true]{background:var(--warn);color:#fff;border-color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px}
+.grid button{aspect-ratio:1;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.grid button.j{background:var(--ok);color:#fff;border-color:var(--ok)}
+.grid button.r{background:var(--warn);color:#fff;border-color:var(--warn)}
+.grid button.c{outline:3px solid var(--brick);outline-offset:1px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:10px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.ov{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,#000 60%,transparent);display:grid;place-items:center;padding:20px}
+.ov .card{max-width:440px;width:100%;margin:0}
+.big{font-size:44px;line-height:1;margin-bottom:10px}
+.ess{white-space:pre-wrap;border-top:1px solid var(--line);padding:12px 0}
+.ess:first-of-type{border-top:0}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="pre">
+  <div class="brand"><img class="logo" src="logo.png" alt="Logo SMP Negeri 5"><div><b>limatest</b><span>SMP Negeri 5 Kota Tangerang</span></div><div class="sp"></div><a href="./">Beranda</a></div>
+
+  <div class="card" id="vGate"><p class="sub" id="gateMsg">Memeriksa akun…</p></div>
+
+  <section id="vPilih" hidden>
+    <h1 id="halo"></h1>
+    <p class="sub">Pilih ujian yang sedang berlangsung.</p>
+    <div class="sesi" id="daftar"></div>
+  </section>
+
+  <section id="vToken" class="card" hidden>
+    <h1 id="tMapel" style="font-size:24px"></h1>
+    <p class="sub" id="tInfo"></p>
+    <ul class="rules">
+      <li>Jangan keluar dari halaman ujian atau membuka aplikasi lain. Setiap kali keluar tercatat sebagai pelanggaran.</li>
+      <li id="tBatas"></li>
+      <li>Jawaban tersimpan otomatis. Kalau sinyal putus, lanjutkan saja; jawaban dikirim saat sinyal kembali.</li>
+      <li>Soal essay dikerjakan di lembar jawaban kertas.</li>
+    </ul>
+    <label for="tok" style="font-weight:600;display:block;margin-bottom:6px">Token dari pengawas</label>
+    <input class="tok" id="tok" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+    <div style="display:grid;gap:10px;margin-top:14px"><button class="btn" id="masuk">Masuk ujian</button><button class="btn ghost" id="kembali">Kembali</button></div>
+    <div class="msg" id="tMsg"></div>
+  </section>
+
+  <section id="vTunggu" class="card wait" hidden>
+    <div><div class="dot"></div><h1 style="font-size:24px">Ruang tunggu</h1><p class="sub">Ujian belum dimulai. Halaman ini otomatis lanjut saat pengawas menekan Mulai.</p></div>
+  </section>
+
+  <section id="vInfo" class="card wait" hidden>
+    <div><div class="big" id="iIcon"></div><h1 style="font-size:24px" id="iJudul"></h1><p class="sub" id="iTeks"></p><a class="btn ghost" href="ujian.html" style="display:block;text-decoration:none;box-sizing:border-box" id="iBtn">Kembali ke daftar ujian</a></div>
+  </section>
+</div>
+
+<!-- layar ujian -->
+<div id="vUjian" hidden>
+  <div class="bar">
+    <div class="m"><b id="uMapel"></b><span id="uProg"></span></div>
+    <div class="t" id="timer">--:--</div>
+    <button class="navb" id="bGrid" aria-label="Daftar soal">☰ No.</button>
+  </div>
+  <div class="prog"><i id="progFill"></i></div>
+  <div class="wrap">
+    <div class="card">
+      <div class="qno" id="qNo"></div>
+      <div class="qtx" id="qTx"></div>
+      <div class="ops" id="ops"></div>
+    </div>
+    <div class="nav">
+      <button class="btn ghost" id="prev">‹ Sebelumnya</button>
+      <button class="btn ghost rg" id="ragu" aria-pressed="false">Ragu</button>
+      <button class="btn" id="next">Berikutnya ›</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovGrid" hidden><div class="card">
+  <h1 style="font-size:22px">Daftar soal</h1>
+  <div class="legend"><span><i style="background:var(--ok)"></i>Dijawab</span><span><i style="background:var(--warn)"></i>Ragu</span><span><i style="border:1px solid var(--line)"></i>Belum</span></div>
+  <div class="grid" id="grid"></div>
+  <div style="display:grid;gap:10px;margin-top:16px"><button class="btn ghost" id="bEssay">Lihat soal essay</button><button class="btn" id="bSelesai">Selesai &amp; kirim</button><button class="btn ghost" id="bTutupGrid">Tutup</button></div>
+</div></div>
+
+<div class="ov" id="ovEssay" hidden><div class="card" style="max-height:85vh;overflow:auto">
+  <h1 style="font-size:22px">Soal essay</h1><p class="sub">Tulis jawabannya di lembar jawaban kertas.</p><div id="essay"></div>
+  <button class="btn ghost" id="bTutupEssay" style="margin-top:12px">Tutup</button>
+</div></div>
+
+<div class="ov" id="ovKirim" hidden><div class="card">
+  <h1 style="font-size:22px">Kirim jawaban?</h1><p class="sub" id="kInfo"></p>
+  <div style="display:grid;gap:10px"><button class="btn" id="kYa">Ya, kirim sekarang</button><button class="btn ghost" id="kTidak">Periksa lagi</button></div>
+</div></div>
+
+<div class="ov" id="ovWarn" hidden><div class="card">
+  <div class="big">⚠️</div><h1 style="font-size:22px">Kamu keluar dari halaman ujian</h1>
+  <p class="sub" id="wInfo"></p><button class="btn" id="wOk">Kembali ke ujian</button>
+</div></div>
+
+<div class="ov" id="ovMulai" hidden><div class="card">
+  <h1 style="font-size:22px">Siap mengerjakan?</h1><p class="sub">Layar akan masuk mode penuh. Jangan keluar dari halaman ini sampai selesai.</p>
+  <button class="btn" id="mOk">Mulai mengerjakan</button>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+  firebase.initializeApp({apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"});
+  const auth=firebase.auth(),db=firebase.firestore(),FV=firebase.firestore.FieldValue;
+  db.enablePersistence({synchronizeTabs:false}).catch(()=>{});
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const VIEWS=["vGate","vPilih","vToken","vTunggu","vInfo"];
+  const show=v=>{VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;};
+  const info=(icon,judul,teks)=>{$("iIcon").textContent=icon;$("iJudul").textContent=judul;$("iTeks").textContent=teks;show("vInfo");};
+  let dev;try{dev=localStorage.getItem("limatest_dev");if(!dev){dev=crypto.randomUUID?.()||String(Math.random()).slice(2);localStorage.setItem("limatest_dev",dev);}}catch(e){dev="x"+Math.random();}
+
+  let user=null,me=null,sesiList=[],S=null,sesiRef=null,pRef=null,P=null,soal=null,order=[],optOrder=[],cur=0,ragu=new Set(),jaw={},
+      unsubS=null,unsubP=null,tick=null,joining=false,aktif=false,lastV=0,imgCache={},wake=null,tokenInput="";
+
+  // ---------- akun ----------
+  auth.onAuthStateChanged(async u=>{
+    if(!u){$("gateMsg").innerHTML='Silakan <a href="./">masuk</a> dulu.';show("vGate");return;}
+    try{
+      const s=await db.collection("users").doc(u.uid).get();me=s.data();user=u;
+      if(!me||me.peran!=="siswa"){$("gateMsg").textContent="Halaman ini khusus siswa.";show("vGate");return;}
+      const depan=String(me.nama||"").split(/\s+/)[0]||"";
+      $("halo").textContent="Halo, "+(depan.charAt(0)+depan.slice(1).toLowerCase());
+      muatSesi();
+    }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);show("vGate");}
+  });
+
+  function muatSesi(){
+    show("vPilih");$("daftar").innerHTML='<p class="sub">Memuat…</p>';
+    db.collection("sesi").where("kelas","array-contains",me.kelas).onSnapshot(snap=>{
+      sesiList=[];snap.forEach(d=>{const x=d.data();if(x.status!=="selesai"&&(!x.agama||x.agama===me.agama))sesiList.push({id:d.id,...x});});
+      $("daftar").innerHTML=sesiList.length?sesiList.map((x,i)=>`<button data-i="${i}"><b>${esc(x.mapel)}</b><small>${x.jumlahPG} soal pilihan ganda · ${x.durasi} menit · ${x.status==="berjalan"?"sedang berlangsung":"menunggu dimulai"}</small></button>`).join("")
+        :'<div class="card"><p class="sub" style="margin:0">Belum ada ujian untuk kelas '+esc(me.kelas)+'. Tunggu arahan pengawas.</p></div>';
+    },e=>{$("daftar").innerHTML='<p class="msg">Gagal memuat: '+esc(e.code||e.message)+'</p>';});
+  }
+  $("daftar").onclick=async e=>{
+    const b=e.target.closest("button[data-i]");if(!b)return;
+    S=sesiList[b.dataset.i];sesiRef=db.collection("sesi").doc(S.id);pRef=sesiRef.collection("peserta").doc(user.uid);
+    try{const p=await pRef.get();if(p.exists)return lanjut(p.data());}catch(err){}
+    $("tMapel").textContent=S.mapel;$("tInfo").textContent=`${S.jumlahPG} soal pilihan ganda${S.jumlahEssay?` + ${S.jumlahEssay} essay`:""} · ${S.durasi} menit`;
+    $("tBatas").textContent=`Batas pelanggaran ${S.batasPelanggaran} kali. Setelah itu ujian terkunci dan harus dibuka pengawas.`;
+    $("tok").value="";$("tMsg").textContent="";show("vToken");$("tok").focus();
+  };
+  $("kembali").onclick=()=>show("vPilih");
+
+  // ---------- token & ruang tunggu ----------
+  $("masuk").onclick=()=>{
+    tokenInput=$("tok").value.trim().toUpperCase();
+    if(tokenInput.length!==6){$("tMsg").textContent="Token terdiri dari 6 karakter.";return;}
+    $("masuk").disabled=true;$("tMsg").textContent="";
+    unsubS?.();
+    unsubS=sesiRef.onSnapshot(d=>{
+      S={id:d.id,...d.data()};
+      if(S.status==="menunggu")show("vTunggu");
+      else if(S.status==="berjalan"&&!P&&!joining)gabung();
+      else if(S.status==="selesai"){aktif=false;keluarUjian();info("🏁","Ujian sudah berakhir","Jawaban yang sudah kamu pilih tersimpan. Nilai muncul setelah guru memeriksanya.");}
+    });
+  };
+
+  async function gabung(){
+    joining=true;
+    try{
+      const ds=(await sesiRef.collection("paket").doc("soal").get()).data();soal=ds;
+      const acak=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+      const urutan=acak(ds.pg.map((_,i)=>i));
+      const uo=ds.pg.map(q=>{const bebas=q.opsi.map((o,i)=>i).filter(i=>!q.opsi[i].tetap),tetap=q.opsi.map((o,i)=>i).filter(i=>q.opsi[i].tetap);return acak(bebas).concat(tetap).join(",");});
+      const data={nama:me.nama,nisn:me.nisn,kelas:me.kelas,token:tokenInput,status:"mengerjakan",pelanggaran:0,urutanSoal:urutan,urutanOpsi:uo,
+        jawaban:{},ragu:[],perangkat:dev,mulai:FV.serverTimestamp(),terakhir:FV.serverTimestamp()};
+      await pRef.set(data);
+      lanjut({...data});
+    }catch(e){
+      joining=false;$("masuk").disabled=false;unsubS?.();unsubS=null;show("vToken");
+      $("tMsg").textContent=e.code==="permission-denied"?"Token salah atau kamu tidak terdaftar di ujian ini.":"Gagal masuk ("+(e.code||e.message)+").";
+    }
+  }
+
+  // ---------- lanjut / mulai ----------
+  async function lanjut(p){
+    P=p;
+    if(p.status==="selesai")return info("✅","Jawaban sudah terkirim","Nilai muncul setelah guru memeriksa dan menutup sesi.");
+    if(p.status==="terkunci"){dengarPeserta();return info("🔒","Ujian terkunci","Batas pelanggaran tercapai. Hubungi pengawas untuk membukanya.");}
+    if(p.perangkat&&p.perangkat!==dev)return info("📱","Akun dipakai di perangkat lain","Satu akun hanya boleh dipakai di satu HP. Minta pengawas mereset perangkatmu bila perlu.");
+    try{
+      if(!soal)soal=(await sesiRef.collection("paket").doc("soal").get()).data();
+      if(!unsubS)unsubS=sesiRef.onSnapshot(d=>{S={id:d.id,...d.data()};if(S.status==="selesai"){aktif=false;keluarUjian();info("🏁","Ujian sudah berakhir","Jawaban yang sudah kamu pilih tersimpan.");}});
+      const sd=await sesiRef.get();if(sd.exists)S={id:sd.id,...sd.data()};
+    }catch(e){return info("⚠️","Soal belum bisa dibuka",e.code==="permission-denied"?"Ujian belum dimulai atau sudah berakhir.":(e.code||e.message));}
+    order=p.urutanSoal;optOrder=p.urutanOpsi.map(s=>s.split(",").map(Number));jaw={...(p.jawaban||{})};ragu=new Set(p.ragu||[]);cur=0;
+    dengarPeserta();
+    $("ovMulai").hidden=false;
+  }
+  function dengarPeserta(){
+    unsubP?.();
+    unsubP=pRef.onSnapshot(d=>{const x=d.data();if(!x)return;
+      if(x.status==="terkunci"&&aktif){aktif=false;keluarUjian();info("🔒","Ujian terkunci","Batas pelanggaran tercapai. Hubungi pengawas untuk membukanya.");}
+      else if(x.status==="mengerjakan"&&P?.status==="terkunci"){P=x;lanjut(x);}
+      if(P)P.status=x.status;
+    });
+  }
+  $("mOk").onclick=async()=>{
+    $("ovMulai").hidden=true;
+    try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}
+    try{wake=await navigator.wakeLock?.request("screen");}catch(e){}
+    try{await pRef.update({perangkat:dev,terakhir:FV.serverTimestamp()});}catch(e){}
+    $("pre").hidden=true;$("vUjian").hidden=false;$("uMapel").textContent=S.mapel;
+    history.pushState({u:1},"");aktif=true;lastV=Date.now();
+    render();clearInterval(tick);tick=setInterval(waktu,1000);waktu();
+  };
+
+  // ---------- tampilan soal ----------
+  async function gambar(ids){
+    const out=[];for(const id of ids||[]){if(!imgCache[id]){try{imgCache[id]=(await sesiRef.collection("paket").doc(id).get()).data()?.data;}catch(e){}}if(imgCache[id])out.push(`<img src="${imgCache[id]}" alt="">`);}return out.join("");
+  }
+  async function render(){
+    const qi=order[cur],q=soal.pg[qi],n=cur;
+    $("qNo").textContent=`Soal ${cur+1} dari ${order.length}`;
+    $("qTx").innerHTML=esc(q.q);$("ops").innerHTML="";
+    $("ragu").setAttribute("aria-pressed",ragu.has(qi));
+    $("prev").disabled=cur===0;$("next").textContent=cur===order.length-1?"Selesai ›":"Berikutnya ›";
+    const opsHtml=optOrder[qi].map(oi=>`<button class="op" data-o="${oi}" aria-pressed="${jaw[qi]===oi}">${esc(q.opsi[oi].teks)}</button>`).join("");
+    $("ops").innerHTML=opsHtml;prog();
+    const qImg=await gambar(q.img);if(n!==cur)return;if(qImg)$("qTx").insertAdjacentHTML("beforeend",qImg);
+    for(const b of $("ops").children){const oi=+b.dataset.o,h=await gambar(q.opsi[oi].img);if(n!==cur)return;if(h)b.insertAdjacentHTML("beforeend",h);}
+  }
+  const prog=()=>{const n=Object.keys(jaw).length;$("uProg").textContent=`${n}/${order.length} dijawab`;$("progFill").style.width=(n/order.length*100)+"%";};
+  $("ops").onclick=e=>{
+    const b=e.target.closest(".op");if(!b||!aktif)return;const qi=order[cur],oi=+b.dataset.o;
+    jaw[qi]=oi;for(const x of $("ops").children)x.setAttribute("aria-pressed",x===b);prog();
+    pRef.update({["jawaban."+qi]:oi,terakhir:FV.serverTimestamp()}).catch(()=>{});
+  };
+  $("prev").onclick=()=>{if(cur>0){cur--;render();scrollTo(0,0);}};
+  $("next").onclick=()=>{if(cur<order.length-1){cur++;render();scrollTo(0,0);}else bukaKirim();};
+  $("ragu").onclick=()=>{const qi=order[cur];ragu.has(qi)?ragu.delete(qi):ragu.add(qi);$("ragu").setAttribute("aria-pressed",ragu.has(qi));pRef.update({ragu:[...ragu]}).catch(()=>{});};
+  $("bGrid").onclick=()=>{
+    $("grid").innerHTML=order.map((qi,i)=>`<button data-n="${i}" class="${ragu.has(qi)?"r":jaw[qi]!==undefined?"j":""} ${i===cur?"c":""}">${i+1}</button>`).join("");
+    $("bEssay").hidden=!soal.essay?.length;$("ovGrid").hidden=false;
+  };
+  $("grid").onclick=e=>{const b=e.target.closest("button[data-n]");if(!b)return;cur=+b.dataset.n;$("ovGrid").hidden=true;render();scrollTo(0,0);};
+  $("bTutupGrid").onclick=()=>$("ovGrid").hidden=true;
+  $("bEssay").onclick=async()=>{
+    $("ovGrid").hidden=true;$("essay").innerHTML='<p class="sub">Memuat…</p>';$("ovEssay").hidden=false;
+    let h="";for(const [i,s] of soal.essay.entries())h+=`<div class="ess"><b>${i+1}.</b> ${esc(s.q)}${await gambar(s.img)}</div>`;$("essay").innerHTML=h;
+  };
+  $("bTutupEssay").onclick=()=>$("ovEssay").hidden=true;
+  $("bSelesai").onclick=()=>{$("ovGrid").hidden=true;bukaKirim();};
+
+  function bukaKirim(){
+    const belum=order.length-Object.keys(jaw).length,rg=[...ragu].length;
+    $("kInfo").textContent=(belum?`Masih ada ${belum} soal belum dijawab. `:"Semua soal sudah dijawab. ")+(rg?`${rg} soal ditandai ragu. `:"")+"Setelah dikirim, jawaban tidak bisa diubah.";
+    $("ovKirim").hidden=false;
+  }
+  $("kTidak").onclick=()=>$("ovKirim").hidden=true;
+  $("kYa").onclick=()=>kirim(false);
+
+  async function kirim(otomatis){
+    if(!aktif)return;aktif=false;$("ovKirim").hidden=true;
+    try{await pRef.update({jawaban:jaw,status:"selesai",kirim:FV.serverTimestamp(),terakhir:FV.serverTimestamp()});}catch(e){}
+    keluarUjian();info("✅",otomatis?"Waktu habis, jawaban terkirim":"Jawaban terkirim","Terima kasih. Nilai muncul setelah guru memeriksa dan menutup sesi.");
+  }
+  function keluarUjian(){clearInterval(tick);try{wake?.release();}catch(e){}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});document.querySelectorAll(".ov").forEach(o=>o.hidden=true);}
+
+  function waktu(){
+    if(!S?.mulai)return;
+    const sisa=Math.max(0,S.mulai.toMillis()+S.durasi*60000-Date.now()),m=Math.floor(sisa/60000),s=Math.floor(sisa%60000/1000);
+    $("timer").textContent=`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("low",sisa<5*60000);
+    if(sisa<=0&&aktif)kirim(true);
+  }
+
+  // ---------- proteksi ----------
+  async function langgar(jenis){
+    if(!aktif||Date.now()-lastV<1500)return;lastV=Date.now();
+    const n=(P.pelanggaran||0)+1;P.pelanggaran=n;
+    try{
+      await pRef.update({pelanggaran:FV.increment(1),terakhir:FV.serverTimestamp(),...(n>=S.batasPelanggaran?{status:"terkunci"}:{})});
+      db.collection("logPelanggaran").add({uid:user.uid,sesi:S.id,nama:me.nama,kelas:me.kelas,jenis,ke:n,waktu:FV.serverTimestamp()}).catch(()=>{});
+    }catch(e){}
+    if(n>=S.batasPelanggaran){aktif=false;keluarUjian();info("🔒","Ujian terkunci",`Kamu keluar dari halaman ujian ${n} kali. Hubungi pengawas untuk membukanya.`);return;}
+    $("wInfo").textContent=`Pelanggaran ${n} dari ${S.batasPelanggaran}. Jika mencapai ${S.batasPelanggaran}, ujian terkunci.`;$("ovWarn").hidden=false;
+  }
+  $("wOk").onclick=async()=>{$("ovWarn").hidden=true;lastV=Date.now();try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}};
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)langgar("keluar aplikasi/tab");});
+  window.addEventListener("blur",()=>langgar("pindah jendela"));
+  document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&aktif&&document.fullscreenEnabled)langgar("keluar layar penuh");});
+  window.addEventListener("popstate",()=>{if(aktif)history.pushState({u:1},"");});
+  ["contextmenu","copy","cut","paste","selectstart","dragstart"].forEach(ev=>document.addEventListener(ev,e=>{if(aktif||ev==="contextmenu")if(!(e.target.closest&&e.target.closest("input")))e.preventDefault();}));
+  window.addEventListener("beforeunload",e=>{if(aktif){e.preventDefault();e.returnValue="";}});
+}
+</script>
+</body>
+</html>

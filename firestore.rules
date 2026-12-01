@@ -61,19 +61,25 @@ service cloud.firestore {
         allow write: if guru();
       }
 
-      // Lembar jawaban per siswa.
+      // Token sesi: hanya guru yang bisa membaca.
+      match /rahasia/{doc} { allow read, write: if guru(); }
+
+      // Lembar jawaban per siswa (dibuat siswa hanya dengan token yang benar).
       match /peserta/{uid} {
         allow read: if guru() || (masuk() && request.auth.uid == uid);
         allow create: if guru()
           || (siswa() && request.auth.uid == uid && sesiBerjalanUntukSaya(sid)
               && request.resource.data.pelanggaran == 0
+              && request.resource.data.status == 'mengerjakan'
+              && request.resource.data.token
+                   == get(/databases/$(database)/documents/sesi/$(sid)/rahasia/token).data.token
               && !request.resource.data.keys().hasAny(['nilai', 'jumlahBenar']));
         allow update: if guru()
           || (siswa() && request.auth.uid == uid && sesiBerjalanUntukSaya(sid)
               && !(resource.data.status in ['selesai', 'terkunci'])
               && request.resource.data.pelanggaran >= resource.data.pelanggaran
               && !request.resource.data.diff(resource.data).affectedKeys()
-                   .hasAny(['nilai', 'jumlahBenar', 'urutanSoal']));
+                   .hasAny(['nilai', 'jumlahBenar', 'urutanSoal', 'urutanOpsi', 'token', 'mulai']));
         allow delete: if guru();
       }
     }

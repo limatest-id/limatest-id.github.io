@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>limatest – Sesi Ujian</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--card:light-dark(#fff,#221f1c);--ink:light-dark(#141414,#f1eee9);--muted:light-dark(#5c5853,#aaa49c);--line:light-dark(#cfcac3,#3a3632);--brick:#c8371e;--ok:#2e7d4f;--warn:#b26a00}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;padding:20px max(4vw,16px) 48px}
+main{max-width:980px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.logo{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:10px;padding:3px}
+header b{display:block;font-size:17px}
+header span{color:var(--muted);font-size:14px}
+header .sp{flex:1}
+a{color:var(--brick)}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-size:20px;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 14px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px}
+label.f{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+select,input[type=number],input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.kelas{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.kelas label{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;cursor:pointer;font-weight:600;font-size:15px}
+.kelas input{accent-color:var(--brick);width:18px;height:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{padding:12px 18px;border:0;border-radius:10px;background:var(--brick);color:#fff;font:inherit;font-weight:700;cursor:pointer;min-height:46px}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn.ok{background:var(--ok)}
+.btn.sm{padding:7px 12px;min-height:38px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.msg{color:var(--brick);font-size:15px;margin:10px 0 0}
+.list{display:grid;gap:10px}
+.s{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.s small{display:block;color:var(--muted);font-size:14px}
+.tok{font:700 28px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;padding:8px 12px;border:2px dashed var(--line);border-radius:10px;text-align:center;font-variant-numeric:tabular-nums}
+.st{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:2px}
+.st.menunggu{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.st.berjalan{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.st.selesai{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
+.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.s{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img class="logo" src="logo.png" alt="Logo SMP Negeri 5">
+  <div><b>limatest · Sesi Ujian</b><span>SMP Negeri 5 Kota Tangerang</span></div>
+  <div class="sp"></div><span id="who"></span><a href="./">Beranda</a>
+</header>
+<div id="gate" class="card"><p class="sub" id="gateMsg">Memeriksa akun…</p></div>
+
+<section id="app" hidden>
+  <h1>Sesi ujian</h1>
+  <p class="sub">Buat sesi dari bank soal, mulai saat ujian dimulai, lalu bacakan tokennya ke siswa.</p>
+
+  <div class="card">
+    <h2>Buat sesi baru</h2>
+    <div class="grid">
+      <div style="grid-column:1/-1"><label class="f" for="bank">Bank soal</label><select id="bank"></select></div>
+      <div><label class="f" for="durasi">Durasi (menit)</label><input type="number" id="durasi" value="90" min="10" max="240"></div>
+      <div><label class="f" for="batas">Batas pelanggaran</label><input type="number" id="batas" value="3" min="1" max="20"></div>
+    </div>
+    <label class="f" style="margin-top:14px">Kelas peserta</label>
+    <div class="kelas" id="kelas"></div>
+    <p class="sub" id="agamaNote" style="margin:8px 0 0"></p>
+    <div class="row" style="margin-top:14px"><button class="btn" id="buat">Buat sesi</button><span class="sub" id="buatMsg" style="margin:0"></span></div>
+  </div>
+
+  <div class="card">
+    <h2>Daftar sesi</h2>
+    <div class="list" id="list"><p class="sub">Memuat…</p></div>
+  </div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+  firebase.initializeApp({apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"});
+  const auth=firebase.auth(),db=firebase.firestore(),FV=firebase.firestore.FieldValue;
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const AGAMA=["Islam","Kristen","Katolik","Hindu","Buddha","Konghucu"];
+  const agamaDari=m=>/agama/i.test(m)?AGAMA.find(a=>new RegExp(a,"i").test(m))||null:null;
+  const token=()=>{const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",n=new Uint32Array(6);crypto.getRandomValues(n);return [...n].map(x=>c[x%c.length]).join("");};
+  let me=null,uidSaya=null,banks=[];
+
+  auth.onAuthStateChanged(async u=>{
+    if(!u){$("gateMsg").innerHTML='Silakan <a href="./">masuk</a> dulu.';return;}
+    try{
+      let snap=await db.collection("users").doc(u.uid).get();uidSaya=u.uid;
+      if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){uidSaya=m.data().uid;snap=await db.collection("users").doc(uidSaya).get();}}
+      me=snap.data();
+      if(!me||!["guru","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
+      $("who").textContent=me.nama||"";$("gate").hidden=true;$("app").hidden=false;
+      await muatBank();dengarSesi();
+    }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);}
+  });
+
+  async function muatBank(){
+    const snap=await db.collection("bankSoal").orderBy("dibuat","desc").limit(100).get();
+    banks=[];snap.forEach(d=>{const x=d.data();if(me.peran==="admin"||x.pembuat===uidSaya||me.mapel?.includes(x.mapel))banks.push({id:d.id,...x});});
+    $("bank").innerHTML=banks.length?banks.map((b,i)=>`<option value="${i}">${esc(b.mapel)} · Kelas ${esc(b.jenjang)} · ${esc(b.periode)} (${b.jumlahPG} PG)</option>`).join(""):'<option value="">Belum ada bank soal – unggah dulu di halaman Bank soal</option>';
+    $("buat").disabled=!banks.length;gambarKelas();
+  }
+  function gambarKelas(){
+    const b=banks[$("bank").value];if(!b){$("kelas").innerHTML="";return;}
+    $("kelas").innerHTML="ABCDEFGHIJ".split("").map(h=>`<label><input type="checkbox" value="${b.jenjang}${h}" checked>${b.jenjang}${h}</label>`).join("");
+    const ag=agamaDari(b.mapel);
+    $("agamaNote").textContent=ag?`Mapel agama: hanya siswa beragama ${ag} di kelas terpilih yang melihat sesi ini.`:"";
+  }
+  $("bank").onchange=gambarKelas;
+
+  $("buat").onclick=async()=>{
+    const b=banks[$("bank").value],kelas=[...$("kelas").querySelectorAll("input:checked")].map(i=>i.value);
+    const durasi=+$("durasi").value,batas=+$("batas").value;
+    if(!kelas.length){$("buatMsg").textContent="Pilih minimal satu kelas.";return;}
+    if(!(durasi>=10&&durasi<=240)){$("buatMsg").textContent="Durasi 10–240 menit.";return;}
+    $("buat").disabled=true;$("buatMsg").textContent="Menyiapkan paket soal…";
+    try{
+      const ref=db.collection("sesi").doc();
+      const g=await db.collection("bankSoal").doc(b.id).collection("gambar").get();
+      let batch=db.batch(),n=0;
+      for(const d of g.docs){batch.set(ref.collection("paket").doc(d.id),d.data());if(++n%20===0){await batch.commit();batch=db.batch();}}
+      batch.set(ref.collection("paket").doc("soal"),{pg:b.pg,essay:b.essay||[]});
+      batch.set(ref.collection("rahasia").doc("token"),{token:token()});
+      batch.set(ref,{mapel:b.mapel,jenjang:b.jenjang,periode:b.periode,bankSoal:b.id,kelas,agama:agamaDari(b.mapel),durasi,batasPelanggaran:batas,
+        jumlahPG:b.jumlahPG,jumlahEssay:b.jumlahEssay||0,status:"menunggu",dibuatOleh:uidSaya,namaPembuat:me.nama||"",dibuat:FV.serverTimestamp()});
+      await batch.commit();$("buatMsg").textContent="Sesi dibuat ✓";
+    }catch(e){$("buatMsg").textContent="Gagal: "+(e.code||e.message);}
+    $("buat").disabled=false;
+  };
+
+  const tokens={};
+  function dengarSesi(){
+    db.collection("sesi").orderBy("dibuat","desc").limit(40).onSnapshot(async snap=>{
+      const rows=[];snap.forEach(d=>{const x=d.data();if(me.peran==="admin"||x.dibuatOleh===uidSaya||me.mapel?.includes(x.mapel))rows.push({id:d.id,...x});});
+      for(const r of rows)if(r.status!=="selesai"&&!tokens[r.id]){try{tokens[r.id]=(await db.collection("sesi").doc(r.id).collection("rahasia").doc("token").get()).data()?.token;}catch(e){}}
+      $("list").innerHTML=rows.length?rows.map(r=>{
+        const akhir=r.mulai?new Date(r.mulai.toMillis()+r.durasi*60000):null;
+        return `<div class="s"><div><b>${esc(r.mapel)} · Kelas ${esc(r.jenjang)}</b><span class="st ${esc(r.status)}">${esc(r.status)}</span>
+          <small>${esc(r.kelas.join(", "))}${r.agama?" · siswa "+esc(r.agama):""} · ${r.jumlahPG} PG · ${r.durasi} menit · batas pelanggaran ${r.batasPelanggaran}</small>
+          ${akhir?`<small>Mulai ${r.mulai.toDate().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})} · berakhir ${akhir.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}</small>`:""}</div>
+          ${r.status!=="selesai"?`<div class="tok" title="Token">${esc(tokens[r.id]||"······")}</div>`:"<div></div>"}
+          <div class="acts">
+            ${r.status==="menunggu"?`<button class="btn ok sm" data-a="mulai" data-id="${r.id}">Mulai ujian</button>`:""}
+            ${r.status!=="selesai"?`<button class="btn ghost sm" data-a="token" data-id="${r.id}">Ganti token</button>`:""}
+            ${r.status==="berjalan"?`<button class="btn ghost sm" data-a="selesai" data-id="${r.id}">Akhiri sesi</button>`:""}
+            ${r.status==="menunggu"?`<button class="btn ghost sm" data-a="hapus" data-id="${r.id}">Hapus</button>`:""}
+          </div></div>`;}).join(""):'<p class="sub">Belum ada sesi.</p>';
+    },e=>{$("list").innerHTML=`<p class="msg">Gagal memuat: ${esc(e.code||e.message)}</p>`;});
+  }
+
+  $("list").onclick=async e=>{
+    const t=e.target.closest("button[data-a]");if(!t)return;
+    const id=t.dataset.id,a=t.dataset.a,ref=db.collection("sesi").doc(id);
+    const yakin={selesai:"Yakin akhiri? Siswa tidak bisa menjawab lagi.",hapus:"Yakin hapus sesi?",mulai:"Mulai sekarang? Timer berjalan untuk semua siswa."}[a];
+    if(yakin&&t.dataset.sure!=="1"){const o=t.textContent;t.dataset.sure="1";t.textContent="Klik lagi untuk konfirmasi";t.title=yakin;setTimeout(()=>{t.dataset.sure="";t.textContent=o;},4000);return;}
+    t.disabled=true;
+    try{
+      if(a==="mulai")await ref.update({status:"berjalan",mulai:FV.serverTimestamp()});
+      if(a==="selesai")await ref.update({status:"selesai",selesai:FV.serverTimestamp()});
+      if(a==="token"){const tk=token();await ref.collection("rahasia").doc("token").set({token:tk});tokens[id]=tk;await ref.update({tokenDiganti:FV.serverTimestamp()});}
+      if(a==="hapus"){const p=await ref.collection("paket").get();const b=db.batch();p.forEach(d=>b.delete(d.ref));b.delete(ref.collection("rahasia").doc("token"));b.delete(ref);await b.commit();}
+    }catch(err){t.textContent="Gagal: "+(err.code||err.message);}
+  };
+}
+</script>
+</body>
+</html>
