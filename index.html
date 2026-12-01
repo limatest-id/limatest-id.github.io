@@ -178,7 +178,8 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
       $("pwView").hidden=true;
       const rapi=w=>w===w.toUpperCase()?w.charAt(0)+w.slice(1).toLowerCase():w;
       const depan=rapi(String(d.panggilan||nama.split(/\s+/).find(w=>!/\.$/.test(w))||nama));
-      const sapa=d.peran==="siswa"?depan:(d.jk==="L"?"Pak ":d.jk==="P"?"Bu ":"")+depan;
+      const inggris=(d.mapel||[]).some(m=>/bahasa\s+inggris/i.test(m));
+      const sapa=d.peran==="siswa"?depan:(inggris?(d.jk==="L"?"Mr. ":d.jk==="P"?"Miss ":""):(d.jk==="L"?"Pak ":d.jk==="P"?"Bu ":""))+depan;
       $("nm").textContent="Halo, "+sapa;
       $("av").textContent=depan.charAt(0).toUpperCase();
       $("toAdmin").hidden=d.peran!=="admin";
