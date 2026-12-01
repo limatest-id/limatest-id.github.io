@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>limatest – Bank Soal</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--card:light-dark(#fff,#221f1c);--ink:light-dark(#141414,#f1eee9);--muted:light-dark(#5c5853,#aaa49c);--line:light-dark(#cfcac3,#3a3632);--brick:#c8371e;--ok:#2e7d4f;--warn:#b26a00}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;padding:20px max(4vw,16px) 48px}
+main{max-width:900px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.logo{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:10px;padding:3px}
+header b{display:block;font-size:17px}
+header span{color:var(--muted);font-size:14px}
+header .sp{flex:1}
+a{color:var(--brick)}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-size:20px;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 14px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px}
+label.f{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+select,input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{padding:12px 18px;border:0;border-radius:10px;background:var(--brick);color:#fff;font:inherit;font-weight:700;cursor:pointer;min-height:46px}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn.sm{padding:6px 12px;min-height:36px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+label.file{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;font-weight:600}
+label.file input{display:none}
+.msg{color:var(--brick);font-size:15px;margin:10px 0 0}
+.ok{color:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin:0 0 14px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:13px}
+.stat.bad b{color:var(--brick)}
+.q{border-top:1px solid var(--line);padding:14px 0}
+.q:first-child{border-top:0}
+.q .no{font-weight:700;margin-right:6px}
+.q.bad{background:color-mix(in srgb,var(--brick) 7%,transparent);border-radius:10px;padding:14px 12px}
+.q img{display:block;max-width:min(100%,420px);border-radius:8px;margin:8px 0;border:1px solid var(--line)}
+.opsi{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+.opsi li{padding:8px 12px;border:1px solid var(--line);border-radius:10px}
+.opsi li.key{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);font-weight:600}
+.opsi li small{color:var(--muted);font-weight:400}
+.warn{color:var(--brick);font-size:14px;margin-top:6px}
+.list{display:grid;gap:8px}
+.item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.item div{flex:1}
+.item small{display:block;color:var(--muted)}
+details summary{cursor:pointer;font-weight:600}
+code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img class="logo" src="logo.png" alt="Logo SMP Negeri 5">
+  <div><b>limatest · Bank Soal</b><span>SMP Negeri 5 Kota Tangerang</span></div>
+  <div class="sp"></div>
+  <span id="who"></span>
+  <a href="./">Beranda</a>
+</header>
+
+<div id="gate" class="card"><p class="sub" id="gateMsg">Memeriksa akun…</p></div>
+
+<section id="app" hidden>
+  <h1>Bank soal</h1>
+  <p class="sub">Unggah soal dari file Word. Sistem membaca soal, opsi, kunci, dan gambar, lalu menampilkan pratinjau sebelum disimpan.</p>
+
+  <div class="card">
+    <h2>Unggah soal baru</h2>
+    <div class="grid">
+      <div><label class="f" for="mapel">Mata pelajaran</label><select id="mapel"></select></div>
+      <div><label class="f" for="jenjang">Kelas</label><select id="jenjang"><option value="7">Kelas 7</option><option value="8">Kelas 8</option><option value="9">Kelas 9</option></select></div>
+      <div><label class="f" for="periode">Periode ujian</label><input type="text" id="periode"></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <label class="file">📄 Pilih file Word (.docx)<input type="file" id="file" accept=".docx"></label>
+      <span id="fname" class="sub" style="margin:0"></span>
+    </div>
+    <details style="margin-top:14px"><summary>Format penulisan soal</summary>
+      <p class="sub" style="margin-top:8px">Tulis nomor dan huruf opsi secara manual (bukan penomoran otomatis Word). Opsi boleh A–D atau A–E. Setiap soal PG diakhiri baris <code>Kunci: B</code>. Essay ditulis di bawah judul <code>ESSAY</code> tanpa kunci. Gambar boleh disisipkan di bawah teks soal. Tabel dan rumus rumit sebaiknya dijadikan gambar.</p>
+      <pre style="white-space:pre-wrap;font-size:14px;margin:0">1. Teks pertanyaan ...
+A. Opsi pertama
+B. Opsi kedua
+C. Opsi ketiga
+D. Opsi keempat
+Kunci: B
+
+ESSAY
+1. Jelaskan ...</pre>
+    </details>
+    <div class="msg" id="err"></div>
+  </div>
+
+  <div id="preview" hidden>
+    <div class="card">
+      <h2>Pratinjau</h2>
+      <div class="stats" id="stats"></div>
+      <div class="row">
+        <button class="btn" id="save">Simpan ke bank soal</button>
+        <button class="btn ghost" id="cancel">Batal</button>
+        <span id="saveMsg" class="sub" style="margin:0"></span>
+      </div>
+      <p class="sub" style="margin:10px 0 0">Opsi berwarna hijau adalah kunci. Opsi seperti "semua benar" atau "A dan B" otomatis tidak ikut diacak (tetap di bawah). Soal bertanda merah perlu diperbaiki di Word lalu diunggah ulang.</p>
+    </div>
+    <div class="card" id="qs"></div>
+  </div>
+
+  <div class="card">
+    <h2>Soal tersimpan</h2>
+    <div class="list" id="list"><p class="sub">Memuat…</p></div>
+  </div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ---------- pembaca soal (dipakai juga untuk pengujian) ----------
+const TETAP=/(semua|seluruh)\s+(jawaban|pernyataan|opsi|pilihan)?\s*(di\s*atas\s*)?(benar|salah)|di\s*atas|tidak\s+ada\s+(jawaban\s+)?(yang\s+)?benar|\b[a-e]\s*(,|dan|&)\s*[a-e]\b/i;
+function bacaSoal(blocks){
+  const pg=[],essay=[];let mode="pg",cur=null,opt=null;
+  const RX_NO=/^\s*(\d{1,3})\s*[.)]\s*(.*)$/s, RX_OPT=/^\s*([A-Ea-e])\s*[.)]\s*(.*)$/s,
+        RX_KEY=/^\s*kunci(\s*jawaban)?\s*[:=]?\s*([A-Ea-e])\s*\.?\s*$/i, RX_ESSAY=/^\s*(bagian\s+\w+\s*[:.-]?\s*)?(soal\s+)?(essay|esai|uraian)\b/i;
+  const tutup=()=>{if(cur){(cur.t==="pg"?pg:essay).push(cur);}cur=null;opt=null;};
+  for(const b of blocks){
+    const tx=(b.text||"").replace(/ /g," ").trim();
+    if(!tx&&!b.imgs.length)continue;
+    if(tx&&RX_ESSAY.test(tx)&&tx.length<40){tutup();mode="essay";continue;}
+    let m;
+    if(mode==="pg"&&cur&&(m=tx.match(RX_KEY))){cur.kunciHuruf=m[2].toUpperCase();continue;}
+    if(tx&&(m=tx.match(RX_NO))){
+      tutup();cur={t:mode,no:+m[1],q:m[2].trim(),img:[...b.imgs],opsi:[],kunciHuruf:null};continue;}
+    if(mode==="pg"&&cur&&tx&&(m=tx.match(RX_OPT))){
+      const h=m[1].toUpperCase(),idx=h.charCodeAt(0)-65;
+      if(idx===cur.opsi.length){opt={h,teks:m[2].trim(),img:[...b.imgs]};cur.opsi.push(opt);continue;}
+    }
+    if(!cur)continue;                                   // teks judul sebelum soal pertama
+    if(opt){if(tx)opt.teks+=(opt.teks?"\n":"")+tx;opt.img.push(...b.imgs);}
+    else{if(tx)cur.q+=(cur.q?"\n":"")+tx;cur.img.push(...b.imgs);}
+  }
+  tutup();
+  pg.forEach(s=>{
+    s.masalah=[];
+    if(!s.q&&!s.img.length)s.masalah.push("teks soal kosong");
+    if(s.opsi.length<4||s.opsi.length>5)s.masalah.push(`opsi ${s.opsi.length} (harus 4 atau 5)`);
+    s.opsi.forEach(o=>{if(!o.teks&&!o.img.length)s.masalah.push(`opsi ${o.h} kosong`);o.tetap=TETAP.test(o.teks);});
+    if(!s.kunciHuruf)s.masalah.push("kunci belum ada");
+    else if(s.kunciHuruf.charCodeAt(0)-65>=s.opsi.length)s.masalah.push(`kunci ${s.kunciHuruf} tidak ada di opsi`);
+    s.kunci=s.kunciHuruf?s.kunciHuruf.charCodeAt(0)-65:null;
+  });
+  essay.forEach(s=>{s.masalah=(!s.q&&!s.img.length)?["teks soal kosong"]:[];});
+  return {pg,essay};
+}
+if(typeof module!=="undefined")module.exports={bacaSoal};
+</script>
+<script>
+{
+  if(typeof firebase==="undefined")throw new Error("firebase");
+  const CFG={apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"};
+  firebase.initializeApp(CFG);
+  const auth=firebase.auth(), db=firebase.firestore();
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const br=s=>esc(s).replace(/\n/g,"<br>");
+  const MAPEL=["Pendidikan Agama Islam & Budi Pekerti","Pendidikan Agama Kristen","Pendidikan Agama Katolik","Pendidikan Agama Hindu","Pendidikan Agama Buddha","Pendidikan Agama Konghucu","Pendidikan Pancasila","Bahasa Indonesia","Matematika","Ilmu Pengetahuan Alam","Ilmu Pengetahuan Sosial","Bahasa Inggris","PJOK","Informatika","Seni Budaya","Koding & Kecerdasan Artifisial"];
+  let me=null,uidSaya=null,hasil=null;
+
+  // periode bawaan: semester dari tanggal hari ini
+  {const d=new Date(),y=d.getFullYear(),m=d.getMonth()+1;const ta=m>=7?`${y}/${y+1}`:`${y-1}/${y}`;$("periode").value=`PTS ${m>=7?"Ganjil":"Genap"} ${ta}`;}
+
+  auth.onAuthStateChanged(async u=>{
+    if(!u){$("gateMsg").innerHTML='Silakan <a href="./">masuk</a> dulu.';return;}
+    try{
+      let snap=await db.collection("users").doc(u.uid).get();uidSaya=u.uid;
+      if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){uidSaya=m.data().uid;snap=await db.collection("users").doc(uidSaya).get();}}
+      me=snap.data();
+      if(!me||!["guru","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
+      $("who").textContent=me.nama||"";
+      const daftar=me.peran==="admin"||!me.mapel?.length?MAPEL:[...new Set([...me.mapel])];
+      $("mapel").innerHTML=daftar.map(x=>`<option>${esc(x)}</option>`).join("");
+      if(me.jenjang?.length===1)$("jenjang").value=me.jenjang[0];
+      $("gate").hidden=true;$("app").hidden=false;muatDaftar();
+    }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);}
+  });
+
+  // ---------- Word -> blok ----------
+  async function kecilkan(src){
+    return new Promise(res=>{const im=new Image();im.onload=()=>{
+      const s=Math.min(1,900/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+      const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.78));};
+      im.onerror=()=>res(null);im.src=src;});
+  }
+  async function keBlok(buf){
+    const r=await mammoth.convertToHtml({arrayBuffer:buf});
+    const doc=new DOMParser().parseFromString("<div>"+r.value+"</div>","text/html");
+    const out=[];
+    for(const el of doc.body.querySelectorAll("p,li,h1,h2,h3,h4,h5,h6,td")){
+      if(el.closest("li")!==el&&el.tagName!=="LI"&&el.closest("li"))continue;
+      if(el.tagName==="TD"&&el.querySelector("p"))continue;
+      const imgs=[];for(const i of el.querySelectorAll("img")){const d=await kecilkan(i.src);if(d)imgs.push(d);}
+      out.push({text:el.textContent,imgs,list:el.tagName==="LI"});
+    }
+    return out;
+  }
+
+  $("file").onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    $("fname").textContent=f.name;$("err").textContent="";$("preview").hidden=true;$("saveMsg").textContent="";
+    try{
+      const blocks=await keBlok(await f.arrayBuffer());
+      if(blocks.some(b=>b.list)&&!blocks.some(b=>/^\s*\d+\s*[.)]/.test(b.text)))
+        {$("err").textContent="File ini memakai penomoran otomatis Word, sehingga nomor dan huruf opsi tidak terbaca. Ketik nomor dan huruf secara manual lalu unggah ulang.";return;}
+      hasil=bacaSoal(blocks);
+      if(!hasil.pg.length&&!hasil.essay.length){$("err").textContent="Tidak ada soal yang terbaca. Cek format penulisan di atas.";return;}
+      tampil();
+    }catch(err){$("err").textContent="File tidak bisa dibaca: "+err.message;}
+  };
+
+  function tampil(){
+    const {pg,essay}=hasil,bad=[...pg,...essay].filter(s=>s.masalah.length).length;
+    const nImg=[...pg,...essay].reduce((n,s)=>n+s.img.length+(s.opsi||[]).reduce((m,o)=>m+o.img.length,0),0);
+    $("stats").innerHTML=[["Soal PG",pg.length,""],["Essay",essay.length,""],["Gambar",nImg,""],["Perlu diperbaiki",bad,bad?"bad":""]]
+      .map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
+    const im=a=>a.map(s=>`<img src="${s}" alt="">`).join("");
+    $("qs").innerHTML=`<h2>Pilihan ganda</h2>`+pg.map((s,i)=>`<div class="q ${s.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(s.q)}${im(s.img)}
+      <ul class="opsi">${s.opsi.map((o,j)=>`<li class="${j===s.kunci?"key":""}">${br(o.teks)}${im(o.img)}${o.tetap?' <small>(tetap di bawah)</small>':""}</li>`).join("")}</ul>
+      ${s.masalah.length?`<div class="warn">⚠ ${esc(s.masalah.join(", "))}</div>`:""}</div>`).join("")
+      +(essay.length?`<h2 style="margin-top:18px">Essay (dikerjakan di kertas)</h2>`+essay.map((s,i)=>`<div class="q"><span class="no">${i+1}.</span>${br(s.q)}${im(s.img)}</div>`).join(""):"");
+    $("save").disabled=!!bad||!pg.length;
+    $("save").textContent=bad?"Perbaiki dulu soal bertanda merah":"Simpan ke bank soal";
+    $("preview").hidden=false;$("preview").scrollIntoView({behavior:"smooth"});
+  }
+  $("cancel").onclick=()=>{$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;};
+
+  // ---------- simpan ----------
+  $("save").onclick=async()=>{
+    const periode=$("periode").value.trim();if(!periode){$("saveMsg").textContent="Isi periode ujian.";return;}
+    $("save").disabled=true;$("saveMsg").textContent="Menyimpan…";
+    try{
+      const ref=db.collection("bankSoal").doc(), gref=ref.collection("gambar");
+      let gi=0;const gambar=[];
+      const simpanImg=a=>a.map(d=>{const id="g"+(++gi);gambar.push([id,d]);return id;});
+      const pg=hasil.pg.map(s=>({q:s.q,img:simpanImg(s.img),opsi:s.opsi.map(o=>({teks:o.teks,img:simpanImg(o.img),tetap:o.tetap}))}));
+      const essay=hasil.essay.map(s=>({q:s.q,img:simpanImg(s.img)}));
+      for(const [id,data] of gambar){if(data.length>900000)throw new Error("ada gambar terlalu besar");await gref.doc(id).set({data});}
+      const ts=firebase.firestore.FieldValue.serverTimestamp();
+      const b=db.batch();
+      b.set(ref,{mapel:$("mapel").value,jenjang:$("jenjang").value,periode,pg,essay,jumlahPG:pg.length,jumlahEssay:essay.length,
+        pembuat:uidSaya,namaPembuat:me.nama||"",dibuat:ts});
+      b.set(db.collection("kunciJawaban").doc(ref.id),{kunci:hasil.pg.map(s=>s.kunci),dibuat:ts});
+      await b.commit();
+      $("saveMsg").innerHTML='<span class="ok">Tersimpan ✓</span>';$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;muatDaftar();
+    }catch(e){$("saveMsg").textContent="Gagal menyimpan: "+(e.code||e.message);$("save").disabled=false;}
+  };
+
+  // ---------- daftar ----------
+  async function muatDaftar(){
+    try{
+      const snap=await db.collection("bankSoal").orderBy("dibuat","desc").limit(100).get();
+      const rows=[];snap.forEach(d=>{const x=d.data();if(me.peran==="admin"||x.pembuat===uidSaya||me.mapel?.includes(x.mapel))rows.push([d.id,x]);});
+      $("list").innerHTML=rows.length?rows.map(([id,x])=>`<div class="item"><div><b>${esc(x.mapel)} · Kelas ${esc(x.jenjang)}</b>
+        <small>${esc(x.periode)} · ${x.jumlahPG} PG, ${x.jumlahEssay} essay · ${esc(x.namaPembuat)}${x.dibuat?" · "+x.dibuat.toDate().toLocaleDateString("id-ID"):""}</small></div>
+        <button class="btn ghost sm" data-del="${esc(id)}">Hapus</button></div>`).join(""):'<p class="sub">Belum ada soal.</p>';
+    }catch(e){$("list").innerHTML=`<p class="msg">Gagal memuat: ${esc(e.code||e.message)}</p>`;}
+  }
+  $("list").onclick=async e=>{
+    const id=e.target.dataset?.del;if(!id)return;
+    if(e.target.dataset.sure!=="1"){e.target.dataset.sure="1";e.target.textContent="Yakin hapus?";setTimeout(()=>{e.target.dataset.sure="";e.target.textContent="Hapus";},4000);return;}
+    e.target.disabled=true;
+    try{
+      const g=await db.collection("bankSoal").doc(id).collection("gambar").get();
+      const b=db.batch();g.forEach(d=>b.delete(d.ref));b.delete(db.collection("bankSoal").doc(id));b.delete(db.collection("kunciJawaban").doc(id));await b.commit();muatDaftar();
+    }catch(err){e.target.textContent="Gagal";}
+  };
+}
+</script>
+</body>
+</html>

@@ -44,7 +44,10 @@ service cloud.firestore {
     }
 
     // ---------- Bank soal & kunci: hanya guru/admin ----------
-    match /bankSoal/{id}     { allow read, write: if guru(); }
+    match /bankSoal/{id} {
+      allow read, write: if guru();
+      match /gambar/{g} { allow read, write: if guru(); }
+    }
     match /kunciJawaban/{id} { allow read, write: if guru(); }
 
     // ---------- Sesi ujian ----------
