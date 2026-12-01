@@ -65,6 +65,10 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 <div id="gate" class="card"><p class="sub" id="gateMsg">Memeriksa akun…</p></div>
 
 <section id="app" hidden>
+  <div class="card" id="remote" hidden style="border-color:var(--ok)">
+    <b>Proses unggah yang sedang berjalan</b>
+    <div id="remoteList" class="note" style="margin-top:6px"></div>
+  </div>
   <h1>Data siswa dan guru</h1>
   <p class="sub">Unggah file Excel dari template limatest. Akun baru dibuat otomatis, data yang berubah (misalnya naik kelas) diperbarui.</p>
 
@@ -119,7 +123,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   const AGAMA=["Islam","Kristen","Katolik","Hindu","Buddha","Konghucu"];
   const $=id=>document.getElementById(id);
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  let mode="siswa", rows=[], existing=new Map(), stopFlag=false, wake=null;
+  let mode="siswa", rows=[], existing=new Map(), stopFlag=false, wake=null, adminUid=null, laporFn=null, tabId=Math.random().toString(36).slice(2,8);
 
   // ---------- akses ----------
   auth.onAuthStateChanged(async u=>{
@@ -127,7 +131,13 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     try{
       const d=(await db.collection("users").doc(u.uid).get()).data();
       if(!d||d.peran!=="admin"){$("gateMsg").textContent="Halaman ini khusus admin.";return;}
-      $("who").textContent=d.nama||"Admin";
+      $("who").textContent=d.nama||"Admin";adminUid=u.uid;
+      db.collection("users").doc(u.uid).onSnapshot(x=>{
+        const im=x.data()?.impor||{},rows=Object.values(im).filter(v=>v&&v.t).sort((a,b)=>b.t-a.t);
+        $("remote").hidden=!rows.length;
+        $("remoteList").innerHTML=rows.map(v=>{const lama=Date.now()-v.t>10*60000&&!v.selesai;
+          return `<div>${v.mode==="siswa"?"Siswa":"Guru"}: <b>${v.done}/${v.total}</b> ${v.selesai?"✅ selesai":lama?"⚠ tidak ada kabar sejak "+new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" (cek komputernya)":"⏳ berjalan"} · ${esc(v.pesan||"")} · ${new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}</div>`;}).join("");
+      });
       $("gate").hidden=true;$("app").hidden=false;
     }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);}
   });
@@ -233,7 +243,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 
   // ---------- proses ----------
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-  async function wait(ms,label){const end=Date.now()+ms;while(Date.now()<end&&!stopFlag){$("log").textContent=label+" "+Math.ceil((end-Date.now())/1000)+" detik";await sleep(1000);}}
+  async function wait(ms,label){const end=Date.now()+ms;while(Date.now()<end&&!stopFlag){$("log").textContent=label+" "+Math.ceil((end-Date.now())/1000)+" detik";laporFn?.(false);await sleep(1000);}}
   const docData=o=>mode==="siswa"
     ?{peran:"siswa",nisn:o.id,nama:o.nama,jk:o.jk,kelas:o.kelas,agama:o.agama,aktif:true}
     :{peran:"guru",nip:o.id,nama:o.nama,jk:o.jk,panggilan:o.panggilan,email:o.email,mapel:o.mapel,jenjang:o.jenjang,kelasDiajar:o.kelasDiajar,waliKelas:o.waliKelas,aktif:true};
@@ -252,7 +262,10 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     try{wake=await navigator.wakeLock?.request("screen");}catch(e){}
     const ts=firebase.firestore.FieldValue.serverTimestamp();
     const upd=rows.filter(o=>o.status==="upd"), baru=rows.filter(o=>o.status==="new"), total=upd.length+baru.length+rows.hilang.length;
-    let done=0,gagal=0; const prog=()=>{$("barFill").style.width=(total?done/total*100:100)+"%";};
+    let done=0,gagal=0,lapT=0; const prog=()=>{$("barFill").style.width=(total?done/total*100:100)+"%";lapor(false);};
+    const lapor=(selesai,pesan)=>{if(!adminUid)return;if(!selesai&&Date.now()-lapT<20000)return;lapT=Date.now();
+      db.collection("users").doc(adminUid).set({impor:{[mode+"_"+tabId]:{mode,done,total,gagal,selesai:!!selesai,pesan:pesan||$("log").textContent.slice(0,80),t:Date.now()}}},{merge:true}).catch(()=>{});};
+    laporFn=lapor;
     try{
       // 1. perbarui & nonaktifkan (cepat, per 400)
       const tugas=[...upd.map(o=>[existing.get(o.id).uid,{...docData(o),diperbarui:ts}]),...rows.hilang.map(x=>[x.uid,{aktif:false,diperbarui:ts}])];
@@ -282,6 +295,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         const map=rows.filter(o=>o.status!=="bad"&&o.email.includes("@")).map(o=>[o.email,o.uid||existing.get(o.id)?.uid]).filter(x=>x[1]);
         for(let i=0;i<map.length;i+=400){const b=db.batch();map.slice(i,i+400).forEach(([em,uid])=>b.set(db.collection("guruEmail").doc(em),{uid}));await b.commit();}
       }
+      setTimeout(()=>lapor(true,stopFlag?"dijeda":"selesai"),0);
       $("log").textContent=stopFlag?`Dijeda. ${done} dari ${total} selesai. Unggah file yang sama untuk melanjutkan.`:`Selesai: ${done} berhasil${gagal?`, ${gagal} gagal (lihat kolom catatan)`:""}.`;
     }catch(e){$("log").textContent="Berhenti karena galat: "+(e.code||e.message);}
     $("stop").hidden=true;$("file").disabled=false;$("go").disabled=false;try{await wake?.release();}catch(e){}
