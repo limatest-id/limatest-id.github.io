@@ -61,6 +61,9 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 .ov{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,#000 60%,transparent);display:grid;place-items:center;padding:20px}
 .ov .card{max-width:440px;width:100%;margin:0}
 .big{font-size:44px;line-height:1;margin-bottom:10px}
+.vid{position:relative;width:100%;max-width:560px;aspect-ratio:16/9;margin:10px 0;border-radius:10px;overflow:hidden;background:#000}
+.vid.tt{aspect-ratio:9/16;max-width:325px}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .ess{white-space:pre-wrap;border-top:1px solid var(--line);padding:12px 0}
 .ess:first-of-type{border-top:0}
 </style>
@@ -154,6 +157,28 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ---------- tautan media (YouTube, TikTok, gambar) ----------
+function bacaMedia(teks,links){
+  const media=[],masalah=[];const urls=[...new Set([...(teks.match(/https?:\/\/[^\s<>"]+/g)||[]),...(links||[])])];
+  for(let u of urls){
+    let m;
+    try{const x=new URL(u);if(/google\.[a-z.]+$/.test(x.hostname)&&x.searchParams.get("imgurl"))u=x.searchParams.get("imgurl");}catch(e){}
+    if(m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))media.push({jenis:"youtube",id:m[1]});
+    else if(m=u.match(/tiktok\.com\/.*\/video\/(\d+)/))media.push({jenis:"tiktok",id:m[1]});
+    else if(/vt\.tiktok\.com|vm\.tiktok\.com/.test(u))masalah.push("link TikTok pendek tidak didukung, salin link lengkap dari browser");
+    else if(/\.(jpe?g|png|gif|webp)(\?|#|$)/i.test(u)||/(gstatic\.com|googleusercontent\.com)\//.test(u))media.push({jenis:"gambar",url:u});
+    else masalah.push("link tidak dikenali: "+u.slice(0,60));
+  }
+  return {teks:teks.replace(/https?:\/\/[^\s<>"]+/g,"").replace(/[ \t]+\n/g,"\n").trim(),media,masalah};
+}
+function mediaHtml(list){
+  const e=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  return (list||[]).map(m=>m.jenis==="youtube"?`<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${e(m.id)}?rel=0&fs=0&playsinline=1&modestbranding=1" title="Video soal" allow="encrypted-media;picture-in-picture" loading="lazy"></iframe></div>`
+    :m.jenis==="tiktok"?`<div class="vid tt"><iframe src="https://www.tiktok.com/embed/v2/${e(m.id)}" title="Video soal" allow="encrypted-media" loading="lazy"></iframe></div>`
+    :`<img src="${e(m.url)}" alt="Gambar soal" referrerpolicy="no-referrer" loading="lazy">`).join("");
+}
+</script>
 <script>
 {
   firebase.initializeApp({apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"});
@@ -288,7 +313,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
     $("prev").disabled=cur===0;$("next").textContent=cur===order.length-1?"Selesai ›":"Berikutnya ›";
     const opsHtml=optOrder[qi].map(oi=>`<button class="op" data-o="${oi}" aria-pressed="${jaw[qi]===oi}">${esc(q.opsi[oi].teks)}</button>`).join("");
     $("ops").innerHTML=opsHtml;prog();
-    const qImg=await gambar(q.img);if(n!==cur)return;if(qImg)$("qTx").insertAdjacentHTML("beforeend",qImg);
+    const qImg=await gambar(q.img);if(n!==cur)return;$("qTx").insertAdjacentHTML("beforeend",qImg+mediaHtml(q.media));
     for(const b of $("ops").children){const oi=+b.dataset.o,h=await gambar(q.opsi[oi].img);if(n!==cur)return;if(h)b.insertAdjacentHTML("beforeend",h);}
   }
   const prog=()=>{const n=Object.keys(jaw).length;$("uProg").textContent=`${n}/${order.length} dijawab`;$("progFill").style.width=(n/order.length*100)+"%";};
@@ -308,7 +333,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
   $("bTutupGrid").onclick=()=>$("ovGrid").hidden=true;
   $("bEssay").onclick=async()=>{
     $("ovGrid").hidden=true;$("essay").innerHTML='<p class="sub">Memuat…</p>';$("ovEssay").hidden=false;
-    let h="";for(const [i,s] of soal.essay.entries())h+=`<div class="ess"><b>${i+1}.</b> ${esc(s.q)}${await gambar(s.img)}</div>`;$("essay").innerHTML=h;
+    let h="";for(const [i,s] of soal.essay.entries())h+=`<div class="ess"><b>${i+1}.</b> ${esc(s.q)}${await gambar(s.img)}${mediaHtml(s.media)}</div>`;$("essay").innerHTML=h;
   };
   $("bTutupEssay").onclick=()=>$("ovEssay").hidden=true;
   $("bSelesai").onclick=()=>{$("ovGrid").hidden=true;bukaKirim();};
@@ -348,7 +373,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
   }
   $("wOk").onclick=async()=>{$("ovWarn").hidden=true;lastV=Date.now();try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}};
   document.addEventListener("visibilitychange",()=>{if(document.hidden)langgar("keluar aplikasi/tab");});
-  window.addEventListener("blur",()=>langgar("pindah jendela"));
+  window.addEventListener("blur",()=>setTimeout(()=>{if(document.activeElement?.tagName==="IFRAME")return;langgar("pindah jendela");},50));
   document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&aktif&&document.fullscreenEnabled)langgar("keluar layar penuh");});
   window.addEventListener("popstate",()=>{if(aktif)history.pushState({u:1},"");});
   ["contextmenu","copy","cut","paste","selectstart","dragstart"].forEach(ev=>document.addEventListener(ev,e=>{if(aktif||ev==="contextmenu")if(!(e.target.closest&&e.target.closest("input")))e.preventDefault();}));

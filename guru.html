@@ -53,6 +53,9 @@ label.file input{display:none}
 .item div{flex:1}
 .item small{display:block;color:var(--muted)}
 details summary{cursor:pointer;font-weight:600}
+.q .vid{position:relative;width:100%;max-width:560px;aspect-ratio:16/9;margin:10px 0;border-radius:10px;overflow:hidden;background:#000}
+.q .vid.tt{aspect-ratio:9/16;max-width:325px}
+.q .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 5px;border-radius:5px}
 </style>
 </head>
@@ -84,7 +87,7 @@ code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 5px;
       <span id="fname" class="sub" style="margin:0"></span>
     </div>
     <details style="margin-top:14px"><summary>Format penulisan soal</summary>
-      <p class="sub" style="margin-top:8px">Tulis nomor dan huruf opsi secara manual (bukan penomoran otomatis Word). Opsi boleh A–D atau A–E. Setiap soal PG diakhiri baris <code>Kunci: B</code>. Essay ditulis di bawah judul <code>ESSAY</code> tanpa kunci. Gambar boleh disisipkan di bawah teks soal. Tabel dan rumus rumit sebaiknya dijadikan gambar.</p>
+      <p class="sub" style="margin-top:8px">Tulis nomor dan huruf opsi secara manual (bukan penomoran otomatis Word). Opsi boleh A–D atau A–E. Setiap soal PG diakhiri baris <code>Kunci: B</code>. Essay ditulis di bawah judul <code>ESSAY</code> tanpa kunci. Gambar boleh disisipkan di bawah teks soal. Tabel dan rumus rumit sebaiknya dijadikan gambar. Video atau gambar dari internet: tempel link lengkap YouTube, TikTok, atau alamat gambar di baris soal.</p>
       <pre style="white-space:pre-wrap;font-size:14px;margin:0">1. Teks pertanyaan ...
 A. Opsi pertama
 B. Opsi kedua
@@ -138,29 +141,51 @@ function bacaSoal(blocks){
     let m;
     if(mode==="pg"&&cur&&(m=tx.match(RX_KEY))){cur.kunciHuruf=m[2].toUpperCase();continue;}
     if(tx&&(m=tx.match(RX_NO))){
-      tutup();cur={t:mode,no:+m[1],q:m[2].trim(),img:[...b.imgs],opsi:[],kunciHuruf:null};continue;}
+      tutup();cur={t:mode,no:+m[1],q:m[2].trim(),img:[...b.imgs],links:[...(b.links||[])],opsi:[],kunciHuruf:null};continue;}
     if(mode==="pg"&&cur&&tx&&(m=tx.match(RX_OPT))){
       const h=m[1].toUpperCase(),idx=h.charCodeAt(0)-65;
       if(idx===cur.opsi.length){opt={h,teks:m[2].trim(),img:[...b.imgs]};cur.opsi.push(opt);continue;}
     }
     if(!cur)continue;                                   // teks judul sebelum soal pertama
     if(opt){if(tx)opt.teks+=(opt.teks?"\n":"")+tx;opt.img.push(...b.imgs);}
-    else{if(tx)cur.q+=(cur.q?"\n":"")+tx;cur.img.push(...b.imgs);}
+    else{if(tx)cur.q+=(cur.q?"\n":"")+tx;cur.img.push(...b.imgs);cur.links.push(...(b.links||[]));}
   }
   tutup();
+  const md=s=>{const r=bacaMedia(s.q,s.links);s.q=r.teks;s.media=r.media;return r.masalah;};
   pg.forEach(s=>{
-    s.masalah=[];
-    if(!s.q&&!s.img.length)s.masalah.push("teks soal kosong");
+    s.masalah=md(s);
+    if(!s.q&&!s.img.length&&!s.media.length)s.masalah.push("teks soal kosong");
     if(s.opsi.length<4||s.opsi.length>5)s.masalah.push(`opsi ${s.opsi.length} (harus 4 atau 5)`);
     s.opsi.forEach(o=>{if(!o.teks&&!o.img.length)s.masalah.push(`opsi ${o.h} kosong`);o.tetap=TETAP.test(o.teks);});
     if(!s.kunciHuruf)s.masalah.push("kunci belum ada");
     else if(s.kunciHuruf.charCodeAt(0)-65>=s.opsi.length)s.masalah.push(`kunci ${s.kunciHuruf} tidak ada di opsi`);
     s.kunci=s.kunciHuruf?s.kunciHuruf.charCodeAt(0)-65:null;
   });
-  essay.forEach(s=>{s.masalah=(!s.q&&!s.img.length)?["teks soal kosong"]:[];});
+  essay.forEach(s=>{s.masalah=md(s);if(!s.q&&!s.img.length&&!s.media.length)s.masalah.push("teks soal kosong");});
   return {pg,essay};
 }
-if(typeof module!=="undefined")module.exports={bacaSoal};
+
+// ---------- tautan media (YouTube, TikTok, gambar) ----------
+function bacaMedia(teks,links){
+  const media=[],masalah=[];const urls=[...new Set([...(teks.match(/https?:\/\/[^\s<>"]+/g)||[]),...(links||[])])];
+  for(let u of urls){
+    let m;
+    try{const x=new URL(u);if(/google\.[a-z.]+$/.test(x.hostname)&&x.searchParams.get("imgurl"))u=x.searchParams.get("imgurl");}catch(e){}
+    if(m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))media.push({jenis:"youtube",id:m[1]});
+    else if(m=u.match(/tiktok\.com\/.*\/video\/(\d+)/))media.push({jenis:"tiktok",id:m[1]});
+    else if(/vt\.tiktok\.com|vm\.tiktok\.com/.test(u))masalah.push("link TikTok pendek tidak didukung, salin link lengkap dari browser");
+    else if(/\.(jpe?g|png|gif|webp)(\?|#|$)/i.test(u)||/(gstatic\.com|googleusercontent\.com)\//.test(u))media.push({jenis:"gambar",url:u});
+    else masalah.push("link tidak dikenali: "+u.slice(0,60));
+  }
+  return {teks:teks.replace(/https?:\/\/[^\s<>"]+/g,"").replace(/[ \t]+\n/g,"\n").trim(),media,masalah};
+}
+function mediaHtml(list){
+  const e=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  return (list||[]).map(m=>m.jenis==="youtube"?`<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${e(m.id)}?rel=0&fs=0&playsinline=1&modestbranding=1" title="Video soal" allow="encrypted-media;picture-in-picture" loading="lazy"></iframe></div>`
+    :m.jenis==="tiktok"?`<div class="vid tt"><iframe src="https://www.tiktok.com/embed/v2/${e(m.id)}" title="Video soal" allow="encrypted-media" loading="lazy"></iframe></div>`
+    :`<img src="${e(m.url)}" alt="Gambar soal" referrerpolicy="no-referrer" loading="lazy">`).join("");
+}
+if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
 </script>
 <script>
 {
@@ -207,7 +232,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal};
       if(el.closest("li")!==el&&el.tagName!=="LI"&&el.closest("li"))continue;
       if(el.tagName==="TD"&&el.querySelector("p"))continue;
       const imgs=[];for(const i of el.querySelectorAll("img")){const d=await kecilkan(i.src);if(d)imgs.push(d);}
-      out.push({text:el.textContent,imgs,list:el.tagName==="LI"});
+      out.push({text:el.textContent,imgs,links:[...el.querySelectorAll("a[href]")].map(a=>a.getAttribute("href")).filter(h=>/^https?:/.test(h)),list:el.tagName==="LI"});
     }
     return out;
   }
@@ -231,10 +256,10 @@ if(typeof module!=="undefined")module.exports={bacaSoal};
     $("stats").innerHTML=[["Soal PG",pg.length,""],["Essay",essay.length,""],["Gambar",nImg,""],["Perlu diperbaiki",bad,bad?"bad":""]]
       .map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
     const im=a=>a.map(s=>`<img src="${s}" alt="">`).join("");
-    $("qs").innerHTML=`<h2>Pilihan ganda</h2>`+pg.map((s,i)=>`<div class="q ${s.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(s.q)}${im(s.img)}
+    $("qs").innerHTML=`<h2>Pilihan ganda</h2>`+pg.map((s,i)=>`<div class="q ${s.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(s.q)}${im(s.img)}${mediaHtml(s.media)}
       <ul class="opsi">${s.opsi.map((o,j)=>`<li class="${j===s.kunci?"key":""}">${br(o.teks)}${im(o.img)}${o.tetap?' <small>(tetap di bawah)</small>':""}</li>`).join("")}</ul>
       ${s.masalah.length?`<div class="warn">⚠ ${esc(s.masalah.join(", "))}</div>`:""}</div>`).join("")
-      +(essay.length?`<h2 style="margin-top:18px">Essay (dikerjakan di kertas)</h2>`+essay.map((s,i)=>`<div class="q"><span class="no">${i+1}.</span>${br(s.q)}${im(s.img)}</div>`).join(""):"");
+      +(essay.length?`<h2 style="margin-top:18px">Essay (dikerjakan di kertas)</h2>`+essay.map((s,i)=>`<div class="q"><span class="no">${i+1}.</span>${br(s.q)}${im(s.img)}${mediaHtml(s.media)}</div>`).join(""):"");
     $("save").disabled=!!bad||!pg.length;
     $("save").textContent=bad?"Perbaiki dulu soal bertanda merah":"Simpan ke bank soal";
     $("preview").hidden=false;$("preview").scrollIntoView({behavior:"smooth"});
@@ -249,8 +274,8 @@ if(typeof module!=="undefined")module.exports={bacaSoal};
       const ref=db.collection("bankSoal").doc(), gref=ref.collection("gambar");
       let gi=0;const gambar=[];
       const simpanImg=a=>a.map(d=>{const id="g"+(++gi);gambar.push([id,d]);return id;});
-      const pg=hasil.pg.map(s=>({q:s.q,img:simpanImg(s.img),opsi:s.opsi.map(o=>({teks:o.teks,img:simpanImg(o.img),tetap:o.tetap}))}));
-      const essay=hasil.essay.map(s=>({q:s.q,img:simpanImg(s.img)}));
+      const pg=hasil.pg.map(s=>({q:s.q,img:simpanImg(s.img),media:s.media||[],opsi:s.opsi.map(o=>({teks:o.teks,img:simpanImg(o.img),tetap:o.tetap}))}));
+      const essay=hasil.essay.map(s=>({q:s.q,img:simpanImg(s.img),media:s.media||[]}));
       for(const [id,data] of gambar){if(data.length>900000)throw new Error("ada gambar terlalu besar");await gref.doc(id).set({data});}
       const ts=firebase.firestore.FieldValue.serverTimestamp();
       const b=db.batch();
