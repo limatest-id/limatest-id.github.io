@@ -50,7 +50,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
       <div class="pw"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye">Lihat</button></div>
       <button class="go" id="go" type="submit">Masuk</button>
     </form>
-    <div class="or"><span>atau, khusus guru</span></div>
+    <div class="or"><span>atau</span></div>
     <button class="ghost" id="google" type="button">Masuk dengan akun belajar.id</button>
     <div class="msg" id="msg" role="alert"></div>
   </section>
@@ -58,6 +58,10 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
   <section class="card" id="homeView" hidden>
     <div class="who"><div class="avatar" id="av"></div><div><h1 id="nm" style="font-size:24px;margin:0"></h1><span class="role" id="rl"></span></div></div>
     <p class="sub" id="info"></p>
+    <div id="linkBox" hidden style="margin:0 0 12px">
+      <button class="ghost" id="linkBtn" type="button">Hubungkan akun belajar.id</button>
+      <p class="sub" id="linkInfo" style="margin:8px 0 0;font-size:14px">Setelah terhubung, kamu bisa masuk dengan akun belajar.id tanpa mengetik NISN dan password.</p>
+    </div>
     <a class="go" id="toAdmin" href="admin.html" hidden style="display:block;text-align:center;text-decoration:none;margin:0 0 10px">Buka halaman admin</a>
     <button class="ghost" id="out">Keluar</button>
   </section>
@@ -119,6 +123,16 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
 
   $("out").onclick=()=>auth.signOut();
 
+  $("linkBtn").onclick=async()=>{
+    const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+    try{await auth.currentUser.linkWithPopup(p);await auth.currentUser.reload();location.reload();}
+    catch(e){
+      if(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request")return;
+      $("linkInfo").textContent=e.code==="auth/credential-already-in-use"?"Akun belajar.id ini sudah terhubung ke akun lain. Hubungi admin.":
+        e.code==="auth/popup-blocked"?"Jendela login diblokir browser. Izinkan pop-up lalu coba lagi.":"Gagal menghubungkan ("+(e.code||e.message)+").";
+    }
+  };
+
   $("google").onclick=async()=>{
     $("msg").textContent="";
     const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
@@ -165,6 +179,10 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
       $("nm").textContent="Halo, "+sapa;
       $("av").textContent=depan.charAt(0).toUpperCase();
       $("toAdmin").hidden=d.peran!=="admin";
+      const g=u.providerData.find(p=>p.providerId==="google.com");
+      $("linkBox").hidden=d.peran!=="siswa";
+      $("linkBtn").hidden=!!g;
+      $("linkInfo").textContent=g?"Akun belajar.id terhubung: "+g.email:"Setelah terhubung, kamu bisa masuk dengan akun belajar.id tanpa mengetik NISN dan password.";
       $("rl").textContent=label[d.peran]||("Peran tidak dikenal: "+d.peran);
       $("info").textContent=d.peran==="siswa"
         ?"Kelas "+(d.kelas||"-")+". Halaman ujian menyusul di tahap berikutnya."
