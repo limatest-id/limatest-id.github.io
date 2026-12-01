@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>limatest – Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--card:light-dark(#fff,#221f1c);--ink:light-dark(#141414,#f1eee9);--muted:light-dark(#5c5853,#aaa49c);--line:light-dark(#cfcac3,#3a3632);--brick:#c8371e;--ok:#2e7d4f;--warn:#b26a00}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;padding:20px max(4vw,16px) 48px}
+main{max-width:980px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.logo{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:10px;padding:3px}
+header b{display:block;font-size:17px}
+header span{color:var(--muted);font-size:14px}
+header .sp{flex:1}
+a{color:var(--brick)}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-size:20px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 16px;font-size:15px}
+.tabs{display:flex;gap:6px;margin:14px 0}
+.tabs button{flex:0 0 auto;padding:10px 18px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;min-height:44px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{padding:12px 18px;border:0;border-radius:10px;background:var(--brick);color:#fff;font:inherit;font-weight:700;cursor:pointer;min-height:46px}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);width:14em}
+label.file{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;font-weight:600}
+label.file input{display:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin:14px 0}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:13px}
+.stat.new b{color:var(--ok)}.stat.upd b{color:var(--warn)}.stat.bad b{color:var(--brick)}
+.scroll{overflow-x:auto;max-height:340px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted)}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.t-new{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.t-upd{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.t-bad{background:color-mix(in srgb,var(--brick) 15%,transparent);color:var(--brick)}
+.t-off{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.log{font-size:14px;color:var(--muted);min-height:1.4em}
+.note{font-size:14px;color:var(--muted);margin:8px 0 0}
+.msg{color:var(--brick);font-size:15px;margin:10px 0}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img class="logo" src="logo.png" alt="Logo SMP Negeri 5">
+  <div><b>limatest · Admin</b><span>SMP Negeri 5 Kota Tangerang</span></div>
+  <div class="sp"></div>
+  <span id="who"></span>
+  <a href="./">Beranda</a>
+</header>
+
+<div id="gate" class="card"><p class="sub" id="gateMsg">Memeriksa akun…</p></div>
+
+<section id="app" hidden>
+  <h1>Data siswa dan guru</h1>
+  <p class="sub">Unggah file Excel dari template limatest. Akun baru dibuat otomatis, data yang berubah (misalnya naik kelas) diperbarui.</p>
+
+  <div class="tabs" role="group">
+    <button id="tabS" aria-pressed="true">Siswa</button>
+    <button id="tabG" aria-pressed="false">Guru</button>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label class="file">📄 Pilih file Excel<input type="file" id="file" accept=".xlsx,.xls"></label>
+      <span id="fname" class="note"></span>
+    </div>
+    <div class="row" id="pwGuruRow" hidden style="margin-top:12px">
+      <span>Password awal guru</span>
+      <input type="text" id="pwGuru" value="limatest5" autocomplete="off">
+      <span class="note">Minimal 6 karakter. Guru wajib menggantinya saat login pertama.</span>
+    </div>
+    <div class="msg" id="err"></div>
+  </div>
+
+  <div id="preview" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+    <p class="note" id="pvNote"></p>
+    <div class="card" style="margin-top:14px">
+      <h2>Proses</h2>
+      <p class="sub" id="procInfo"></p>
+      <div class="row">
+        <button class="btn" id="go">Mulai proses</button>
+        <button class="btn ghost" id="stop" hidden>Jeda</button>
+      </div>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="log" id="log"></div>
+      <p class="note">Firebase membatasi pembuatan akun baru sekitar 100 akun per jam dari satu jaringan. Halaman ini otomatis mengatur kecepatannya. Biarkan halaman tetap terbuka (laptop jangan tidur). Kalau terputus, cukup unggah file yang sama lagi: akun yang sudah jadi dilewati.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+  const CFG={apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"};
+  const app=firebase.initializeApp(CFG);
+  const maker=firebase.initializeApp(CFG,"pembuat-akun");      // app kedua: membuat akun tanpa mengeluarkan admin
+  maker.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
+  const auth=app.auth(), db=app.firestore(), mAuth=maker.auth();
+  const DOMAIN="limatest.id", JEDA_MS=38000;                    // ±95 akun/jam
+  const AGAMA=["Islam","Kristen","Katolik","Hindu","Buddha","Konghucu"];
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let mode="siswa", rows=[], existing=new Map(), stopFlag=false, wake=null;
+
+  // ---------- akses ----------
+  auth.onAuthStateChanged(async u=>{
+    if(!u){$("gateMsg").innerHTML='Silakan <a href="./">masuk</a> dulu dengan akun admin.';return;}
+    try{
+      const d=(await db.collection("users").doc(u.uid).get()).data();
+      if(!d||d.peran!=="admin"){$("gateMsg").textContent="Halaman ini khusus admin.";return;}
+      $("who").textContent=d.nama||"Admin";
+      $("gate").hidden=true;$("app").hidden=false;
+    }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);}
+  });
+
+  // ---------- tab ----------
+  const setMode=m=>{mode=m;$("tabS").setAttribute("aria-pressed",m==="siswa");$("tabG").setAttribute("aria-pressed",m==="guru");
+    $("pwGuruRow").hidden=m!=="guru";$("preview").hidden=true;$("file").value="";$("fname").textContent="";$("err").textContent="";};
+  $("tabS").onclick=()=>setMode("siswa");$("tabG").onclick=()=>setMode("guru");
+
+  // ---------- normalisasi ----------
+  const digits=v=>String(v??"").replace(/\D/g,"");
+  const clean=v=>String(v??"").replace(/\s+/g," ").trim();
+  const ddmm=v=>{
+    if(v==null||v==="")return null;
+    if(typeof v==="number"){const d=new Date(Math.round((v-25569)*864e5));return String(d.getUTCDate()).padStart(2,"0")+String(d.getUTCMonth()+1).padStart(2,"0");}
+    const m=String(v).match(/(\d{1,2})[-\/. ](\d{1,2})[-\/. ](\d{2,4})/);
+    return m?m[1].padStart(2,"0")+m[2].padStart(2,"0"):null;
+  };
+  const list=v=>clean(v).split(/\s*,\s*/).filter(Boolean);
+  const col=(r,name)=>{const k=Object.keys(r).find(k=>k.trim().toLowerCase()===name.toLowerCase());return k?r[k]:undefined;};
+
+  function parseSiswa(raw){
+    return raw.map(r=>{
+      let nisn=digits(col(r,"NISN")); if(nisn.length===9)nisn="0"+nisn;
+      const o={id:nisn,nama:clean(col(r,"Nama")),jk:clean(col(r,"Jenis Kelamin")).toUpperCase(),kelas:clean(col(r,"Kelas")).toUpperCase().replace(/\s/g,""),
+        agama:clean(col(r,"Agama")),tgl:ddmm(col(r,"Tanggal Lahir")),masalah:[]};
+      const a=AGAMA.find(x=>x.toLowerCase()===o.agama.toLowerCase()); if(a)o.agama=a; else o.masalah.push("agama?");
+      if(nisn.length!==10)o.masalah.push("NISN bukan 10 digit");
+      if(!o.nama)o.masalah.push("nama kosong");
+      if(!/^[789][A-Z]$/.test(o.kelas))o.masalah.push("kelas?");
+      if(!["L","P"].includes(o.jk))o.masalah.push("JK?");
+      o.pw="limata"+(o.tgl||"0000"); if(!o.tgl)o.catatan="tgl lahir kosong → limata0000";
+      return o;
+    }).filter(o=>o.id||o.nama);
+  }
+  function parseGuru(raw){
+    return raw.map(r=>{
+      const nip=digits(col(r,"NIP"));
+      const o={id:nip,nama:clean(col(r,"Nama")),jk:clean(col(r,"Jenis Kelamin")).toUpperCase(),panggilan:clean(col(r,"Nama Panggilan")),
+        email:clean(col(r,"Email belajar.id")).toLowerCase(),mapel:list(col(r,"Mapel")),jenjang:list(col(r,"Jenjang")),
+        kelasDiajar:list(col(r,"Kelas yang Diajar")).map(k=>k.toUpperCase().replace(/\s/g,"")),waliKelas:clean(col(r,"Wali Kelas")).toUpperCase().replace(/\s/g,""),masalah:[]};
+      if(!nip)o.lewati="tanpa NIP, dilewati"; else if(nip.length!==18)o.masalah.push("NIP bukan 18 digit");
+      if(!["L","P"].includes(o.jk))o.masalah.push("JK?");
+      if(!o.nama)o.masalah.push("nama kosong");
+      return o;
+    }).filter(o=>o.id||o.nama);
+  }
+
+  // ---------- baca file ----------
+  $("file").onchange=async e=>{
+    const f=e.target.files[0]; if(!f)return;
+    $("fname").textContent=f.name;$("err").textContent="";$("preview").hidden=true;
+    try{
+      const wb=XLSX.read(await f.arrayBuffer());
+      const nama=mode==="siswa"?"Siswa":"Guru";
+      const sh=wb.Sheets[wb.SheetNames.find(n=>n.trim().toLowerCase()===nama.toLowerCase())];
+      if(!sh){$("err").textContent=`Sheet "${nama}" tidak ditemukan di file ini.`;return;}
+      const raw=XLSX.utils.sheet_to_json(sh,{defval:"",raw:true});
+      rows=mode==="siswa"?parseSiswa(raw):parseGuru(raw);
+      const dup=new Set(),seen=new Set(); rows.forEach(o=>{if(o.id&&seen.has(o.id))dup.add(o.id);seen.add(o.id);});
+      rows.forEach(o=>{if(dup.has(o.id))o.masalah.push("ganda");});
+      $("log").textContent="Memeriksa data yang sudah ada…";
+      const snap=await db.collection("users").where("peran","==",mode).get();
+      existing=new Map(); snap.forEach(d=>{const x=d.data();existing.set(mode==="siswa"?x.nisn:x.nip,{uid:d.id,...x});});
+      classify(); render();
+    }catch(err){$("err").textContent="File tidak bisa dibaca: "+err.message;}
+  };
+
+  const fields=()=>mode==="siswa"?["nama","jk","kelas","agama"]:["nama","jk","panggilan","email","mapel","jenjang","kelasDiajar","waliKelas"];
+  const same=(a,b)=>JSON.stringify(a??"")===JSON.stringify(b??"");
+  function classify(){
+    const ids=new Set(rows.map(o=>o.id));
+    rows.forEach(o=>{
+      if(o.lewati||o.masalah.length){o.status="bad";return;}
+      const ex=existing.get(o.id);
+      if(!ex)o.status="new";
+      else o.status=(ex.aktif===false||fields().some(k=>!same(ex[k],o[k])))?"upd":"same";
+    });
+    rows.hilang=[...existing.values()].filter(x=>x.aktif!==false&&!ids.has(mode==="siswa"?x.nisn:x.nip));
+  }
+
+  function render(){
+    const c=s=>rows.filter(o=>o.status===s).length;
+    $("stats").innerHTML=[["Total",rows.length,""],["Akun baru",c("new"),"new"],["Diperbarui",c("upd"),"upd"],["Tetap",c("same"),""],
+      ["Bermasalah",c("bad"),"bad"],["Dinonaktifkan",rows.hilang.length,""]].map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
+    const head=mode==="siswa"?["Status","NISN","Nama","JK","Kelas","Agama","Catatan"]:["Status","NIP","Nama","JK","Panggilan","Mapel","Kelas diajar","Wali","Catatan"];
+    $("thead").innerHTML="<tr>"+head.map(h=>`<th>${h}</th>`).join("")+"</tr>";
+    const tag={new:'<span class="tag t-new">baru</span>',upd:'<span class="tag t-upd">ubah</span>',same:'<span class="tag t-off">tetap</span>',bad:'<span class="tag t-bad">cek</span>'};
+    const order={bad:0,new:1,upd:2,same:3};
+    const view=[...rows].sort((a,b)=>order[a.status]-order[b.status]).slice(0,400);
+    $("tbody").innerHTML=view.map(o=>{
+      const note=esc([o.lewati,...o.masalah,o.catatan].filter(Boolean).join(", "));
+      return mode==="siswa"
+        ?`<tr><td>${tag[o.status]}</td><td>${esc(o.id)}</td><td>${esc(o.nama)}</td><td>${esc(o.jk)}</td><td>${esc(o.kelas)}</td><td>${esc(o.agama)}</td><td>${note}</td></tr>`
+        :`<tr><td>${tag[o.status]}</td><td>${esc(o.id)}</td><td>${esc(o.nama)}</td><td>${esc(o.jk)}</td><td>${esc(o.panggilan)}</td><td>${esc(o.mapel.join(", "))}</td><td>${esc(o.kelasDiajar.join(", "))}</td><td>${esc(o.waliKelas)}</td><td>${note}</td></tr>`;
+    }).join("")+rows.hilang.map(x=>`<tr><td><span class="tag t-off">nonaktif</span></td><td>${esc(x.nisn||x.nip)}</td><td>${esc(x.nama)}</td><td colspan="${head.length-3}">tidak ada di file ini</td></tr>`).join("");
+    $("pvNote").textContent=(rows.length>400?"Tabel menampilkan 400 baris pertama (yang bermasalah di atas). ":"")+"Baris berstatus \"cek\" tidak diproses sampai diperbaiki di Excel.";
+    const n=c("new"), jam=n*JEDA_MS/36e5;
+    $("procInfo").textContent=`${n} akun baru akan dibuat${n?` (perkiraan ${jam<1?Math.ceil(jam*60)+" menit":jam.toFixed(1)+" jam"})`:""}, ${c("upd")} data diperbarui, ${rows.hilang.length} dinonaktifkan.`;
+    $("go").disabled=!(n||c("upd")||rows.hilang.length);
+    $("preview").hidden=false;$("log").textContent="";$("barFill").style.width="0";
+  }
+
+  // ---------- proses ----------
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  async function wait(ms,label){const end=Date.now()+ms;while(Date.now()<end&&!stopFlag){$("log").textContent=label+" "+Math.ceil((end-Date.now())/1000)+" detik";await sleep(1000);}}
+  const docData=o=>mode==="siswa"
+    ?{peran:"siswa",nisn:o.id,nama:o.nama,jk:o.jk,kelas:o.kelas,agama:o.agama,aktif:true}
+    :{peran:"guru",nip:o.id,nama:o.nama,jk:o.jk,panggilan:o.panggilan,email:o.email,mapel:o.mapel,jenjang:o.jenjang,kelasDiajar:o.kelasDiajar,waliKelas:o.waliKelas,aktif:true};
+
+  async function buatAkun(o,pw){
+    const email=o.id+"@"+DOMAIN;
+    try{const c=await mAuth.createUserWithEmailAndPassword(email,pw);return {uid:c.user.uid,baru:true};}
+    catch(e){
+      if(e.code==="auth/email-already-in-use"){const c=await mAuth.signInWithEmailAndPassword(email,pw);return {uid:c.user.uid,baru:false};}
+      throw e;
+    }finally{await mAuth.signOut().catch(()=>{});}
+  }
+
+  $("go").onclick=async()=>{
+    let pwG=$("pwGuru").value.trim();
+    if(mode==="guru"&&pwG.length<6){$("err").textContent="Password awal guru minimal 6 karakter.";return;}
+    stopFlag=false;$("go").disabled=true;$("stop").hidden=false;$("file").disabled=true;
+    try{wake=await navigator.wakeLock?.request("screen");}catch(e){}
+    const ts=firebase.firestore.FieldValue.serverTimestamp();
+    const upd=rows.filter(o=>o.status==="upd"), baru=rows.filter(o=>o.status==="new"), total=upd.length+baru.length+rows.hilang.length;
+    let done=0,gagal=0; const prog=()=>{$("barFill").style.width=(total?done/total*100:100)+"%";};
+    try{
+      // 1. perbarui & nonaktifkan (cepat, per 400)
+      const tugas=[...upd.map(o=>[existing.get(o.id).uid,{...docData(o),diperbarui:ts}]),...rows.hilang.map(x=>[x.uid,{aktif:false,diperbarui:ts}])];
+      for(let i=0;i<tugas.length&&!stopFlag;i+=400){
+        const b=db.batch(); tugas.slice(i,i+400).forEach(([uid,d])=>b.set(db.collection("users").doc(uid),d,{merge:true}));
+        await b.commit(); done+=Math.min(400,tugas.length-i); prog(); $("log").textContent=`Memperbarui data… ${done}/${tugas.length}`;
+      }
+      // 2. akun baru (dibatasi kecepatannya)
+      for(let i=0;i<baru.length&&!stopFlag;i++){
+        const o=baru[i];
+        $("log").textContent=`Membuat akun ${i+1}/${baru.length}: ${o.nama}`;
+        try{
+          const r=await buatAkun(o,mode==="siswa"?o.pw:pwG);
+          await db.collection("users").doc(r.uid).set({...docData(o),...(mode==="guru"?{gantiPassword:true}:{}),dibuat:ts,diperbarui:ts},{merge:true});
+          o.status="same"; done++; prog();
+          if(r.baru&&i<baru.length-1)await wait(JEDA_MS,`Akun ${i+1}/${baru.length} jadi. Lanjut dalam`);
+        }catch(e){
+          if(e.code==="auth/too-many-requests"||e.code==="auth/quota-exceeded"){i--;await wait(15*60000,"Batas Firebase tercapai, istirahat dulu. Lanjut dalam");}
+          else if(e.code==="auth/network-request-failed"){i--;await wait(30000,"Koneksi terputus. Coba lagi dalam");}
+          else{gagal++;o.masalah.push(e.code||e.message);o.status="bad";}
+        }
+      }
+      $("log").textContent=stopFlag?`Dijeda. ${done} dari ${total} selesai. Unggah file yang sama untuk melanjutkan.`:`Selesai: ${done} berhasil${gagal?`, ${gagal} gagal (lihat kolom catatan)`:""}.`;
+    }catch(e){$("log").textContent="Berhenti karena galat: "+(e.code||e.message);}
+    $("stop").hidden=true;$("file").disabled=false;$("go").disabled=false;try{await wake?.release();}catch(e){}
+    if(gagal)render();
+  };
+  $("stop").onclick=()=>{stopFlag=true;$("log").textContent="Menjeda…";};
+}
+</script>
+</body>
+</html>

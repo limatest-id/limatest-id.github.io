@@ -8,6 +8,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--card:light-dark(#fff,#221f1c);--ink:light-dark(#141414,#f1eee9);--muted:light-dark(#5c5853,#aaa49c);--line:light-dark(#cfcac3,#3a3632);--brick:#c8371e;--ok:#2e7d4f}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;display:grid;place-items:center;padding:24px max(5vw,16px)}
 main{width:100%;max-width:400px}
@@ -39,9 +40,9 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
 
   <section class="card" id="formView">
     <h1>Masuk</h1>
-    <p class="sub">Siswa memakai NISN. Guru dan admin memakai email.</p>
+    <p class="sub">Siswa memakai NISN, guru memakai NIP.</p>
     <form id="f" novalidate>
-      <label for="id">NISN atau email</label>
+      <label for="id">NISN / NIP</label>
       <input id="id" autocomplete="username" autocapitalize="none" spellcheck="false" required>
       <label for="pw">Password</label>
       <div class="pw"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye">Lihat</button></div>
@@ -53,10 +54,24 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
   <section class="card" id="homeView" hidden>
     <div class="who"><div class="avatar" id="av"></div><div><h1 id="nm" style="font-size:24px;margin:0"></h1><span class="role" id="rl"></span></div></div>
     <p class="sub" id="info"></p>
+    <a class="go" id="toAdmin" href="admin.html" hidden style="display:block;text-align:center;text-decoration:none;margin:0 0 10px">Buka halaman admin</a>
     <button class="ghost" id="out">Keluar</button>
   </section>
 
-  <footer>Versi uji coba tahap 2</footer>
+  <section class="card" id="pwView" hidden>
+    <h1 style="font-size:24px">Ganti password</h1>
+    <p class="sub">Ini login pertama. Buat password baru milik sendiri, minimal 8 karakter.</p>
+    <form id="fp" novalidate>
+      <label for="np1">Password baru</label>
+      <input id="np1" type="password" autocomplete="new-password">
+      <label for="np2">Ulangi password baru</label>
+      <input id="np2" type="password" autocomplete="new-password">
+      <button class="go" id="goPw" type="submit">Simpan password</button>
+      <div class="msg" id="msgPw" role="alert"></div>
+    </form>
+  </section>
+
+  <footer>Versi uji coba tahap 2b</footer>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
@@ -81,7 +96,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
 
   const pesan=e=>{
     const c=e&&e.code||"";
-    if(["auth/invalid-credential","auth/wrong-password","auth/user-not-found","auth/invalid-email","auth/invalid-login-credentials"].includes(c))return"NISN/email atau password salah.";
+    if(["auth/invalid-credential","auth/wrong-password","auth/user-not-found","auth/invalid-email","auth/invalid-login-credentials"].includes(c))return"NISN/NIP atau password salah.";
     if(c==="auth/too-many-requests")return"Terlalu banyak percobaan. Tunggu beberapa menit.";
     if(c==="auth/network-request-failed")return"Tidak ada koneksi internet.";
     return"Gagal masuk ("+(c||e.message)+").";
@@ -90,8 +105,8 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
   $("f").addEventListener("submit",async ev=>{
     ev.preventDefault();
     let id=$("id").value.trim(), pw=$("pw").value;
-    if(!id||!pw){$("msg").textContent="Isi NISN/email dan password.";return;}
-    if(!id.includes("@"))id=id+"@"+DOMAIN_SISWA;
+    if(!id||!pw){$("msg").textContent="Isi NISN/NIP dan password.";return;}
+    if(!id.includes("@")){id=id.replace(/\D/g,"");if(id.length===9)id="0"+id;id=id+"@"+DOMAIN_SISWA;}
     $("go").disabled=true;$("go").textContent="Memeriksa…";$("msg").textContent="";
     try{await auth.signInWithEmailAndPassword(id,pw);}
     catch(e){$("msg").textContent=pesan(e);}
@@ -100,14 +115,36 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:16px}
 
   $("out").onclick=()=>auth.signOut();
 
+  $("fp").addEventListener("submit",async ev=>{
+    ev.preventDefault();
+    const a=$("np1").value,b=$("np2").value;
+    if(a.length<8){$("msgPw").textContent="Minimal 8 karakter.";return;}
+    if(a!==b){$("msgPw").textContent="Kedua password tidak sama.";return;}
+    $("goPw").disabled=true;$("msgPw").textContent="";
+    try{
+      const u=auth.currentUser;
+      await u.updatePassword(a);
+      await db.collection("users").doc(u.uid).update({gantiPassword:false});
+      location.reload();
+    }catch(e){$("msgPw").textContent=e.code==="auth/requires-recent-login"?"Sesi terlalu lama. Keluar lalu masuk lagi, kemudian ganti password.":"Gagal menyimpan ("+(e.code||e.message)+").";}
+    $("goPw").disabled=false;
+  });
+
   auth.onAuthStateChanged(async u=>{
     if(!u){$("formView").hidden=false;$("homeView").hidden=true;return;}
     try{
       const snap=await db.collection("users").doc(u.uid).get();
       if(!snap.exists){$("msg").textContent="Akun ini belum punya data di database. Hubungi admin.";await auth.signOut();return;}
       const d=snap.data(), nama=String(d.nama||"Pengguna");
-      $("nm").textContent="Halo, "+nama;
-      $("av").textContent=nama.charAt(0).toUpperCase();
+      if(d.aktif===false){$("msg").textContent="Akun ini sudah tidak aktif. Hubungi admin.";await auth.signOut();return;}
+      if(d.gantiPassword){$("formView").hidden=true;$("homeView").hidden=true;$("pwView").hidden=false;return;}
+      $("pwView").hidden=true;
+      const rapi=w=>w===w.toUpperCase()?w.charAt(0)+w.slice(1).toLowerCase():w;
+      const depan=rapi(String(d.panggilan||nama.split(/\s+/).find(w=>!/\.$/.test(w))||nama));
+      const sapa=d.peran==="siswa"?depan:(d.jk==="L"?"Pak ":d.jk==="P"?"Bu ":"")+depan;
+      $("nm").textContent="Halo, "+sapa;
+      $("av").textContent=depan.charAt(0).toUpperCase();
+      $("toAdmin").hidden=d.peran!=="admin";
       $("rl").textContent=label[d.peran]||("Peran tidak dikenal: "+d.peran);
       $("info").textContent=d.peran==="siswa"
         ?"Kelas "+(d.kelas||"-")+". Halaman ujian menyusul di tahap berikutnya."

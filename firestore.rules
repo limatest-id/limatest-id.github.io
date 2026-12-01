@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Fungsi bantu ----------
+    function masuk() { return request.auth != null; }
+    function profil() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function admin() { return masuk() && profil().peran == 'admin'; }
+    function guru()  { return masuk() && (profil().peran == 'guru' || profil().peran == 'admin'); }
+    function siswa() { return masuk() && profil().peran == 'siswa'; }
+    function sesiDoc(sid) {
+      return get(/databases/$(database)/documents/sesi/$(sid)).data;
+    }
+    function sesiBerjalanUntukSaya(sid) {
+      return sesiDoc(sid).status == 'berjalan' && profil().kelas in sesiDoc(sid).kelas;
+    }
+
+    // ---------- Akun ----------
+    match /users/{uid} {
+      allow read: if masuk() && (request.auth.uid == uid || guru());
+      allow create, delete: if admin();
+      // Admin boleh ubah apa saja; pemilik akun hanya boleh mencatat perangkat aktif
+      // dan menandai bahwa password awal sudah diganti.
+      allow update: if admin()
+        || (masuk() && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['perangkatAktif', 'gantiPassword']));
+    }
+
+    // ---------- Bank soal & kunci: hanya guru/admin ----------
+    match /bankSoal/{id}     { allow read, write: if guru(); }
+    match /kunciJawaban/{id} { allow read, write: if guru(); }
+
+    // ---------- Sesi ujian ----------
+    match /sesi/{sid} {
+      allow read: if masuk();
+      allow write: if guru();
+
+      // Salinan soal tanpa kunci; siswa hanya bisa membaca saat sesinya berjalan.
+      match /paket/{doc} {
+        allow read: if guru() || (siswa() && sesiBerjalanUntukSaya(sid));
+        allow write: if guru();
+      }
+
+      // Lembar jawaban per siswa.
+      match /peserta/{uid} {
+        allow read: if guru() || (masuk() && request.auth.uid == uid);
+        allow create: if guru()
+          || (siswa() && request.auth.uid == uid && sesiBerjalanUntukSaya(sid)
+              && request.resource.data.pelanggaran == 0
+              && !request.resource.data.keys().hasAny(['nilai', 'jumlahBenar']));
+        allow update: if guru()
+          || (siswa() && request.auth.uid == uid && sesiBerjalanUntukSaya(sid)
+              && !(resource.data.status in ['selesai', 'terkunci'])
+              && request.resource.data.pelanggaran >= resource.data.pelanggaran
+              && !request.resource.data.diff(resource.data).affectedKeys()
+                   .hasAny(['nilai', 'jumlahBenar', 'urutanSoal']));
+        allow delete: if guru();
+      }
+    }
+
+    // ---------- Hasil: siswa baru bisa lihat setelah guru membukanya ----------
+    match /hasil/{id} {
+      allow read: if guru()
+        || (masuk() && resource.data.uid == request.auth.uid && resource.data.terbuka == true);
+      allow write: if guru();
+    }
+
+    // ---------- Log pelanggaran ----------
+    match /logPelanggaran/{id} {
+      allow create: if siswa() && request.resource.data.uid == request.auth.uid;
+      allow read, delete: if guru();
+    }
+  }
+}
