@@ -227,7 +227,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     $("pvNote").textContent=(rows.length>400?"Tabel menampilkan 400 baris pertama (yang bermasalah di atas). ":"")+"Baris berstatus \"cek\" tidak diproses sampai diperbaiki di Excel.";
     const n=c("new"), jam=n*JEDA_MS/36e5;
     $("procInfo").textContent=`${n} akun baru akan dibuat${n?` (perkiraan ${jam<1?Math.ceil(jam*60)+" menit":jam.toFixed(1)+" jam"})`:""}, ${c("upd")} data diperbarui, ${rows.hilang.length} dinonaktifkan.`;
-    $("go").disabled=!(n||c("upd")||rows.hilang.length);
+    $("go").disabled=!(n||c("upd")||rows.hilang.length||(mode==="guru"&&c("same")));
     $("preview").hidden=false;$("log").textContent="";$("barFill").style.width="0";
   }
 
@@ -269,13 +269,18 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
           const r=await buatAkun(o,pw);
           if(mode==="guru"&&r.baru)simpanPw(o,pw);
           await db.collection("users").doc(r.uid).set({...docData(o),dibuat:ts,diperbarui:ts},{merge:true});
-          o.status="same"; done++; prog();
+          o.uid=r.uid; o.status="same"; done++; prog();
           if(r.baru&&i<baru.length-1)await wait(JEDA_MS,`Akun ${i+1}/${baru.length} jadi. Lanjut dalam`);
         }catch(e){
           if(e.code==="auth/too-many-requests"||e.code==="auth/quota-exceeded"){i--;await wait(15*60000,"Batas Firebase tercapai, istirahat dulu. Lanjut dalam");}
           else if(e.code==="auth/network-request-failed"){i--;await wait(30000,"Koneksi terputus. Coba lagi dalam");}
           else{gagal++;o.masalah.push(e.code||e.message);o.status="bad";}
         }
+      }
+      // 3. hubungkan email belajar.id guru ke akunnya (untuk "Masuk dengan belajar.id")
+      if(mode==="guru"&&!stopFlag){
+        const map=rows.filter(o=>o.status!=="bad"&&o.email.includes("@")).map(o=>[o.email,o.uid||existing.get(o.id)?.uid]).filter(x=>x[1]);
+        for(let i=0;i<map.length;i+=400){const b=db.batch();map.slice(i,i+400).forEach(([em,uid])=>b.set(db.collection("guruEmail").doc(em),{uid}));await b.commit();}
       }
       $("log").textContent=stopFlag?`Dijeda. ${done} dari ${total} selesai. Unggah file yang sama untuk melanjutkan.`:`Selesai: ${done} berhasil${gagal?`, ${gagal} gagal (lihat kolom catatan)`:""}.`;
     }catch(e){$("log").textContent="Berhenti karena galat: "+(e.code||e.message);}

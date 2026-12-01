@@ -4,8 +4,16 @@ service cloud.firestore {
 
     // ---------- Fungsi bantu ----------
     function masuk() { return request.auth != null; }
+    // Akun Google belajar.id (email terverifikasi) memakai profil guru yang terhubung lewat guruEmail.
+    function uidSaya() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? request.auth.uid
+        : (request.auth.token.email_verified == true
+            ? get(/databases/$(database)/documents/guruEmail/$(request.auth.token.email)).data.uid
+            : request.auth.uid);
+    }
     function profil() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return get(/databases/$(database)/documents/users/$(uidSaya())).data;
     }
     function admin() { return masuk() && profil().peran == 'admin'; }
     function guru()  { return masuk() && (profil().peran == 'guru' || profil().peran == 'admin'); }
@@ -26,6 +34,13 @@ service cloud.firestore {
       allow update: if admin()
         || (masuk() && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['perangkatAktif', 'gantiPassword']));
+    }
+
+    // ---------- Penghubung email belajar.id -> akun guru ----------
+    match /guruEmail/{email} {
+      allow read: if masuk() && request.auth.token.email == email
+                  && request.auth.token.email_verified == true;
+      allow read, write: if admin();
     }
 
     // ---------- Bank soal & kunci: hanya guru/admin ----------
