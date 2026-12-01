@@ -164,6 +164,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
         <small>${jam(JM(r))}–${jam(JS(r))} · ${esc(r.kelas.join(", "))}${r.agama?" · siswa "+esc(r.agama):""} · ${r.jumlahPG} PG · batas pelanggaran ${r.batasPelanggaran}</small></div>
         ${k!=="selesai"?`<div class="tok" title="Token">${esc(tokens[r.id]||"······")}</div>`:"<div></div>"}
         <div class="acts">
+          ${k!=="terjadwal"?`<a class="btn ${k==="berjalan"?"ok":"ghost"} sm" href="monitor.html?id=${r.id}" style="text-decoration:none">${k==="berjalan"?"Monitor":"Monitor & nilai"}</a>`:""}
           ${k!=="selesai"?`<button class="btn ghost sm" data-a="token" data-id="${r.id}">Ganti token</button>`:""}
           ${k==="berjalan"?`<button class="btn ghost sm" data-a="selesai" data-id="${r.id}">Akhiri lebih awal</button>`:""}
           ${k==="terjadwal"?`<button class="btn ghost sm" data-a="hapus" data-id="${r.id}">Hapus</button>`:""}

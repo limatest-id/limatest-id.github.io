@@ -79,6 +79,8 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
     <h1 id="halo"></h1>
     <p class="sub">Pilih ujian yang sedang berlangsung.</p>
     <div class="sesi" id="daftar"></div>
+    <h2 style="font-size:18px;margin:22px 0 8px">Nilai ujian</h2>
+    <div class="sesi" id="riwayat"><p class="sub">Belum ada nilai.</p></div>
   </section>
 
   <section id="vToken" class="card" hidden>
@@ -205,7 +207,7 @@ function mediaHtml(list){
       if(!me||me.peran!=="siswa"){$("gateMsg").textContent="Halaman ini khusus siswa.";show("vGate");return;}
       const depan=String(me.nama||"").split(/\s+/)[0]||"";
       $("halo").textContent="Halo, "+(depan.charAt(0)+depan.slice(1).toLowerCase());
-      muatSesi();
+      muatSesi();muatNilai();
     }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);show("vGate");}
   });
 
@@ -216,6 +218,12 @@ function mediaHtml(list){
       $("daftar").innerHTML=sesiList.length?sesiList.map((x,i)=>`<button data-i="${i}"><b>${esc(x.mapel)}</b><small>${esc(jadwalTeks(x))} · ${x.jumlahPG} soal · ${Date.now()>=JM(x)?"sedang berlangsung":"terjadwal"}</small></button>`).join("")
         :'<div class="card"><p class="sub" style="margin:0">Belum ada ujian untuk kelas '+esc(me.kelas)+'. Tunggu arahan pengawas.</p></div>';
     },e=>{$("daftar").innerHTML='<p class="msg">Gagal memuat: '+esc(e.code||e.message)+'</p>';});
+  }
+  function muatNilai(){
+    db.collection("hasil").where("uid","==",user.uid).where("terbuka","==",true).onSnapshot(snap=>{
+      const r=[];snap.forEach(d=>r.push(d.data()));r.sort((a,b)=>(b.tanggal?.toMillis?.()||0)-(a.tanggal?.toMillis?.()||0));
+      $("riwayat").innerHTML=r.length?r.map(x=>`<div class="card" style="margin:0;display:flex;align-items:center;gap:12px"><div style="flex:1"><b>${esc(x.mapel)}</b><br><small style="color:var(--muted)">${esc(x.periode)} · ${x.jumlahBenar} dari ${x.jumlahPG} benar</small></div><b style="font-size:28px">${esc(x.nilai)}</b></div>`).join(""):'<p class="sub">Belum ada nilai.</p>';
+    },()=>{});
   }
   $("daftar").onclick=async e=>{
     const b=e.target.closest("button[data-i]");if(!b)return;
