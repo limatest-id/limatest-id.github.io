@@ -79,7 +79,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       <span id="fname" class="note"></span>
     </div>
     <div id="pwGuruRow" hidden style="margin-top:12px">
-      <p class="note">Setiap guru baru mendapat <b>password acak</b> (contoh: <code>tarimo4827</code>). Setelah proses, unduh daftarnya lalu bagikan ke masing-masing guru secara pribadi.</p>
+      <p class="note">Password guru: <b>nama panggilan + tanggal &amp; bulan lahir</b> (diambil dari NIP), huruf kecil tanpa spasi. Contoh: Tuti, NIP 19850314… → <code>tuti1403</code>. Daftarnya bisa diunduh setelah proses.</p>
       <div class="row" style="margin-top:8px"><button class="btn ghost" id="dlPw" type="button" disabled>Unduh daftar password guru (Excel)</button><span class="note" id="pwCount"></span></div>
     </div>
     <div class="msg" id="err"></div>
@@ -265,7 +265,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         const o=baru[i];
         $("log").textContent=`Membuat akun ${i+1}/${baru.length}: ${o.nama}`;
         try{
-          const pw=mode==="siswa"?o.pw:acak();
+          const pw=mode==="siswa"?o.pw:pwGuru(o);
           const r=await buatAkun(o,pw);
           if(mode==="guru"&&r.baru)simpanPw(o,pw);
           await db.collection("users").doc(r.uid).set({...docData(o),dibuat:ts,diperbarui:ts},{merge:true});
@@ -282,7 +282,12 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     $("stop").hidden=true;$("file").disabled=false;$("go").disabled=false;try{await wake?.release();}catch(e){}
     if(gagal)render();
   };
-  // ---------- password acak guru ----------
+  // ---------- password guru: nama panggilan + tanggal & bulan lahir dari NIP ----------
+  function pwGuru(o){
+    const nm=(o.panggilan||o.nama.split(/\s+/).find(w=>!/\.$/.test(w))||o.nama).toLowerCase().replace(/[^a-z]/g,"");
+    return nm+o.id.slice(6,8)+o.id.slice(4,6);
+  }
+  // ---------- password acak (cadangan, tidak dipakai) ----------
   function acak(){
     const k="bdfgjklmnprstw",v="aiueo",n=new Uint32Array(7);crypto.getRandomValues(n);
     let p="";for(let i=0;i<3;i++)p+=k[n[i]%k.length]+v[n[i+3]%v.length];
