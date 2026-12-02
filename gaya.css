@@ -1,5 +1,5 @@
 /* limatest - gaya bersama: putih bersih, biru resmi, aksen kuning butter */
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300..900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300..900&family=Sacramento&display=swap");
 :root{
   color-scheme:light;
   --bg:#F3F6FB;--card:#fff;--ink:#1B2433;--muted:#6B7587;--line:#DCE3ED;
@@ -77,3 +77,8 @@ a.latih:hover{filter:brightness(1.03)}a.latih:active{transform:translateY(1px)}
 /* kaki halaman */
 .lt-kaki{text-align:center;font-size:10.5px;color:var(--muted);opacity:.8;padding:18px 16px calc(14px + env(safe-area-inset-bottom,0px))}
 body.mencetak .lt-kaki{display:none}
+
+/* tulisan merek limatest */
+.lt-merk{font-family:"Sacramento",cursive!important;font-weight:400!important;letter-spacing:0!important;-webkit-text-stroke:.6px currentColor;line-height:1}
+header.appbar .tt b .lt-merk{display:inline!important;margin-right:8px;font-size:30px;vertical-align:-4px;color:var(--blue-d)!important}
+header.appbar .tt b .lt-merk em{font-style:normal;color:var(--brick)}
