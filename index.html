@@ -173,7 +173,8 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
     }
   };
 
-  $("google").onclick=async()=>{
+  if(window.LimatestApp){$("google").textContent="Login belajar.id: buka lewat Chrome";$("google").onclick=()=>{$("msg").textContent="Login dengan belajar.id tidak bisa di dalam aplikasi. Buka limatest-id.github.io di Chrome, atau login dengan email & password.";};}
+  else $("google").onclick=async()=>{
     $("msg").textContent="";
     const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
     try{await auth.signInWithPopup(p);}
@@ -246,6 +247,8 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
   const ua=navigator.userAgent,android=/Android/i.test(ua)||navigator.userAgentData?.platform==="Android"||(/Linux/i.test(navigator.platform||ua)&&!/CrOS/.test(ua)&&navigator.maxTouchPoints>1),ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
   const diAplikasi=matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||navigator.standalone===true||document.referrer.startsWith("android-app://");
   const ada=t=>{el.className="pasang ada";el.innerHTML="✓ "+t;el.hidden=false;};
+  if(window.LimatestApp)return ada("Kamu sudah memakai aplikasi Limatest");
+  if(diAplikasi&&android){el.outerHTML='<a class="pasang unduh" id="pasang" href="unduh/Limatest.apk" download>🔄 <span>Ada aplikasi Limatest versi baru<br><small>Hapus aplikasi lama dulu, lalu unduh & pasang yang ini (HP terkunci saat ujian)</small></span><span class="pn">⬇</span></a>';return;}
   if(diAplikasi)return ada("Kamu sudah memakai aplikasi Limatest");
   if(android){
     try{const r=await navigator.getInstalledRelatedApps?.();if(r&&r.length)return ada("Aplikasi Limatest sudah terpasang di perangkat ini. Buka lewat ikon Limatest.");}catch(e){}

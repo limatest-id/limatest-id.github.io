@@ -330,7 +330,10 @@ header.appbar button.keluar{display:none}
   const ketik=()=>/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName||"");
   const layarKecil=()=>{const sw=Math.min(screen.width,screen.height),sh=Math.max(screen.width,screen.height),w=Math.min(innerWidth,innerHeight),h=Math.max(innerWidth,innerHeight);return w<sw*0.85||(h<sh*0.6&&!ketik());};
   let kecilTadi=null;
-  window.addEventListener("resize",()=>{if(!aktif){kecilTadi=null;return;}const k=layarKecil();if(kecilTadi===null){kecilTadi=k;return;}if(k&&!kecilTadi)langgar("layar dibagi / jendela mengambang");kecilTadi=k;});
+  // di aplikasi Android: keyboard mengubah ukuran layar, jadi layar terbagi dilaporkan langsung oleh Android
+  const APP=window.LimatestApp&&typeof window.LimatestApp.kunci==="function"?window.LimatestApp:null;
+  window.addEventListener("lt-app",e=>{if(aktif&&e.detail==="ganda")langgar("layar dibagi / jendela mengambang");});
+  window.addEventListener("resize",()=>{if(APP)return;if(!aktif){kecilTadi=null;return;}const k=layarKecil();if(kecilTadi===null){kecilTadi=k;return;}if(k&&!kecilTadi)langgar("layar dibagi / jendela mengambang");kecilTadi=k;});
   let tanpaFokus=0;
   setInterval(()=>{if(!aktif||!$("ovWarn").hidden||document.querySelector(".lt-ov")){tanpaFokus=0;return;}
     if(document.hasFocus()){tanpaFokus=0;if(kecilTadi===null)kecilTadi=layarKecil();return;}
