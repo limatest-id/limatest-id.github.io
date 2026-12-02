@@ -100,7 +100,7 @@ header.appbar button.keluar{display:none}
   <div class="langkah" data-n="1"></div>
   <span class="badge">LATIHAN · TIDAK DINILAI</span>
   <h1>Coba ujian limatest</h1>
-  <p class="sub">10 soal pilihan ganda + 3 essay, waktu 15 menit. Semua aturan ujian berlaku, termasuk sirene kalau keluar dari halaman. Tidak ada data yang disimpan.</p>
+  <p class="sub">10 soal pilihan ganda + 3 essay, waktu 15 menit. Soal diambil acak dari bank soal, jadi setiap percobaan berbeda. Semua aturan ujian berlaku, termasuk sirene kalau keluar dari halaman. Tidak ada data yang disimpan.</p>
   <ol class="rules">
     <li>Jangan keluar aplikasi, pindah tab, membuka layar terbagi, atau jendela mengambang.</li>
     <li>Setiap pelanggaran membunyikan sirene. Pelanggaran ke-3 mengunci ujian.</li>
@@ -172,23 +172,77 @@ header.appbar button.keluar{display:none}
   document.querySelectorAll(".langkah[data-n]").forEach(el=>{const n=+el.dataset.n;el.innerHTML=NAMA_LK.map((t,i)=>`<span class="${i+1===n?"on":i+1<n?"ok":""}"><i>${i+1<n?"✓":i+1}</i>${t}</span>`).join("");});
 
   // ---------- soal latihan (kunci = indeks opsi benar) ----------
-  const PG=[
-    {q:"Ibu kota negara Indonesia yang baru bernama …",o:["Nusantara","Jakarta","Balikpapan","Samarinda"],k:0,b:"Ibu Kota Nusantara (IKN) berada di Kalimantan Timur."},
-    {q:"Hasil dari $\\frac{1}{2} + \\frac{1}{4}$ adalah …",o:["$\\frac{2}{6}$","$\\frac{3}{4}$","$\\frac{1}{6}$","$\\frac{2}{4}$"],k:1,b:"$\\frac{1}{2}=\\frac{2}{4}$, jadi $\\frac{2}{4}+\\frac{1}{4}=\\frac{3}{4}$."},
-    {q:"Bagian tumbuhan yang berfungsi menyerap air dan unsur hara dari tanah adalah …",o:["Daun","Batang","Akar","Bunga"],k:2,b:"Akar menyerap air dan mineral dari tanah."},
-    {q:"Teks yang bertujuan menggambarkan suatu objek secara rinci disebut teks …",o:["Prosedur","Deskripsi","Eksplanasi","Negosiasi"],k:1,b:"Teks deskripsi menggambarkan objek seolah pembaca melihatnya sendiri."},
-    {q:"\"I ___ a student at SMP Negeri 5.\" Kata yang tepat untuk mengisi titik-titik adalah …",o:["is","are","am","be"],k:2,b:"Subjek \"I\" berpasangan dengan \"am\"."},
-    {q:"Pancasila sebagai dasar negara disahkan pada tanggal …",o:["17 Agustus 1945","18 Agustus 1945","1 Juni 1945","22 Juni 1945"],k:1,b:"Disahkan PPKI pada 18 Agustus 1945, sehari setelah proklamasi."},
-    {q:"Perangkat keras komputer yang berfungsi sebagai alat input adalah …",o:["Monitor","Printer","Speaker","Keyboard"],k:3,b:"Keyboard memasukkan data; monitor, printer, dan speaker adalah alat output."},
-    {q:"Nilai dari $3^2 + 4^2$ adalah …",o:["14","25","49","7"],k:1,b:"$9 + 16 = 25$."},
-    {q:"Benua terluas di dunia adalah …",o:["Afrika","Amerika","Asia","Eropa"],k:2,b:"Asia adalah benua terluas, sekitar 44 juta km²."},
-    {q:"Olahraga yang dimainkan dengan cara memasukkan bola ke ring lawan adalah …",o:["Sepak bola","Bola voli","Bola basket","Bulu tangkis"],k:2,b:"Bola basket dimainkan dengan memasukkan bola ke ring (keranjang)."},
+  // ---------- bank soal latihan: tiap percobaan diambil 10 PG (sebar per mapel) + 3 essay acak ----------
+  const BANK=[
+    // IPS
+    {m:"IPS",q:"Ibu kota negara Indonesia yang baru bernama …",o:["Nusantara","Jakarta","Balikpapan","Samarinda"],k:0,b:"Ibu Kota Nusantara (IKN) berada di Kalimantan Timur."},
+    {m:"IPS",q:"Benua terluas di dunia adalah …",o:["Afrika","Amerika","Asia","Eropa"],k:2,b:"Asia adalah benua terluas, sekitar 44 juta km²."},
+    {m:"IPS",q:"Garis khayal yang membagi bumi menjadi belahan utara dan selatan disebut …",o:["Garis bujur","Garis khatulistiwa","Garis pantai","Garis meridian"],k:1,b:"Khatulistiwa (ekuator) berada di lintang 0°."},
+    {m:"IPS",q:"Kegiatan menyalurkan barang dari produsen ke konsumen disebut …",o:["Produksi","Konsumsi","Distribusi","Investasi"],k:2,b:"Distribusi adalah penyaluran barang atau jasa ke konsumen."},
+    {m:"IPS",q:"ASEAN didirikan pada tahun 1967 di kota …",o:["Jakarta","Kuala Lumpur","Manila","Bangkok"],k:3,b:"ASEAN berdiri lewat Deklarasi Bangkok, 8 Agustus 1967."},
+    // Matematika
+    {m:"MTK",q:"Hasil dari $\\frac{1}{2} + \\frac{1}{4}$ adalah …",o:["$\\frac{2}{6}$","$\\frac{3}{4}$","$\\frac{1}{6}$","$\\frac{2}{4}$"],k:1,b:"$\\frac{1}{2}=\\frac{2}{4}$, jadi $\\frac{2}{4}+\\frac{1}{4}=\\frac{3}{4}$."},
+    {m:"MTK",q:"Nilai dari $3^2 + 4^2$ adalah …",o:["14","25","49","7"],k:1,b:"$9 + 16 = 25$."},
+    {m:"MTK",q:"Hasil dari $-8 + 15$ adalah …",o:["$-23$","$-7$","$7$","$23$"],k:2,b:"$-8 + 15 = 7$."},
+    {m:"MTK",q:"Jika $2x + 3 = 11$, maka nilai $x$ adalah …",o:["3","4","5","7"],k:1,b:"$2x = 11 - 3 = 8$, jadi $x = 4$."},
+    {m:"MTK",q:"25% dari 80 adalah …",o:["20","25","40","60"],k:0,b:"$\\frac{25}{100} \\times 80 = 20$."},
+    {m:"MTK",q:"Sebuah persegi memiliki sisi 6 cm. Luasnya adalah …",o:["12 cm²","24 cm²","36 cm²","48 cm²"],k:2,b:"Luas persegi = sisi × sisi = $6 \\times 6 = 36$ cm²."},
+    // IPA
+    {m:"IPA",q:"Bagian tumbuhan yang berfungsi menyerap air dan unsur hara dari tanah adalah …",o:["Daun","Batang","Akar","Bunga"],k:2,b:"Akar menyerap air dan mineral dari tanah."},
+    {m:"IPA",q:"Proses tumbuhan membuat makanan sendiri dengan bantuan cahaya matahari disebut …",o:["Respirasi","Fotosintesis","Transpirasi","Evaporasi"],k:1,b:"Fotosintesis menghasilkan glukosa dan oksigen."},
+    {m:"IPA",q:"Air mendidih pada suhu … pada tekanan udara normal.",o:["0 °C","50 °C","100 °C","212 °C"],k:2,b:"Pada tekanan 1 atmosfer, air mendidih pada 100 °C."},
+    {m:"IPA",q:"Satuan Internasional (SI) untuk massa adalah …",o:["Gram","Kilogram","Newton","Liter"],k:1,b:"Satuan SI untuk massa adalah kilogram (kg)."},
+    {m:"IPA",q:"Planet yang paling dekat dengan Matahari adalah …",o:["Venus","Bumi","Mars","Merkurius"],k:3,b:"Merkurius adalah planet terdekat dari Matahari."},
+    // Bahasa Indonesia
+    {m:"BIN",q:"Teks yang bertujuan menggambarkan suatu objek secara rinci disebut teks …",o:["Prosedur","Deskripsi","Eksplanasi","Negosiasi"],k:1,b:"Teks deskripsi menggambarkan objek seolah pembaca melihatnya sendiri."},
+    {m:"BIN",q:"Penulisan kata yang sesuai EYD adalah …",o:["Di rumah","di rumah","dirumah","di-rumah"],k:1,b:"\"di\" sebagai kata depan ditulis terpisah: di rumah."},
+    {m:"BIN",q:"Sinonim (persamaan kata) dari \"cerdas\" adalah …",o:["Pandai","Malas","Lambat","Ceroboh"],k:0,b:"Cerdas bermakna sama dengan pandai."},
+    {m:"BIN",q:"Kalimat yang berisi perintah diakhiri dengan tanda …",o:["Titik (.)","Tanya (?)","Seru (!)","Koma (,)"],k:2,b:"Kalimat perintah biasanya diakhiri tanda seru."},
+    {m:"BIN",q:"Teks yang berisi langkah-langkah membuat sesuatu disebut teks …",o:["Prosedur","Narasi","Puisi","Berita"],k:0,b:"Teks prosedur berisi langkah atau cara melakukan sesuatu."},
+    // Bahasa Inggris
+    {m:"BIG",q:"\"I ___ a student at SMP Negeri 5.\" Kata yang tepat untuk mengisi titik-titik adalah …",o:["is","are","am","be"],k:2,b:"Subjek \"I\" berpasangan dengan \"am\"."},
+    {m:"BIG",q:"Bahasa Inggris dari \"perpustakaan\" adalah …",o:["Laboratory","Library","Canteen","Classroom"],k:1,b:"Library = perpustakaan."},
+    {m:"BIG",q:"\"She ___ to school every day.\" Kata yang tepat adalah …",o:["go","goes","going","gone"],k:1,b:"Subjek orang ketiga tunggal (she) memakai \"goes\" pada simple present."},
+    {m:"BIG",q:"Lawan kata (antonym) dari \"big\" adalah …",o:["Large","Huge","Small","Tall"],k:2,b:"Big (besar) berlawanan dengan small (kecil)."},
+    {m:"BIG",q:"\"Good morning\" diucapkan pada waktu …",o:["Pagi hari","Siang hari","Sore hari","Malam hari"],k:0,b:"Good morning = selamat pagi."},
+    // PPKn
+    {m:"PKN",q:"Pancasila sebagai dasar negara disahkan pada tanggal …",o:["17 Agustus 1945","18 Agustus 1945","1 Juni 1945","22 Juni 1945"],k:1,b:"Disahkan PPKI pada 18 Agustus 1945, sehari setelah proklamasi."},
+    {m:"PKN",q:"Semboyan negara Indonesia adalah …",o:["Tut Wuri Handayani","Bhinneka Tunggal Ika","Merdeka atau Mati","Gotong Royong"],k:1,b:"Bhinneka Tunggal Ika: berbeda-beda tetapi tetap satu."},
+    {m:"PKN",q:"Lambang sila pertama Pancasila adalah …",o:["Rantai","Pohon beringin","Bintang","Padi dan kapas"],k:2,b:"Sila pertama dilambangkan dengan bintang."},
+    {m:"PKN",q:"Musyawarah untuk mufakat adalah pengamalan sila ke- …",o:["Dua","Tiga","Empat","Lima"],k:2,b:"Sila keempat: kerakyatan yang dipimpin oleh hikmat kebijaksanaan dalam permusyawaratan/perwakilan."},
+    // Informatika
+    {m:"INF",q:"Perangkat keras komputer yang berfungsi sebagai alat input adalah …",o:["Monitor","Printer","Speaker","Keyboard"],k:3,b:"Keyboard memasukkan data; monitor, printer, dan speaker adalah alat output."},
+    {m:"INF",q:"Kata sandi yang paling aman adalah …",o:["123456","namaku","Tgl$2010!Xy","password"],k:2,b:"Kata sandi kuat memadukan huruf besar-kecil, angka, dan simbol."},
+    {m:"INF",q:"Urutan langkah yang logis untuk menyelesaikan masalah disebut …",o:["Algoritma","Aplikasi","Hardware","Browser"],k:0,b:"Algoritma adalah urutan langkah logis penyelesaian masalah."},
+    {m:"INF",q:"Satuan terkecil data dalam komputer adalah …",o:["Byte","Bit","Kilobyte","Megabyte"],k:1,b:"Bit (binary digit) bernilai 0 atau 1; 8 bit = 1 byte."},
+    {m:"INF",q:"Contoh perangkat lunak pengolah kata adalah …",o:["Microsoft Excel","Google Chrome","Microsoft Word","Windows"],k:2,b:"Word adalah pengolah kata; Excel pengolah angka; Chrome peramban; Windows sistem operasi."},
+    // PJOK
+    {m:"PJOK",q:"Olahraga yang dimainkan dengan cara memasukkan bola ke ring lawan adalah …",o:["Sepak bola","Bola voli","Bola basket","Bulu tangkis"],k:2,b:"Bola basket dimainkan dengan memasukkan bola ke ring (keranjang)."},
+    {m:"PJOK",q:"Jumlah pemain satu tim sepak bola di lapangan adalah …",o:["5 orang","6 orang","9 orang","11 orang"],k:3,b:"Satu tim sepak bola terdiri atas 11 pemain di lapangan."},
+    {m:"PJOK",q:"Pemanasan sebelum berolahraga bertujuan untuk …",o:["Membuat cepat lelah","Mencegah cedera","Menambah berat badan","Mengurangi tidur"],k:1,b:"Pemanasan menyiapkan otot dan sendi sehingga mengurangi risiko cedera."},
+    {m:"PJOK",q:"Makanan yang banyak mengandung protein adalah …",o:["Nasi","Telur","Gula","Minyak"],k:1,b:"Telur kaya protein; nasi dan gula sumber karbohidrat; minyak sumber lemak."},
   ];
-  const ESSAY=[
+  const BANK_ESSAY=[
     "Sebutkan tiga sikap yang menunjukkan pengamalan sila ketiga Pancasila di sekolah!",
     "Sebuah persegi panjang memiliki panjang 12 cm dan lebar 5 cm. Hitunglah luas dan kelilingnya!",
     "Jelaskan dua manfaat internet bagi pelajar dan satu cara menggunakannya dengan bijak!",
+    "Sebutkan tiga contoh perubahan wujud benda beserta contohnya dalam kehidupan sehari-hari!",
+    "Tuliskan tiga langkah menjaga kebersihan lingkungan sekolah!",
+    "Jelaskan perbedaan kebutuhan primer dan kebutuhan sekunder, lalu beri masing-masing satu contoh!",
+    "Ani membeli 3 buku seharga Rp4.500 per buku. Ia membayar dengan uang Rp20.000. Berapa uang kembaliannya? Tuliskan caranya!",
+    "Write three sentences about your daily activities in the morning!",
+    "Mengapa kita perlu sarapan sebelum berangkat ke sekolah? Berikan dua alasan!",
+    "Jelaskan dua cara membuat kata sandi akun yang aman!",
+    "Tuliskan sebuah paragraf deskripsi singkat (3–4 kalimat) tentang ruang kelasmu!",
+    "Sebutkan tiga contoh sikap toleransi antarumat beragama di lingkungan rumah!",
   ];
+  let PG=[],ESSAY=[];
+  function ambilSoal(){
+    const per={};BANK.forEach(q=>(per[q.m]=per[q.m]||[]).push(q));
+    const pilih=Object.values(per).map(a=>acak(a)[0]);
+    const sisa=acak(BANK.filter(q=>!pilih.includes(q)));
+    PG=acak(pilih.concat(sisa.slice(0,10-pilih.length)));ESSAY=acak(BANK_ESSAY).slice(0,3);
+  }
   const BATAS=3,DURASI=15*60;
 
   // ---------- keadaan ----------
@@ -215,7 +269,7 @@ header.appbar button.keluar{display:none}
   // ---------- mulai ----------
   $("mulai").onclick=async()=>{
     if($("tok").value.trim().toUpperCase()!=="LATIH"){$("msg").textContent="Token salah. Token latihan: LATIH";return;}
-    urut=acak(PG.map((_,i)=>i));urutOpsi=PG.map(q=>acak(q.o.map((_,i)=>i)));jaw={};ragu={};cur=0;pel=0;tahap="pg";
+    ambilSoal();urut=PG.map((_,i)=>i);urutOpsi=PG.map(q=>acak(q.o.map((_,i)=>i)));jaw={};ragu={};cur=0;pel=0;tahap="pg";
     $("essay").innerHTML=ESSAY.map((q,i)=>`<div class="ess"><b>${i+1}.</b> ${esc(q)}<textarea placeholder="Ketik jawaban nomor ${i+1}…"></textarea></div>`).join("");
     $("atas").hidden=true;$("vUjian").hidden=false;$("tahapPG").hidden=false;$("tahapEssay").hidden=true;$("bGrid").hidden=false;
     try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}
