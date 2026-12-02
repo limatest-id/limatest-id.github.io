@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>limatest – Latihan ujian</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1D5FBF">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="stylesheet" href="gaya.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.wrap{max-width:760px;margin:0 auto;padding:18px max(4vw,16px) 40px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.logo{width:42px;height:42px;object-fit:contain;background:#fff;border-radius:10px;padding:3px}
+.brand b{display:block;font-size:16px}.brand span{color:var(--muted);font-size:14px}
+.brand .sp{flex:1}
+a{color:var(--brick)}
+h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 14px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}
+.btn{width:100%;padding:14px;border:0;border-radius:12px;background:var(--brick);color:#fff;font:inherit;font-weight:700;cursor:pointer;min-height:50px}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn:disabled{opacity:.5}
+.msg{color:var(--danger);font-size:15px;margin:10px 0 0;min-height:1.2em}
+.sesi{display:grid;gap:10px}
+.sesi button{text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.sesi button b{display:block}.sesi button small{color:var(--muted)}
+.uj{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.uj.on{border-color:var(--butter-d);background:var(--butter-s)}
+.uj .tx{flex:1 1 200px}.uj .tx b{display:block;font-size:17px;color:var(--blue-d)}.uj .tx small{color:var(--muted);font-size:13.5px}
+.uj .stt{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--field);color:var(--blue-d)}
+.uj.on .stt{background:var(--butter);color:#4D3C0C}.uj.done .stt{background:#EEF0F3;color:var(--muted)}
+.uj .masuk{flex:0 0 auto;width:auto;min-width:130px;font-size:16px;padding:13px 22px}
+.ring{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px;text-align:left}
+.ring div{background:var(--field);border-radius:12px;padding:10px 12px}.ring small{display:block;color:var(--muted);font-size:12.5px}.ring b{font-size:18px;color:var(--blue-d)}
+.link{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:22px;padding:12px 14px;border:1px dashed var(--line);border-radius:14px;background:#fff;font-size:13.5px;color:var(--muted)}
+.rules{margin:0 0 16px;padding-left:20px;color:var(--muted);font-size:15px}
+input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:14px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);-webkit-user-select:text;user-select:text}
+.wait{display:grid;place-items:center;text-align:center;min-height:50vh}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--ok);margin:0 auto 14px;animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+/* ujian */
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px max(4vw,16px);padding-top:calc(10px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+.bar .t{font:700 22px/1 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.bar .t.low{color:var(--danger)}
+.bar .m{flex:1;font-size:14px;color:var(--muted);line-height:1.3}
+.bar .m b{color:var(--ink);display:block;font-size:15px}
+.navb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;min-height:42px}
+.prog{height:4px;background:var(--line)}.prog i{display:block;height:100%;background:var(--brick);width:0;transition:width .3s}
+.qno{color:var(--muted);font-weight:700;font-size:15px;margin-bottom:6px}
+.qtx{font-size:18px;white-space:pre-wrap}
+.qtx img,.op img{display:block;max-width:100%;border-radius:8px;margin:10px 0;border:1px solid var(--line);background:#fff}
+.ops{display:grid;gap:10px;margin-top:16px}
+.op{display:block;width:100%;text-align:left;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;white-space:pre-wrap;min-height:54px}
+.op[aria-pressed=true]{border-color:var(--butter-d);background:var(--butter-s);font-weight:600}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;margin-top:16px}
+.nav .btn{min-height:48px}
+.rg{padding:0 16px}
+.rg[aria-pressed=true]{background:var(--butter)!important;color:#4D3C0C!important;border-color:var(--butter-d)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px}
+.grid button{aspect-ratio:1;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.grid button.j{background:var(--brick);color:#fff;border-color:var(--brick)}
+.grid button.r{background:var(--butter);color:#4D3C0C;border-color:var(--butter-d)}
+.grid button.c{outline:3px solid var(--brick);outline-offset:1px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:10px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.ov{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,#000 60%,transparent);display:grid;place-items:center;padding:20px}
+.ov .card{max-width:440px;width:100%;margin:0}
+.big{font-size:44px;line-height:1;margin-bottom:10px}
+.vid{position:relative;width:100%;max-width:560px;aspect-ratio:16/9;margin:10px 0;border-radius:10px;overflow:hidden;background:#000}
+.vid.tt{aspect-ratio:9/16;max-width:325px}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ess{white-space:pre-wrap;border-top:1px solid var(--line);padding:12px 0}
+.ess:first-of-type{border-top:0}
+.ess textarea{display:block;width:100%;margin-top:10px;min-height:120px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;resize:vertical;background:#fff;color:var(--ink);white-space:pre-wrap}
+.ess textarea:focus{outline:2px solid var(--brick);border-color:var(--brick)}
+.ess .sv{font-size:12.5px;color:var(--muted);margin-top:4px}
+
+.badge{display:inline-block;background:var(--butter);color:#4D3C0C;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;margin-bottom:8px}
+.hasil{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 16px}
+.hasil div{background:var(--field);border-radius:12px;padding:10px;text-align:center}.hasil b{display:block;font-size:24px;color:var(--blue-d)}.hasil small{color:var(--muted);font-size:12.5px}
+.rv{border-top:1px solid var(--line);padding:12px 0;font-size:15px}.rv:first-child{border-top:0}
+.rv .ok{color:var(--ok);font-weight:700}.rv .no{color:var(--danger);font-weight:700}
+.ess textarea{display:block;width:100%;margin-top:10px;min-height:110px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
+header.appbar button.keluar{display:none}
+.ess{padding:14px 0;border-top:1px solid var(--line)}.ess:first-of-type{border-top:0}
+</style>
+</head>
+<body>
+<div class="wrap" id="atas">
+<header class="appbar" data-judul="Latihan ujian" data-kembali="./" data-kembali-teks="Halaman masuk"></header>
+<script src="umum.js"></script>
+
+<section id="vMulai" class="card">
+  <div class="langkah" data-n="1"></div>
+  <span class="badge">LATIHAN · TIDAK DINILAI</span>
+  <h1>Coba ujian limatest</h1>
+  <p class="sub">10 soal pilihan ganda + 3 essay, waktu 15 menit. Semua aturan ujian berlaku, termasuk sirene kalau keluar dari halaman. Tidak ada data yang disimpan.</p>
+  <ol class="rules">
+    <li>Jangan keluar aplikasi, pindah tab, membuka layar terbagi, atau jendela mengambang.</li>
+    <li>Setiap pelanggaran membunyikan sirene. Pelanggaran ke-3 mengunci ujian.</li>
+    <li>Kirim PG dulu, lalu kerjakan essay, lalu tekan selesai.</li>
+  </ol>
+  <button class="btn ghost" id="tesBunyi" type="button" style="margin-bottom:12px">🔊 Tes bunyi sirene (2 detik)</button>
+  <label class="sub" for="tok" style="display:block;margin:0 0 6px;font-weight:700;color:var(--ink)">Token latihan: <b style="letter-spacing:.15em">LATIH</b></label>
+  <input class="tok" id="tok" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="TOKEN">
+  <p class="msg" id="msg"></p>
+  <button class="btn" id="mulai" style="margin-top:6px">Mulai latihan</button>
+</section>
+
+<section id="vSelesai" class="card" hidden>
+  <div class="langkah" data-n="4"></div>
+  <div class="big" id="sIcon">✅</div>
+  <h1 id="sJudul">Latihan selesai</h1>
+  <p class="sub" id="sTeks"></p>
+  <div class="hasil" id="sHasil"></div>
+  <h2 style="font-size:18px;margin:6px 0">Pembahasan</h2>
+  <div id="sBahas"></div>
+  <button class="btn" id="ulang" style="margin-top:14px">Ulangi latihan</button>
+</section>
+</div>
+
+<div id="vUjian" hidden>
+  <div class="bar">
+    <div class="m"><b>Latihan ujian</b><span id="uProg"></span></div>
+    <div class="t" id="timer">15:00</div>
+    <button class="navb" id="bGrid" aria-label="Daftar soal">☰ No.</button>
+  </div>
+  <div class="prog"><i id="progFill"></i></div>
+  <div class="wrap">
+   <div id="tahapPG">
+    <div class="langkah" data-n="2"></div>
+    <div class="card"><div class="qno" id="qNo"></div><div class="qtx" id="qTx"></div><div class="ops" id="ops"></div></div>
+    <div class="nav">
+      <button class="btn ghost" id="prev">‹ Sebelumnya</button>
+      <button class="btn ghost rg" id="ragu" aria-pressed="false">Ragu</button>
+      <button class="btn" id="next">Berikutnya ›</button>
+    </div>
+   </div>
+   <div id="tahapEssay" hidden>
+    <div class="langkah" data-n="3"></div>
+    <div class="card"><div class="qno">TAHAP 2 · ESSAY</div>
+      <p class="sub" style="background:var(--butter-s);border:1px solid #EFDDA0;border-radius:10px;padding:10px 12px;color:#5C4A10;margin:6px 0 4px">Di PTS, essay ditulis di kertas. Di latihan ini, coba ketik jawabanmu.</p>
+      <div id="essay"></div></div>
+    <button class="btn" id="selesaiEssay">Saya sudah selesai essay</button>
+   </div>
+  </div>
+</div>
+
+<div class="ov" id="ovGrid" hidden><div class="card">
+  <h1 style="font-size:22px">Daftar soal</h1>
+  <div class="legend"><span><i style="background:var(--brick)"></i>Dijawab</span><span><i style="background:var(--butter)"></i>Ragu</span><span><i style="border:1px solid var(--line)"></i>Belum</span></div>
+  <div class="grid" id="grid"></div>
+  <div style="display:grid;gap:10px;margin-top:16px"><button class="btn" id="bKirim">Kirim jawaban PG</button><button class="btn ghost" id="bTutup">Tutup</button></div>
+</div></div>
+
+<div class="ov" id="ovWarn" hidden><div class="card" style="text-align:center">
+  <div class="big">⚠️</div><h1 style="font-size:22px">Kamu keluar dari halaman ujian</h1>
+  <p class="sub" id="wInfo"></p><button class="btn" id="wOk">Saya mengerti, kembali ke ujian</button>
+</div></div>
+
+<script>
+{
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const NAMA_LK=["Token","Pilihan ganda","Essay","Selesai"];
+  document.querySelectorAll(".langkah[data-n]").forEach(el=>{const n=+el.dataset.n;el.innerHTML=NAMA_LK.map((t,i)=>`<span class="${i+1===n?"on":i+1<n?"ok":""}"><i>${i+1<n?"✓":i+1}</i>${t}</span>`).join("");});
+
+  // ---------- soal latihan (kunci = indeks opsi benar) ----------
+  const PG=[
+    {q:"Ibu kota negara Indonesia yang baru bernama …",o:["Nusantara","Jakarta","Balikpapan","Samarinda"],k:0,b:"Ibu Kota Nusantara (IKN) berada di Kalimantan Timur."},
+    {q:"Hasil dari $\\frac{1}{2} + \\frac{1}{4}$ adalah …",o:["$\\frac{2}{6}$","$\\frac{3}{4}$","$\\frac{1}{6}$","$\\frac{2}{4}$"],k:1,b:"$\\frac{1}{2}=\\frac{2}{4}$, jadi $\\frac{2}{4}+\\frac{1}{4}=\\frac{3}{4}$."},
+    {q:"Bagian tumbuhan yang berfungsi menyerap air dan unsur hara dari tanah adalah …",o:["Daun","Batang","Akar","Bunga"],k:2,b:"Akar menyerap air dan mineral dari tanah."},
+    {q:"Teks yang bertujuan menggambarkan suatu objek secara rinci disebut teks …",o:["Prosedur","Deskripsi","Eksplanasi","Negosiasi"],k:1,b:"Teks deskripsi menggambarkan objek seolah pembaca melihatnya sendiri."},
+    {q:"\"I ___ a student at SMP Negeri 5.\" Kata yang tepat untuk mengisi titik-titik adalah …",o:["is","are","am","be"],k:2,b:"Subjek \"I\" berpasangan dengan \"am\"."},
+    {q:"Pancasila sebagai dasar negara disahkan pada tanggal …",o:["17 Agustus 1945","18 Agustus 1945","1 Juni 1945","22 Juni 1945"],k:1,b:"Disahkan PPKI pada 18 Agustus 1945, sehari setelah proklamasi."},
+    {q:"Perangkat keras komputer yang berfungsi sebagai alat input adalah …",o:["Monitor","Printer","Speaker","Keyboard"],k:3,b:"Keyboard memasukkan data; monitor, printer, dan speaker adalah alat output."},
+    {q:"Nilai dari $3^2 + 4^2$ adalah …",o:["14","25","49","7"],k:1,b:"$9 + 16 = 25$."},
+    {q:"Benua terluas di dunia adalah …",o:["Afrika","Amerika","Asia","Eropa"],k:2,b:"Asia adalah benua terluas, sekitar 44 juta km²."},
+    {q:"Olahraga yang dimainkan dengan cara memasukkan bola ke ring lawan adalah …",o:["Sepak bola","Bola voli","Bola basket","Bulu tangkis"],k:2,b:"Bola basket dimainkan dengan memasukkan bola ke ring (keranjang)."},
+  ];
+  const ESSAY=[
+    "Sebutkan tiga sikap yang menunjukkan pengamalan sila ketiga Pancasila di sekolah!",
+    "Sebuah persegi panjang memiliki panjang 12 cm dan lebar 5 cm. Hitunglah luas dan kelilingnya!",
+    "Jelaskan dua manfaat internet bagi pelajar dan satu cara menggunakannya dengan bijak!",
+  ];
+  const BATAS=3,DURASI=15*60;
+
+  // ---------- keadaan ----------
+  let urut=[],urutOpsi=[],jaw={},ragu={},cur=0,aktif=false,tahap="pg",pel=0,lastV=0,akhir=0,tick=null;
+  const acak=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+  // ---------- suara ----------
+  let actx=null,sirene=null;
+  const bukaSuara=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}};
+  document.addEventListener("pointerdown",bukaSuara,{capture:true});
+  function alarm(detik=60){
+    try{navigator.vibrate?.([600,200,600,200,600]);}catch(e){}
+    try{bukaSuara();if(!actx||sirene)return;
+      const o=actx.createOscillator(),o2=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime;o.type="sawtooth";o2.type="square";o2.detune.value=12;
+      for(let t=0;t<detik;t+=1.2){[o,o2].forEach(x=>{x.frequency.setValueAtTime(600,t0+t);x.frequency.linearRampToValueAtTime(1500,t0+t+0.9);x.frequency.setValueAtTime(600,t0+t+1.2);});}
+      g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.6,t0+0.05);g.gain.setValueAtTime(0.6,t0+detik-0.1);g.gain.exponentialRampToValueAtTime(0.0001,t0+detik);
+      o.connect(g);o2.connect(g);g.connect(actx.destination);o.start(t0);o2.start(t0);o.stop(t0+detik);o2.stop(t0+detik);
+      sirene={stop(){try{g.gain.cancelScheduledValues(actx.currentTime);g.gain.setValueAtTime(0.0001,actx.currentTime);o.stop();o2.stop();}catch(e){}sirene=null;}};o.onended=()=>{sirene=null;};
+    }catch(e){}
+  }
+  const diamkan=()=>{sirene?.stop();try{navigator.vibrate?.(0);}catch(e){}};
+  $("tesBunyi").onclick=()=>{alarm(2);LT.toast("Kalau sirene tidak terdengar, naikkan volume HP","ok");};
+
+  // ---------- mulai ----------
+  $("mulai").onclick=async()=>{
+    if($("tok").value.trim().toUpperCase()!=="LATIH"){$("msg").textContent="Token salah. Token latihan: LATIH";return;}
+    urut=acak(PG.map((_,i)=>i));urutOpsi=PG.map(q=>acak(q.o.map((_,i)=>i)));jaw={};ragu={};cur=0;pel=0;tahap="pg";
+    $("essay").innerHTML=ESSAY.map((q,i)=>`<div class="ess"><b>${i+1}.</b> ${esc(q)}<textarea placeholder="Ketik jawaban nomor ${i+1}…"></textarea></div>`).join("");
+    $("atas").hidden=true;$("vUjian").hidden=false;$("tahapPG").hidden=false;$("tahapEssay").hidden=true;$("bGrid").hidden=false;
+    try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}
+    history.pushState({u:1},"");aktif=true;lastV=Date.now();
+    akhir=Date.now()+DURASI*1000;clearInterval(tick);tick=setInterval(jalan,1000);jalan();render();LT.rumus($("essay"));
+  };
+  function jalan(){const s=Math.max(0,Math.round((akhir-Date.now())/1000));$("timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+    $("timer").classList.toggle("low",s<=120);if(s<=0&&aktif)selesai(true);}
+
+  function render(){
+    const qi=urut[cur],q=PG[qi];
+    $("qNo").textContent=`SOAL ${cur+1} DARI ${PG.length}`;$("qTx").textContent=q.q;
+    $("ops").innerHTML=urutOpsi[qi].map(oi=>`<button class="op" data-o="${oi}" aria-pressed="${jaw[qi]===oi}">${esc(q.o[oi])}</button>`).join("");
+    $("ragu").setAttribute("aria-pressed",!!ragu[qi]);$("prev").disabled=cur===0;$("next").textContent=cur===PG.length-1?"Selesai PG ›":"Berikutnya ›";
+    const n=Object.keys(jaw).length;$("uProg").textContent=`${n} dari ${PG.length} dijawab`;$("progFill").style.width=n/PG.length*100+"%";
+    LT.rumus($("qTx"));LT.rumus($("ops"));
+  }
+  $("ops").onclick=e=>{const b=e.target.closest(".op");if(!b)return;jaw[urut[cur]]=+b.dataset.o;render();};
+  $("prev").onclick=()=>{if(cur>0){cur--;render();}};
+  $("next").onclick=()=>{if(cur<PG.length-1){cur++;render();}else bukaGrid();};
+  $("ragu").onclick=()=>{const qi=urut[cur];ragu[qi]=!ragu[qi];render();};
+  function bukaGrid(){$("grid").innerHTML=urut.map((qi,i)=>`<button data-i="${i}" class="${ragu[qi]?"r":jaw[qi]!=null?"j":""} ${i===cur?"c":""}">${i+1}</button>`).join("");$("ovGrid").hidden=false;}
+  $("bGrid").onclick=bukaGrid;$("bTutup").onclick=()=>{$("ovGrid").hidden=true;};
+  $("grid").onclick=e=>{const b=e.target.closest("button");if(!b)return;cur=+b.dataset.i;$("ovGrid").hidden=true;render();};
+  $("bKirim").onclick=async()=>{
+    const kosong=PG.length-Object.keys(jaw).length,rg=Object.values(ragu).filter(Boolean).length;
+    if(!await LT.konfirmasi("Kirim jawaban PG?",(kosong?kosong+" soal belum dijawab. ":"")+(rg?rg+" soal masih ragu. ":"")+"Setelah dikirim, jawaban PG tidak bisa diubah. Lanjut ke essay.","Kirim"))return;
+    $("ovGrid").hidden=true;tahap="essay";$("tahapPG").hidden=true;$("tahapEssay").hidden=false;$("bGrid").hidden=true;$("uProg").textContent="PG terkirim · tahap essay";scrollTo(0,0);
+  };
+  $("selesaiEssay").onclick=async()=>{if(await LT.konfirmasi("Selesai mengerjakan essay?","Latihan ditutup dan hasilnya ditampilkan.","Ya, selesai"))selesai(false);};
+
+  function selesai(otomatis,kunci){
+    aktif=false;clearInterval(tick);diamkan();$("ovWarn").hidden=true;$("ovGrid").hidden=true;
+    try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
+    const benar=PG.filter((q,i)=>jaw[i]===q.k).length,nilai=Math.round(benar/PG.length*100);
+    $("vUjian").hidden=true;$("atas").hidden=false;$("vMulai").hidden=true;$("vSelesai").hidden=false;scrollTo(0,0);
+    $("sIcon").textContent=kunci?"🔒":"✅";$("sJudul").textContent=kunci?"Ujian terkunci":otomatis?"Waktu habis":"Latihan selesai";
+    $("sTeks").textContent=kunci?`Kamu keluar dari halaman ${pel} kali. Di ujian sungguhan, kamu harus meminta pengawas membuka kunci.`:"Di ujian sungguhan, nilai baru muncul setelah guru menutup sesi.";
+    $("sHasil").innerHTML=`<div><b>${nilai}</b><small>Nilai PG</small></div><div><b>${benar}/${PG.length}</b><small>Benar</small></div><div><b>${pel}</b><small>Pelanggaran</small></div>`;
+    $("sBahas").innerHTML=PG.map((q,i)=>{const j=jaw[i],ok=j===q.k;return `<div class="rv"><b>${i+1}.</b> ${esc(q.q)}<br>
+      <span class="${ok?"ok":"no"}">${ok?"✓ Benar":j==null?"✗ Tidak dijawab":"✗ Jawabanmu: "+esc(q.o[j])}</span>${ok?"":` · Kunci: <b>${esc(q.o[q.k])}</b>`}<br><small style="color:var(--muted)">${esc(q.b)}</small></div>`;}).join("");
+    LT.rumus($("sBahas"));
+  }
+  $("ulang").onclick=()=>{$("vSelesai").hidden=true;$("vMulai").hidden=false;$("tok").value="";$("msg").textContent="";};
+
+  // ---------- pengaman (sama seperti ujian) ----------
+  function langgar(jenis){
+    if(!aktif||Date.now()-lastV<1500)return;lastV=Date.now();pel++;alarm();
+    if(pel>=BATAS){setTimeout(diamkan,4000);selesai(false,true);return;}
+    $("wInfo").textContent=`Penyebab: ${jenis}. Pelanggaran ${pel} dari ${BATAS}. Jika mencapai ${BATAS}, ujian terkunci.`;$("ovWarn").hidden=false;
+  }
+  $("wOk").onclick=async()=>{diamkan();$("ovWarn").hidden=true;lastV=Date.now();try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}};
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)langgar("keluar aplikasi/tab");else if(!$("ovWarn").hidden)alarm();});
+  window.addEventListener("blur",()=>setTimeout(()=>langgar("pindah jendela"),50));
+  document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&aktif&&document.fullscreenEnabled)langgar("keluar layar penuh");});
+  window.addEventListener("popstate",()=>{if(aktif)history.pushState({u:1},"");});
+  const ketik=()=>/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName||"");
+  const layarKecil=()=>{const sw=Math.min(screen.width,screen.height),sh=Math.max(screen.width,screen.height),w=Math.min(innerWidth,innerHeight),h=Math.max(innerWidth,innerHeight);return w<sw*0.85||(h<sh*0.6&&!ketik());};
+  let kecilTadi=null;
+  window.addEventListener("resize",()=>{if(!aktif){kecilTadi=null;return;}const k=layarKecil();if(kecilTadi===null){kecilTadi=k;return;}if(k&&!kecilTadi)langgar("layar dibagi / jendela mengambang");kecilTadi=k;});
+  let tanpaFokus=0;
+  setInterval(()=>{if(!aktif||!$("ovWarn").hidden||document.querySelector(".lt-ov")){tanpaFokus=0;return;}
+    if(document.hasFocus()){tanpaFokus=0;if(kecilTadi===null)kecilTadi=layarKecil();return;}
+    if(++tanpaFokus===2&&Date.now()-lastV>3000)langgar("halaman kehilangan fokus");},1000);
+  ["copy","cut","contextmenu","selectstart","paste"].forEach(ev=>document.addEventListener(ev,e=>{if(aktif&&!(ev!=="paste"&&e.target.closest?.("textarea,input")))e.preventDefault();}));
+}
+</script>
+</body>
+</html>
