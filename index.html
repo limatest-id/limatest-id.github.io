@@ -243,7 +243,7 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
 // tombol pasang aplikasi: tampil hanya bila belum memakai aplikasi
 (async()=>{
   const el=document.getElementById("pasang");if(!el)return;
-  const ua=navigator.userAgent,android=/Android/i.test(ua),ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const ua=navigator.userAgent,android=/Android/i.test(ua)||navigator.userAgentData?.platform==="Android"||(/Linux/i.test(navigator.platform||ua)&&!/CrOS/.test(ua)&&navigator.maxTouchPoints>1),ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
   const diAplikasi=matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||navigator.standalone===true||document.referrer.startsWith("android-app://");
   const ada=t=>{el.className="pasang ada";el.innerHTML="✓ "+t;el.hidden=false;};
   if(diAplikasi)return ada("Kamu sudah memakai aplikasi Limatest");
