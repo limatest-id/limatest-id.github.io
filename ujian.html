@@ -103,7 +103,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
   </section>
 
   <section id="vInfo" class="card wait" hidden>
-    <div><div class="big" id="iIcon"></div><h1 style="font-size:24px" id="iJudul"></h1><p class="sub" id="iTeks"></p><a class="btn ghost" href="ujian.html" style="display:block;text-decoration:none;box-sizing:border-box" id="iBtn">Kembali ke daftar ujian</a></div>
+    <div><div class="big" id="iIcon"></div><h1 style="font-size:24px" id="iJudul"></h1><p class="sub" id="iTeks"></p><button class="btn" id="iEssay" hidden style="margin-bottom:10px">📝 Lihat soal essay</button><a class="btn ghost" href="ujian.html" style="display:block;text-decoration:none;box-sizing:border-box" id="iBtn">Kembali ke daftar ujian</a></div>
   </section>
 </div>
 
@@ -112,6 +112,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
   <div class="bar">
     <div class="m"><b id="uMapel"></b><span id="uProg"></span></div>
     <div class="t" id="timer">--:--</div>
+    <button class="navb" id="bEss" hidden aria-label="Soal essay">📝 Essay</button>
     <button class="navb" id="bGrid" aria-label="Daftar soal">☰ No.</button>
   </div>
   <div class="prog"><i id="progFill"></i></div>
@@ -190,7 +191,7 @@ function mediaHtml(list){
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const VIEWS=["vGate","vPilih","vToken","vTunggu","vInfo"];
   const show=v=>{VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;};
-  const info=(icon,judul,teks)=>{$("iIcon").textContent=icon;$("iJudul").textContent=judul;$("iTeks").textContent=teks;show("vInfo");};
+  const info=(icon,judul,teks,essay)=>{$("iIcon").textContent=icon;$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;show("vInfo");};
   const JM=x=>x.jadwalMulai?.toMillis?.()??0, JS=x=>x.jadwalSelesai?.toMillis?.()??0, AWAL=15*60000;
   const jam=ms=>new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
   const jadwalTeks=x=>new Date(JM(x)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+", "+jam(JM(x))+"–"+jam(JS(x));
@@ -279,7 +280,10 @@ function mediaHtml(list){
   // ---------- lanjut / mulai ----------
   async function lanjut(p){
     P=p;
-    if(p.status==="selesai")return info("✅","Jawaban sudah terkirim","Nilai muncul setelah guru memeriksa dan menutup sesi.");
+    if(p.status==="selesai"){
+      if(!soal&&S.status!=="selesai"&&Date.now()<JS(S)){try{soal=(await sesiRef.collection("paket").doc("soal").get()).data();}catch(e){}}
+      return info("✅","Jawaban sudah terkirim","Nilai muncul setelah guru memeriksa dan menutup sesi."+(soal?.essay?.length?" Soal essay masih bisa dilihat sampai waktu ujian habis.":""),!!soal?.essay?.length);
+    }
     if(p.status==="terkunci"){dengarPeserta();return info("🔒","Ujian terkunci","Batas pelanggaran tercapai. Hubungi pengawas untuk membukanya.");}
     if(p.perangkat&&p.perangkat!==dev)return info("📱","Akun dipakai di perangkat lain","Satu akun hanya boleh dipakai di satu HP. Minta pengawas mereset perangkatmu bila perlu.");
     try{
@@ -304,7 +308,7 @@ function mediaHtml(list){
     try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}
     try{wake=await navigator.wakeLock?.request("screen");}catch(e){}
     try{await pRef.update({perangkat:dev,terakhir:FV.serverTimestamp()});}catch(e){}
-    $("pre").hidden=true;$("vUjian").hidden=false;$("uMapel").textContent=S.mapel;
+    $("pre").hidden=true;$("vUjian").hidden=false;$("uMapel").textContent=S.mapel;$("bEss").hidden=!soal?.essay?.length;
     history.pushState({u:1},"");aktif=true;lastV=Date.now();
     render();clearInterval(tick);tick=setInterval(waktu,1000);waktu();
   };
@@ -339,16 +343,17 @@ function mediaHtml(list){
   };
   $("grid").onclick=e=>{const b=e.target.closest("button[data-n]");if(!b)return;cur=+b.dataset.n;$("ovGrid").hidden=true;render();scrollTo(0,0);};
   $("bTutupGrid").onclick=()=>$("ovGrid").hidden=true;
-  $("bEssay").onclick=async()=>{
+  const bukaEssay=async()=>{
     $("ovGrid").hidden=true;$("essay").innerHTML='<p class="sub">Memuat…</p>';$("ovEssay").hidden=false;
     let h="";for(const [i,s] of soal.essay.entries())h+=`<div class="ess"><b>${i+1}.</b> ${esc(s.q)}${await gambar(s.img)}${mediaHtml(s.media)}</div>`;$("essay").innerHTML=h;
   };
+  $("bEssay").onclick=bukaEssay;$("bEss").onclick=bukaEssay;$("iEssay").onclick=bukaEssay;
   $("bTutupEssay").onclick=()=>$("ovEssay").hidden=true;
   $("bSelesai").onclick=()=>{$("ovGrid").hidden=true;bukaKirim();};
 
   function bukaKirim(){
     const belum=order.length-Object.keys(jaw).length,rg=[...ragu].length;
-    $("kInfo").textContent=(belum?`Masih ada ${belum} soal belum dijawab. `:"Semua soal sudah dijawab. ")+(rg?`${rg} soal ditandai ragu. `:"")+"Setelah dikirim, jawaban tidak bisa diubah.";
+    $("kInfo").textContent=(belum?`Masih ada ${belum} soal belum dijawab. `:"Semua soal sudah dijawab. ")+(rg?`${rg} soal ditandai ragu. `:"")+"Setelah dikirim, jawaban tidak bisa diubah."+(soal?.essay?.length?` Soal essay (${soal.essay.length}) tetap bisa dilihat setelah mengirim.`:"");
     $("ovKirim").hidden=false;
   }
   $("kTidak").onclick=()=>$("ovKirim").hidden=true;
@@ -357,7 +362,8 @@ function mediaHtml(list){
   async function kirim(otomatis){
     if(!aktif)return;aktif=false;$("ovKirim").hidden=true;
     try{await pRef.update({jawaban:jaw,status:"selesai",kirim:FV.serverTimestamp(),terakhir:FV.serverTimestamp()});}catch(e){}
-    keluarUjian();info("✅",otomatis?"Waktu habis, jawaban terkirim":"Jawaban terkirim","Terima kasih. Nilai muncul setelah guru memeriksa dan menutup sesi.");
+    const adaEssay=!otomatis&&!!soal?.essay?.length;
+    keluarUjian();info("✅",otomatis?"Waktu habis, jawaban terkirim":"Jawaban pilihan ganda terkirim",adaEssay?"Jangan lupa kerjakan soal essay di lembar jawaban kertas. Soalnya bisa dilihat lewat tombol di bawah sampai waktu ujian habis.":"Terima kasih. Nilai muncul setelah guru memeriksa dan menutup sesi.",adaEssay);
   }
   function keluarUjian(){clearInterval(tick);try{wake?.release();}catch(e){}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});document.querySelectorAll(".ov").forEach(o=>o.hidden=true);}
 
