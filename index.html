@@ -248,11 +248,11 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
   const ada=t=>{el.className="pasang ada";el.innerHTML="✓ "+t;el.hidden=false;};
   if(diAplikasi)return ada("Kamu sudah memakai aplikasi Limatest");
   if(android){
-    try{const r=await navigator.getInstalledRelatedApps?.();if(r&&r.length)return ada("Aplikasi Limatest sudah terpasang di HP ini. Buka lewat ikon Limatest.");}catch(e){}
-    el.outerHTML='<a class="pasang unduh" id="pasang" href="unduh/Limatest.apk" download>📲 <span>Unduh aplikasi Android<br><small>Sekali pasang, lebih aman saat ujian</small></span><span class="pn">⬇</span></a>';return;
+    try{const r=await navigator.getInstalledRelatedApps?.();if(r&&r.length)return ada("Aplikasi Limatest sudah terpasang di perangkat ini. Buka lewat ikon Limatest.");}catch(e){}
+    el.outerHTML='<a class="pasang unduh" id="pasang" href="unduh/Limatest.apk" download>📲 <span>Unduh aplikasi Android<br><small>Untuk HP & tablet Android · sekali pasang, lebih aman saat ujian</small></span><span class="pn">⬇</span></a>';return;
   }
-  if(ios){el.className="pasang unduh";el.innerHTML='📲 <span>Pasang Limatest di iPhone<br><small>Ketuk untuk melihat caranya</small></span><span class="pn">›</span>';el.hidden=false;
-    el.onclick=()=>{if(document.querySelector(".pasang-ios"))return;el.insertAdjacentHTML("afterend",'<p class="pasang-ios">Buka halaman ini di <b>Safari</b> → ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas) → pilih <b>Tambahkan ke Layar Utama</b> → <b>Tambah</b>. Ikon Limatest akan muncul di layar HP.</p>');};}
+  if(ios){el.className="pasang unduh";const nmIos=/iPhone|iPod/i.test(ua)?"iPhone":"iPad";el.innerHTML='📲 <span>Pasang Limatest di '+nmIos+'<br><small>Ketuk untuk melihat caranya</small></span><span class="pn">›</span>';el.hidden=false;
+    el.onclick=()=>{if(document.querySelector(".pasang-ios"))return;el.insertAdjacentHTML("afterend",'<p class="pasang-ios">Buka halaman ini di <b>Safari</b> → ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas'+(nmIos==="iPad"?", di kanan atas":", di bawah")+') → pilih <b>Tambahkan ke Layar Utama</b> → <b>Tambah</b>. Ikon Limatest akan muncul di layar utama.</p>');};}
 })();
 </script>
 </body>
