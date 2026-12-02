@@ -66,5 +66,20 @@
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
   const siap=()=>{bilah();kaki();};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",siap);else siap();
+  // kotak isian tidak tertutup keyboard HP: beri ruang di bawah lalu geser kotak ke tengah layar yang terlihat
+  (function(){
+    const vv=window.visualViewport;if(!vv)return;let el=null,t=null;
+    const isian=x=>x&&(x.tagName==="TEXTAREA"||(x.tagName==="INPUT"&&!/^(checkbox|radio|button|submit|file|range|color)$/.test(x.type)));
+    const atur=()=>{
+      if(!el)return;const kb=Math.max(0,innerHeight-vv.height-vv.offsetTop);
+      document.body.style.paddingBottom=kb>80?(kb+40)+"px":"";
+      const bar=document.querySelector(".bar,.appbar");const atas=vv.offsetTop+(bar&&getComputedStyle(bar).position==="sticky"?bar.offsetHeight:0)+12,bawah=vv.offsetTop+vv.height-12;
+      const r=el.getBoundingClientRect();
+      if(r.bottom>bawah||r.top<atas)scrollBy({top:r.bottom>bawah?Math.min(r.bottom-bawah,r.top-atas):r.top-atas,behavior:"smooth"});
+    };
+    document.addEventListener("focusin",e=>{if(!isian(e.target))return;el=e.target;clearTimeout(t);t=setTimeout(atur,350);});
+    document.addEventListener("focusout",()=>{el=null;clearTimeout(t);t=setTimeout(()=>{if(!el)document.body.style.paddingBottom="";},250);});
+    vv.addEventListener("resize",()=>{clearTimeout(t);t=setTimeout(atur,120);});
+  })();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
