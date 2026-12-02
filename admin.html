@@ -85,7 +85,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       <div class="row">
         <select id="dPeran"><option value="siswa">Siswa</option><option value="guru">Guru</option></select>
         <select id="dKelas"><option value="">Semua kelas</option></select>
-        <select id="dAktif"><option value="">Semua status</option><option value="1">Aktif</option><option value="0">Nonaktif</option></select>
+        <select id="dAktif"><option value="">Semua status</option><option value="1">Aktif</option><option value="0">Nonaktif</option><option value="hari">Aktif hari ini</option><option value="belum">Belum pernah masuk</option></select>
         <input id="dCari" placeholder="Cari nama / NISN / NIP" style="flex:1 1 180px">
         <button class="btn ghost" id="dMuat" type="button">Muat ulang</button>
         <button class="btn" id="dUnduh" type="button">Unduh Excel</button>
@@ -155,7 +155,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     try{
       const d=(await db.collection("users").doc(u.uid).get()).data();
       if(!d||d.peran!=="admin"){$("gateMsg").textContent="Halaman ini khusus admin.";return;}
-      LT.setWho(LT.sapaan(d));adminUid=u.uid;
+      LT.setWho(LT.sapaan(d));adminUid=u.uid;LT.catatAktif(db,u.uid);
       db.collection("users").doc(u.uid).onSnapshot(x=>{
         const im=x.data()?.impor||{},rows=Object.values(im).filter(v=>v&&v.t).sort((a,b)=>b.t-a.t);
         $("remote").hidden=!rows.length;
@@ -379,19 +379,19 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   }
   function saring(){
     const p=$("dPeran").value,k=$("dKelas").value,a=$("dAktif").value,q=$("dCari").value.trim().toLowerCase();
-    return (daftar[p]||[]).filter(x=>(!k||(p==="siswa"?x.kelas===k:(x.kelasDiajar||[]).includes(k)))&&(!a||(a==="1")===(x.aktif!==false))
+    return (daftar[p]||[]).filter(x=>(!k||(p==="siswa"?x.kelas===k:(x.kelasDiajar||[]).includes(k)))&&(!a||(a==="hari"?(x.terakhirAktif?.toMillis?.()||0)>=new Date().setHours(0,0,0,0):a==="belum"?!x.terakhirAktif:(a==="1")===(x.aktif!==false)))
       &&(!q||[x.nama,x.nisn,x.nip,x.panggilan].some(v=>String(v||"").toLowerCase().includes(q))))
       .sort((x,y)=>p==="siswa"?urutKelas(x.kelas,y.kelas)||String(x.nama).localeCompare(y.nama,"id"):String(x.nama).localeCompare(y.nama,"id"));
   }
   function gambarDaftar(){
     const p=$("dPeran").value,l=saring(),semua=daftar[p]||[];
-    $("dHead").innerHTML="<tr>"+(p==="siswa"?["No","NISN","Nama","JK","Kelas","Agama","Status",""]:["No","NIP","Nama","Panggilan","Mapel","Kelas diajar","Wali","Status",""]).map(h=>`<th>${h}</th>`).join("")+"</tr>";
+    $("dHead").innerHTML="<tr>"+(p==="siswa"?["No","NISN","Nama","JK","Kelas","Agama","Terakhir aktif","Status",""]:["No","NIP","Nama","Panggilan","Mapel","Kelas diajar","Wali","Terakhir aktif","Status",""]).map(h=>`<th>${h}</th>`).join("")+"</tr>";
     const st=x=>x.aktif===false?'<span class="tag t-off">nonaktif</span>':'<span class="tag t-new">aktif</span>';
     const tb=x=>`<button class="btn ghost" data-u="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">${x.aktif===false?"Aktifkan":"Nonaktifkan"}</button>`;
     $("dBody").innerHTML=l.slice(0,600).map((x,i)=>p==="siswa"
-      ?`<tr><td>${i+1}</td><td>${esc(x.nisn)}</td><td>${esc(x.nama)}</td><td>${esc(x.jk)}</td><td>${esc(x.kelas)}</td><td>${esc(x.agama)}</td><td>${st(x)}</td><td>${tb(x)}</td></tr>`
-      :`<tr><td>${i+1}</td><td>${esc(x.nip)}</td><td>${esc(x.nama)}</td><td>${esc(x.panggilan)}</td><td>${esc((x.mapel||[]).join(", "))}</td><td>${esc((x.kelasDiajar||[]).join(", "))}</td><td>${esc(x.waliKelas)}</td><td>${st(x)}</td><td>${tb(x)}</td></tr>`).join("")
-      ||`<tr><td colspan="9" class="note" style="padding:14px">Tidak ada data.</td></tr>`;
+      ?`<tr><td>${i+1}</td><td>${esc(x.nisn)}</td><td>${esc(x.nama)}</td><td>${esc(x.jk)}</td><td>${esc(x.kelas)}</td><td>${esc(x.agama)}</td><td>${esc(LT.lalu(x.terakhirAktif?.toMillis?.()))}</td><td>${st(x)}</td><td>${tb(x)}</td></tr>`
+      :`<tr><td>${i+1}</td><td>${esc(x.nip)}</td><td>${esc(x.nama)}</td><td>${esc(x.panggilan)}</td><td>${esc((x.mapel||[]).join(", "))}</td><td>${esc((x.kelasDiajar||[]).join(", "))}</td><td>${esc(x.waliKelas)}</td><td>${esc(LT.lalu(x.terakhirAktif?.toMillis?.()))}</td><td>${st(x)}</td><td>${tb(x)}</td></tr>`).join("")
+      ||`<tr><td colspan="10" class="note" style="padding:14px">Tidak ada data.</td></tr>`;
     $("dInfo").textContent=`${l.length} dari ${semua.length} ${p} · ${semua.filter(x=>x.aktif!==false).length} aktif`+(l.length>600?" · tabel menampilkan 600 baris pertama, pakai saringan kelas":"")+". Untuk mengubah data, unggah ulang Excel di tab Siswa/Guru.";
   }
   $("dPeran").onchange=()=>{$("dKelas").value="";daftar[$("dPeran").value]?(isiKelas(),gambarDaftar()):muatDaftar();};

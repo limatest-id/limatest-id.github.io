@@ -54,7 +54,15 @@
     await muatKatex();
     try{window.renderMathInElement?.(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false},{left:"\\(",right:"\\)",display:false},{left:"\\[",right:"\\]",display:true}],throwOnError:false,ignoredTags:["script","noscript","style","textarea","pre","code","option","input"]});}catch(e){}
   }
-  window.LT={konfirmasi,yakinHapus,rumus,toast,sapaan,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
+  // catat "terakhir aktif" (paling sering 5 menit sekali per akun)
+  function catatAktif(db,uid){
+    if(!db||!uid)return;const k="limatest_aktif_"+uid;
+    try{if(Date.now()-(+localStorage.getItem(k)||0)<5*60000)return;localStorage.setItem(k,Date.now());}catch(e){}
+    db.collection("users").doc(uid).update({terakhirAktif:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
+  }
+  function lalu(ms){if(!ms)return "–";const m=Math.floor((Date.now()-ms)/60000);if(m<1)return "baru saja";if(m<60)return m+" mnt lalu";const j=Math.floor(m/60);if(j<24)return j+" jam lalu";
+    return new Date(ms).toLocaleDateString("id-ID",{day:"numeric",month:"short"})+" "+new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});}
+  window.LT={konfirmasi,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bilah);else bilah();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();

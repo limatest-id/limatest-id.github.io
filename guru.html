@@ -253,7 +253,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){uidSaya=m.data().uid;snap=await db.collection("users").doc(uidSaya).get();}}
       me=snap.data();
       if(!me||!["guru","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
-      LT.setWho(LT.sapaan(me));
+      LT.setWho(LT.sapaan(me));LT.catatAktif(db,uidSaya);
       const daftar=me.peran==="admin"||!me.mapel?.length?MAPEL:[...new Set([...me.mapel])];
       $("mapel").innerHTML=daftar.map(x=>`<option>${esc(x)}</option>`).join("");
       if(me.jenjang?.length===1)$("jenjang").value=me.jenjang[0];

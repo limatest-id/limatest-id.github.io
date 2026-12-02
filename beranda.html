@@ -47,6 +47,11 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
 <section id="app" hidden>
   <div class="hero"><div><h1 id="halo"></h1><p id="tgl"></p></div><span class="chip" id="peran"></span></div>
   <div class="steps" id="steps"></div>
+  <section id="aktifBox" hidden>
+    <h2>Aktif 15 menit terakhir <span class="st selesai" id="nAktif" style="vertical-align:middle"></span></h2>
+    <div class="list" id="aktifList"></div>
+    <p style="font-size:13px;color:var(--muted);margin:6px 0 0" id="aktifNote"></p>
+  </section>
   <h2>Ujian hari ini</h2>
   <div class="list" id="hari"><div class="empty">Memuat…</div></div>
 </section>
@@ -65,6 +70,21 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
   const jam=ms=>new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
   const keadaan=r=>r.status==="selesai"||Date.now()>JS(r)?"selesai":Date.now()>=JM(r)?"berjalan":"terjadwal";
 
+  async function muatAktif(){
+    try{
+      const awal=new Date();awal.setHours(0,0,0,0);
+      const snap=await db.collection("users").where("terakhirAktif",">=",firebase.firestore.Timestamp.fromDate(awal)).get();
+      const semua=snap.docs.map(d=>d.data()).map(x=>({...x,t:x.terakhirAktif?.toMillis?.()||0})).sort((a,b)=>b.t-a.t);
+      const baru=semua.filter(x=>Date.now()-x.t<15*60000);
+      $("nAktif").textContent=baru.length+" orang";
+      const peran=x=>x.peran==="siswa"?"Siswa "+(x.kelas||""):x.peran==="admin"?"Admin":"Guru";
+      $("aktifList").innerHTML=baru.length?baru.slice(0,30).map(x=>`<div class="item"><div class="tx"><b>${esc(x.nama)}</b><small>${esc(peran(x))}</small></div><span class="st ${Date.now()-x.t<3*60000?"berjalan":"terjadwal"}">${esc(LT.lalu(x.t))}</span></div>`).join("")+(baru.length>30?`<div class="empty">+${baru.length-30} lainnya</div>`:"")
+        :'<div class="empty">Belum ada yang aktif dalam 15 menit terakhir.</div>';
+      const g=semua.filter(x=>x.peran!=="siswa").length,s=semua.length-g;
+      $("aktifNote").textContent=`Hari ini: ${g} guru/admin dan ${s} siswa sudah masuk. Daftar lengkap ada di Data siswa & guru → Daftar akun.`;
+    }catch(e){$("aktifNote").textContent="Gagal memuat: "+(e.code||e.message);}
+  }
+
   auth.onAuthStateChanged(async u=>{
     if(!u){location.replace("./");return;}
     try{
@@ -73,7 +93,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
       const me=snap.data();
       if(!me){$("gateMsg").textContent="Akun belum terdaftar. Hubungi admin.";return;}
       if(me.peran==="siswa"){location.replace("ujian.html");return;}
-      LT.setWho(LT.sapaan(me));
+      LT.setWho(LT.sapaan(me));LT.catatAktif(db,uid);
       $("halo").textContent="Halo, "+LT.sapaan(me);
       $("tgl").textContent=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
       $("peran").textContent=me.peran==="admin"?"Admin":"Guru"+(me.mapel?.length?" · "+me.mapel.join(", "):"");
@@ -95,6 +115,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
         <div class="tx"><b>${esc(x.mapel)}</b><small>Kelas ${esc(x.kelas.join(", "))}</small></div><span class="st ${k}">${k}</span>
         ${k!=="terjadwal"?`<a class="mini" href="monitor.html?id=${esc(x.id)}">Monitor</a>`:""}</div>`;}).join("")
         :'<div class="empty">Tidak ada ujian hari ini.</div>';
+      if(me.peran==="admin"){$("aktifBox").hidden=false;muatAktif();setInterval(muatAktif,60000);}
     }catch(e){$("gateMsg").textContent="Gagal memuat: "+(e.code||e.message);$("gate").hidden=false;}
   });
 }

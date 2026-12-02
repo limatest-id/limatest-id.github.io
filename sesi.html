@@ -103,7 +103,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
       if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){uidSaya=m.data().uid;snap=await db.collection("users").doc(uidSaya).get();}}
       me=snap.data();
       if(!me||!["guru","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
-      LT.setWho(LT.sapaan(me));$("gate").hidden=true;$("app").hidden=false;
+      LT.setWho(LT.sapaan(me));LT.catatAktif(db,uidSaya);$("gate").hidden=true;$("app").hidden=false;
       await muatBank();dengarSesi();
     }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);}
   });

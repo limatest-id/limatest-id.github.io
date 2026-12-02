@@ -37,7 +37,9 @@ service cloud.firestore {
       // dan menandai bahwa password awal sudah diganti.
       allow update: if admin()
         || (masuk() && request.auth.uid == uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['perangkatAktif', 'gantiPassword']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['perangkatAktif', 'gantiPassword', 'terakhirAktif']))
+        || (masuk() && uidSaya() == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['terakhirAktif']));
     }
 
     // ---------- Penghubung email belajar.id -> akun guru ----------
