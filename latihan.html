@@ -297,8 +297,13 @@ header.appbar button.keluar{display:none}
     else{tbJumlah=0;$("tbPilih").hidden=true;$("tbMsg").textContent="Belum tepat. Pastikan mode senyap mati dan volume besar, lalu putar ulang.";}};
   // cek suara acak 3 kali selama latihan, waktunya beda-beda
   let cekT=[],cekJumlah=0,cekHitung=null;
-  function jadwalkanCek(){cekT.forEach(clearTimeout);cekT=[];const awal=60000,pjg=(DURASI*1000-3*60000)/3;
-    for(let i=0;i<3;i++)cekT.push(setTimeout(cekSuara,awal+pjg*i+Math.random()*pjg*0.85));}
+  function acakWaktu(n,awal,akhir){
+    for(let c=0;c<50;c++){const t=Array.from({length:n},()=>awal+Math.random()*(akhir-awal)).sort((x,y)=>x-y);
+      if(t.every((x,i)=>!i||x-t[i-1]>=45000))return t;}
+    return Array.from({length:n},(_,i)=>awal+(akhir-awal)*(i+0.5)/n);
+  }
+  // 3 kali di menit acak bebas (mis. menit 2, 4, 5), antara menit 1 dan 2 menit sebelum habis
+  function jadwalkanCek(){cekT.forEach(clearTimeout);cekT=[];acakWaktu(3,60000,DURASI*1000-2*60000).forEach(t=>cekT.push(setTimeout(cekSuara,t)));}
   function cekSuara(){if(!aktif)return;if(!$("ovWarn").hidden||!$("ovCek").hidden||document.hidden){cekT.push(setTimeout(cekSuara,20000));return;}
     try{APP?.volumeMaks();}catch(e){}cekJumlah=2+Math.floor(Math.random()*4);tit(cekJumlah);
     $("ovCek").hidden=false;let d=20;$("cekDetik").textContent=d;

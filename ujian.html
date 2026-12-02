@@ -536,10 +536,14 @@ function mediaHtml(list){
   function jadwalkanCekSuara(){
     cekT.forEach(clearTimeout);cekT=[];
     const sisaCek=3-cekSelesai();if(sisaCek<=0)return;
-    const awal=60000,akhir=JS(S)-sekarang()-2*60000;if(akhir-awal<sisaCek*90000)return;
-    // bagi sisa waktu jadi beberapa bagian, ambil satu titik acak di tiap bagian
-    const pjg=(akhir-awal)/sisaCek;
-    for(let i=0;i<sisaCek;i++)cekT.push(setTimeout(cekSuara,awal+pjg*i+Math.random()*pjg*0.85));
+    const awal=60000,akhir=JS(S)-sekarang()-2*60000;if(akhir-awal<sisaCek*60000)return;
+    acakWaktu(sisaCek,awal,akhir).forEach(t=>cekT.push(setTimeout(cekSuara,t)));
+  }
+  // n titik waktu acak bebas di antara awal..akhir (boleh berdekatan, minimal jarak 45 detik)
+  function acakWaktu(n,awal,akhir){
+    for(let c=0;c<50;c++){const t=Array.from({length:n},()=>awal+Math.random()*(akhir-awal)).sort((x,y)=>x-y);
+      if(t.every((x,i)=>!i||x-t[i-1]>=45000))return t;}
+    return Array.from({length:n},(_,i)=>awal+(akhir-awal)*(i+0.5)/n);
   }
   function cekSuara(){
     if(!aktif)return;if(!$("ovWarn").hidden||!$("ovCek").hidden||document.hidden){cekT.push(setTimeout(cekSuara,30000));return;}
