@@ -1,9 +1,9 @@
-/* limatest – gaya bersama: putih bersih, biru resmi, aksen kuning butter */
+/* limatest - gaya bersama: putih bersih, biru resmi, aksen kuning butter */
 @import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400..900&display=swap");
 :root{
   color-scheme:light;
   --bg:#F3F6FB;--card:#fff;--ink:#1B2433;--muted:#6B7587;--line:#DCE3ED;
-  --brick:#1D5FBF;          /* warna utama (biru) – nama lama dipertahankan */
+  --brick:#1D5FBF;          /* warna utama (biru) - nama lama dipertahankan */
   --blue-d:#163E7A;--sky:#2FA8E0;--field:#EEF3FA;
   --ok:#1E8A5A;--warn:#B98A12;--danger:#B4443A;
   --butter:#F5E2A0;--butter-d:#E3C766;--butter-s:#FDF7E2;--sel:#FDF7E2;

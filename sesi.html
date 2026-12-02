@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>limatest – Sesi Ujian</title>
+<title>limatest - Sesi Ujian</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1D5FBF">
 <link rel="apple-touch-icon" href="ikon-192.png">
@@ -56,7 +56,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
 
 <section id="app" hidden>
   <h1>Sesi ujian</h1>
-  <p class="sub">Siswa hanya bisa masuk pada jam jadwal (ruang tunggu 15 menit sebelumnya).</p>
+  <p class="sub">Peserta didik hanya bisa masuk pada jam jadwal (ruang tunggu 15 menit sebelumnya).</p>
 
   <div class="card">
     <h2>Jadwalkan ujian</h2>
@@ -111,14 +111,14 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
   async function muatBank(){
     const snap=await db.collection("bankSoal").orderBy("dibuat","desc").limit(100).get();
     banks=[];snap.forEach(d=>{const x=d.data();if(x.arsip)return;if(me.peran==="admin"||x.pembuat===uidSaya||me.mapel?.includes(x.mapel))banks.push({id:d.id,...x});});
-    $("bank").innerHTML=banks.length?banks.map((b,i)=>`<option value="${i}">${b.jenis==="UH"?esc(b.judul||"UH")+" · ":""}${esc(b.mapel)} · Kelas ${esc(b.jenjang)} · ${esc(b.periode)} (${b.jumlahPG} PG)</option>`).join(""):'<option value="">Belum ada bank soal – unggah dulu di halaman Bank soal</option>';
+    $("bank").innerHTML=banks.length?banks.map((b,i)=>`<option value="${i}">${b.jenis==="UH"?esc(b.judul||"UH")+" · ":""}${esc(b.mapel)} · Kelas ${esc(b.jenjang)} · ${esc(b.periode)} (${b.jumlahPG} PG)</option>`).join(""):'<option value="">Belum ada bank soal - unggah dulu di halaman Bank soal</option>';
     $("buat").disabled=!banks.length;gambarKelas();
   }
   function gambarKelas(){
     const b=banks[$("bank").value];if(!b){$("kelas").innerHTML="";return;}
     $("kelas").innerHTML="ABCDEFGHIJ".split("").map(h=>`<label><input type="checkbox" value="${b.jenjang}${h}" checked>${b.jenjang}${h}</label>`).join("");
     const ag=agamaDari(b.mapel);
-    $("agamaNote").textContent=ag?`Mapel agama: hanya siswa beragama ${ag} di kelas terpilih yang melihat sesi ini.`:"";
+    $("agamaNote").textContent=ag?`Mapel agama: hanya peserta didik beragama ${ag} di kelas terpilih yang melihat sesi ini.`:"";
   }
   $("bank").onchange=gambarKelas;
 
@@ -162,7 +162,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
     const rows=rowsCache.filter(r=>lihat||!r.arsip),hari={};rows.forEach(r=>{const k=new Date(JM(r)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});(hari[k]=hari[k]||[]).push(r);});
     $("list").innerHTML=rows.length?Object.entries(hari).map(([h,rs])=>`<h3 style="margin:10px 0 4px;font-size:16px">${esc(h)}</h3>`+rs.map(r=>{const k=keadaan(r);
       return `<div class="s"><div><b>${r.jenis==="UH"?esc(r.judul||"UH")+" · ":""}${esc(r.mapel)} · Kelas ${esc(r.jenjang)}</b><span class="st ${k==="terjadwal"?"menunggu":k}">${k}</span>
-        <small>${jam(JM(r))}–${jam(JS(r))} · ${esc(r.kelas.join(", "))}${r.agama?" · siswa "+esc(r.agama):""} · ${r.jumlahPG} PG · batas pelanggaran ${r.batasPelanggaran}</small></div>
+        <small>${jam(JM(r))}-${jam(JS(r))} · ${esc(r.kelas.join(", "))}${r.agama?" · peserta didik "+esc(r.agama):""} · ${r.jumlahPG} PG · batas pelanggaran ${r.batasPelanggaran}</small></div>
         ${k!=="selesai"?`<div class="tok" title="Token">${esc(tokens[r.id]||"······")}</div>`:"<div></div>"}
         <div class="acts">
           ${k!=="terjadwal"?`<a class="btn ${k==="berjalan"?"ok":"ghost"} sm" href="monitor.html?id=${r.id}" style="text-decoration:none">${k==="berjalan"?"Monitor":"Monitor & nilai"}</a>`:""}
@@ -177,9 +177,9 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
   $("list").onclick=async e=>{
     const t=e.target.closest("button[data-a]");if(!t)return;
     const id=t.dataset.id,a=t.dataset.a,ref=db.collection("sesi").doc(id);
-    const tanya={selesai:["Akhiri ujian sekarang?","Siswa tidak bisa menjawab lagi.","Ya, akhiri",true],token:["Ganti token?","Token lama tidak berlaku untuk siswa yang belum masuk.","Ganti"]}[a];
+    const tanya={selesai:["Akhiri ujian sekarang?","Peserta didik tidak bisa menjawab lagi.","Ya, akhiri",true],token:["Ganti token?","Token lama tidak berlaku untuk peserta didik yang belum masuk.","Ganti"]}[a];
     if(tanya&&!await LT.konfirmasi(...tanya))return;
-    if(a==="hapus"&&!await LT.yakinHapus("jadwal ini","Jadwal, token, dan jawaban peserta dihapus. Rekap Excel tidak bisa diunduh lagi. Nilai di akun siswa tetap ada."))return;
+    if(a==="hapus"&&!await LT.yakinHapus("jadwal ini","Jadwal, token, dan jawaban peserta dihapus. Rekap Excel tidak bisa diunduh lagi. Nilai di akun peserta didik tetap ada."))return;
     t.disabled=true;
     try{
       if(a==="selesai")await ref.update({status:"selesai",selesai:FV.serverTimestamp()});

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>limatest – Bank Soal</title>
+<title>limatest - Bank Soal</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1D5FBF">
 <link rel="apple-touch-icon" href="ikon-192.png">
@@ -99,7 +99,7 @@ code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 5px;
       <span id="fname" class="sub" style="margin:0"></span>
     </div>
     <details style="margin-top:14px"><summary>Format penulisan soal</summary>
-      <p class="sub" style="margin-top:8px">Tulis nomor dan huruf opsi secara manual (bukan penomoran otomatis Word). Opsi boleh A–D atau A–E. Setiap soal PG diakhiri baris <code>Kunci: B</code>. Essay ditulis di bawah judul <code>ESSAY</code> tanpa kunci. Gambar boleh disisipkan di bawah teks soal. Rumus dari Equation Word (Insert → Equation) otomatis terbaca. Rumus juga boleh diketik LaTeX di antara tanda dolar, cth. <code>$\frac{1}{2}$</code> atau <code>$x^2$</code>. Rumus MathType dan tabel sebaiknya dijadikan gambar. Video atau gambar dari internet: tempel link lengkap YouTube, TikTok, atau alamat gambar di baris soal.</p>
+      <p class="sub" style="margin-top:8px">Tulis nomor dan huruf opsi secara manual (bukan penomoran otomatis Word). Opsi boleh A-D atau A-E. Setiap soal PG diakhiri baris <code>Kunci: B</code>. Essay ditulis di bawah judul <code>ESSAY</code> tanpa kunci. Gambar boleh disisipkan di bawah teks soal. Rumus dari Equation Word (Insert → Equation) otomatis terbaca. Rumus juga boleh diketik LaTeX di antara tanda dolar, cth. <code>$\frac{1}{2}$</code> atau <code>$x^2$</code>. Rumus MathType dan tabel sebaiknya dijadikan gambar. Video atau gambar dari internet: tempel link lengkap YouTube, TikTok, atau alamat gambar di baris soal.</p>
       <pre style="white-space:pre-wrap;font-size:14px;margin:0">1. Teks pertanyaan ...
 A. Opsi pertama
 B. Opsi kedua
@@ -240,7 +240,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     $("periode").innerHTML=SEMESTER.map(x=>`<option>${uh?"UH":"PTS"} ${x}</option>`).join("");
     if(simpanPilihan&&[...$("periode").options].some(o=>o.value===lama))$("periode").value=lama;
     $("judulBox").hidden=!uh;
-    $("aturan").innerHTML=uh?"Jumlah PG dan essay bebas. Essay diketik siswa di aplikasi dan dinilai guru."
+    $("aturan").innerHTML=uh?"Jumlah PG dan essay bebas. Essay diketik peserta didik di aplikasi dan dinilai guru."
       :`Ketentuan PTS: <b>${targetPG()} soal PG</b>${IPA_MTK($("mapel").value)?" (IPA & Matematika)":""} + <b>5 essay</b> (dikerjakan di kertas).`;
     if(hasil&&!$("preview").hidden)tampil();
   }
@@ -323,7 +323,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       <ul class="opsi">${x.opsi.map((o,j)=>`<li class="${j===x.kunci?"key":""}">${br(o.teks)}${im(o.img)}${o.tetap?' <small>(tetap di bawah)</small>':""}</li>`).join("")}</ul>
       ${x.masalah.length?`<div class="warn">⚠ ${esc(x.masalah.join(", "))}</div>`:""}${aksi("pg",i,pg.length)}</div>`).join("")||'<p class="sub">Belum ada soal pilihan ganda.</p>')
       +`<button class="btn ghost" data-q="add" data-j="pg" style="margin-top:10px">+ Tambah soal pilihan ganda</button>`
-      +`<h2 style="margin-top:22px">Essay (${uh?"diketik siswa di aplikasi":"dikerjakan di kertas"})</h2>`+(essay.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(x.q)}${im(x.img)}${mediaHtml(x.media)}${x.masalah.length?`<div class="warn">⚠ ${esc(x.masalah.join(", "))}</div>`:""}${aksi("essay",i,essay.length)}</div>`).join("")||'<p class="sub">Belum ada soal essay.</p>')
+      +`<h2 style="margin-top:22px">Essay (${uh?"diketik peserta didik di aplikasi":"dikerjakan di kertas"})</h2>`+(essay.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(x.q)}${im(x.img)}${mediaHtml(x.media)}${x.masalah.length?`<div class="warn">⚠ ${esc(x.masalah.join(", "))}</div>`:""}${aksi("essay",i,essay.length)}</div>`).join("")||'<p class="sub">Belum ada soal essay.</p>')
       +`<button class="btn ghost" data-q="add" data-j="essay" style="margin-top:10px">+ Tambah soal essay</button>`;
     const kosong=uh?!(pg.length||essay.length):!pg.length;
     $("save").disabled=!!bad||kosong;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>limatest – Beranda</title>
+<title>limatest - Beranda</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1D5FBF">
 <link rel="apple-touch-icon" href="ikon-192.png">
@@ -70,7 +70,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
   const jam=ms=>new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
   const keadaan=r=>r.status==="selesai"||Date.now()>JS(r)?"selesai":Date.now()>=JM(r)?"berjalan":"terjadwal";
 
-  // nilai PG otomatis terlihat siswa 3 minggu setelah ujian (dijalankan saat guru/admin membuka beranda)
+  // nilai PG otomatis terlihat peserta didik 3 minggu setelah ujian (dijalankan saat guru/admin membuka beranda)
   async function bukaNilaiOtomatis(){
     try{const q=await db.collection("hasil").where("tungguBuka","<=",firebase.firestore.Timestamp.now()).limit(450).get();
       if(q.empty)return;const b=db.batch();q.docs.forEach(d=>b.update(d.ref,{terbuka:true,tungguBuka:firebase.firestore.FieldValue.delete()}));await b.commit();}catch(e){}
@@ -82,11 +82,11 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
       const semua=snap.docs.map(d=>d.data()).map(x=>({...x,t:x.terakhirAktif?.toMillis?.()||0})).sort((a,b)=>b.t-a.t);
       const baru=semua.filter(x=>Date.now()-x.t<15*60000);
       $("nAktif").textContent=baru.length+" orang";
-      const peran=x=>x.peran==="siswa"?"Siswa "+(x.kelas||""):x.peran==="admin"?"Admin":"Guru";
+      const peran=x=>x.peran==="siswa"?"Peserta didik "+(x.kelas||""):x.peran==="admin"?"Admin":"Guru";
       $("aktifList").innerHTML=baru.length?baru.slice(0,30).map(x=>`<div class="item"><div class="tx"><b>${esc(x.nama)}</b><small>${esc(peran(x))}</small></div><span class="st ${Date.now()-x.t<3*60000?"berjalan":"terjadwal"}">${esc(LT.lalu(x.t))}</span></div>`).join("")+(baru.length>30?`<div class="empty">+${baru.length-30} lainnya</div>`:"")
         :'<div class="empty">Belum ada yang aktif dalam 15 menit terakhir.</div>';
       const g=semua.filter(x=>x.peran!=="siswa").length,s=semua.length-g;
-      $("aktifNote").textContent=`Hari ini: ${g} guru/admin dan ${s} siswa sudah masuk. Daftar lengkap ada di Data siswa & guru → Daftar akun.`;
+      $("aktifNote").textContent=`Hari ini: ${g} guru/admin dan ${s} peserta didik sudah masuk. Daftar lengkap ada di Data peserta didik & guru → Daftar akun.`;
     }catch(e){$("aktifNote").textContent="Gagal memuat: "+(e.code||e.message);}
   }
 
@@ -115,8 +115,8 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
         step(2,"Jadwal ujian",hariIni.length?"jadwal hari ini":"Atur tanggal, jam & token",hariIni.length||"","sesi.html")+
         step(3,"Monitor & nilai",jalan.length?"ujian sedang berlangsung":"Pantau, nilai, unduh rekap",jalan.length||"",jalan.length===1?"monitor.html?id="+jalan[0].id:"sesi.html",jalan.length?"live":"")+
         (me.waliKelas?step("★","Nilai kelas "+esc(me.waliKelas),"Rekap nilai semua mapel","","wali.html"):"")+
-        (me.peran==="admin"?step(4,"Data siswa & guru","Unggah & kelola akun","","admin.html","adm"):"");
-      $("hari").innerHTML=hariIni.length?hariIni.map(x=>{const k=keadaan(x);return `<div class="item"><div class="tm">${jam(JM(x))}–${jam(JS(x))}</div>
+        (me.peran==="admin"?step(4,"Data peserta didik & guru","Unggah & kelola akun","","admin.html","adm"):"");
+      $("hari").innerHTML=hariIni.length?hariIni.map(x=>{const k=keadaan(x);return `<div class="item"><div class="tm">${jam(JM(x))}-${jam(JS(x))}</div>
         <div class="tx"><b>${esc(x.mapel)}</b><small>Kelas ${esc(x.kelas.join(", "))}</small></div><span class="st ${k}">${k}</span>
         ${k!=="terjadwal"?`<a class="mini" href="monitor.html?id=${esc(x.id)}">Monitor</a>`:""}</div>`;}).join("")
         :'<div class="empty">Tidak ada ujian hari ini.</div>';

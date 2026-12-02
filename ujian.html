@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>limatest – Ujian</title>
+<title>limatest - Ujian</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1D5FBF">
 <link rel="apple-touch-icon" href="ikon-192.png">
@@ -109,7 +109,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
   <section id="vProfil" hidden>
     <button class="navb" id="bProfilTutup" type="button" style="margin-bottom:12px">← Kembali ke daftar ujian</button>
     <div class="card">
-      <h1 style="font-size:24px">Profil siswa</h1>
+      <h1 style="font-size:24px">Profil peserta didik</h1>
       <table class="prof" id="pData"></table>
       <h2 style="font-size:16px;margin:16px 0 6px">Riwayat kelas</h2>
       <div class="rkls" id="pKelas"></div>
@@ -259,7 +259,7 @@ function mediaHtml(list){
   const ringkasan=()=>({dijawab:Object.keys(jaw).length,total:order.length});
   const JM=x=>x.jadwalMulai?.toMillis?.()??0, JS=x=>x.jadwalSelesai?.toMillis?.()??0, AWAL=15*60000;
   const jam=ms=>new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
-  const jadwalTeks=x=>new Date(JM(x)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+", "+jam(JM(x))+"–"+jam(JS(x));
+  const jadwalTeks=x=>new Date(JM(x)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+", "+jam(JM(x))+"-"+jam(JS(x));
   let dev;try{dev=localStorage.getItem("limatest_dev");if(!dev){dev=crypto.randomUUID?.()||String(Math.random()).slice(2);localStorage.setItem("limatest_dev",dev);}}catch(e){dev="x"+Math.random();}
 
   let user=null,me=null,sesiList=[],S=null,sesiRef=null,pRef=null,P=null,soal=null,order=[],optOrder=[],cur=0,ragu=new Set(),jaw={},
@@ -270,7 +270,7 @@ function mediaHtml(list){
     if(!u){$("gateMsg").innerHTML='Silakan <a href="./">masuk</a> dulu.';show("vGate");return;}
     try{
       const s=await db.collection("users").doc(u.uid).get();me=s.data();user=u;
-      if(!me||me.peran!=="siswa"){$("gateMsg").textContent="Halaman ini khusus siswa.";show("vGate");return;}
+      if(!me||me.peran!=="siswa"){$("gateMsg").textContent="Halaman ini khusus peserta didik.";show("vGate");return;}
       LT.catatAktif(db,u.uid);
       const depan=String(me.nama||"").split(/\s+/)[0]||"";
       $("halo").textContent="Halo, "+(depan.charAt(0)+depan.slice(1).toLowerCase());
@@ -306,7 +306,7 @@ function mediaHtml(list){
     show("vProfil");scrollTo(0,0);
     if(!rahasiaSaya){try{rahasiaSaya=(await db.collection("rahasiaAkun").doc(user.uid).get()).data()||{};}catch(e){rahasiaSaya={};}}
     if(!fotoDoc){try{fotoDoc=(await fotoRef().get()).data()||{};}catch(e){fotoDoc={};}}
-    $("pData").innerHTML=[["Nama",me.nama],["NISN",me.nisn],["Tempat, tanggal lahir",ttl()||"– (belum diisi sekolah)"],["Jenis kelamin",me.jk==="L"?"Laki-laki":me.jk==="P"?"Perempuan":"–"],["Agama",me.agama||"–"],["Kelas sekarang",me.kelas]]
+    $("pData").innerHTML=[["Nama",me.nama],["NISN",me.nisn],["Tempat, tanggal lahir",ttl()||"- (belum diisi sekolah)"],["Jenis kelamin",me.jk==="L"?"Laki-laki":me.jk==="P"?"Perempuan":"-"],["Agama",me.agama||"-"],["Kelas sekarang",me.kelas]]
       .map(([a,b])=>`<tr><td>${esc(a)}</td><td><b>${esc(b)}</b></td></tr>`).join("");
     const rw=Array.isArray(me.riwayatKelas)&&me.riwayatKelas.length?me.riwayatKelas:[{kelas:me.kelas,ta:""}];
     $("pKelas").innerHTML=rw.map((r,i)=>`<span class="${i===rw.length-1?"now":""}">${esc(r.kelas)}${r.ta?`<small>${esc(r.ta)}</small>`:""}</span>`).join("<i>→</i>");
@@ -538,7 +538,7 @@ function mediaHtml(list){
   let actx=null;
   const bukaSuara=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}};
   document.addEventListener("pointerdown",bukaSuara,{capture:true});document.addEventListener("keydown",bukaSuara,{capture:true});
-  // sirene kebakaran: bunyi naik-turun terus sampai siswa menekan tombol di peringatan
+  // sirene kebakaran: bunyi naik-turun terus sampai peserta didik menekan tombol di peringatan
   let sirene=null;
   function alarm(){
     try{navigator.vibrate?.([600,200,600,200,600,200,600]);}catch(e){}
@@ -553,7 +553,7 @@ function mediaHtml(list){
     }catch(e){}
   }
   const diamkan=()=>{sirene?.stop();try{navigator.vibrate?.(0);}catch(e){}};
-  // bunyikan lagi saat siswa kembali ke halaman setelah melanggar
+  // bunyikan lagi saat peserta didik kembali ke halaman setelah melanggar
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("ovWarn").hidden)alarm();});
 
   async function langgar(jenis){

@@ -1,4 +1,4 @@
-// limatest – mengubah persamaan Word (OMML) menjadi teks LaTeX $...$ sebelum dibaca mammoth.
+// limatest - mengubah persamaan Word (OMML) menjadi teks LaTeX $...$ sebelum dibaca mammoth.
 (function(g){
   const SIM={"×":"\\times ","÷":"\\div ","±":"\\pm ","∓":"\\mp ","≤":"\\le ","≥":"\\ge ","≠":"\\neq ","≈":"\\approx ","≡":"\\equiv ","∞":"\\infty ",
     "→":"\\to ","←":"\\leftarrow ","⇒":"\\Rightarrow ","⇔":"\\Leftrightarrow ","↔":"\\leftrightarrow ","·":"\\cdot ","⋅":"\\cdot ","∘":"\\circ ","°":"^{\\circ}",

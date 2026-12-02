@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>limatest – Masuk</title>
+<title>limatest - Masuk</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1D5FBF">
 <link rel="apple-touch-icon" href="ikon-192.png">
@@ -63,7 +63,7 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
       <a class="latih" href="latihan.html"><span class="ik">📝</span><span>Coba latihan ujian<small>Tanpa login</small></span><span class="pn">›</span></a>
       <h1>LOGIN AKUN</h1>
       <div class="tabs" role="tablist">
-        <button type="button" role="tab" id="tSiswa" aria-selected="true">Siswa</button>
+        <button type="button" role="tab" id="tSiswa" aria-selected="true">Peserta didik</button>
         <button type="button" role="tab" id="tGuru" aria-selected="false">Guru</button>
       </div>
       <form id="f" novalidate>
@@ -126,14 +126,14 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
   const auth=firebase.auth(), db=firebase.firestore();
   const $=id=>document.getElementById(id);
   const DOMAIN_SISWA="limatest.id";
-  const label={admin:"Admin",guru:"Guru",siswa:"Siswa"};
+  const label={admin:"Admin",guru:"Guru",siswa:"Peserta didik"};
 
   $("eye").onchange=()=>{$("pw").type=$("eye").checked?"text":"password";};
   const tab=t=>{const g=t==="guru";$("tSiswa").setAttribute("aria-selected",!g);$("tGuru").setAttribute("aria-selected",g);
     $("idLabel").textContent=g?"NIP":"NISN";$("id").placeholder=g?"18 digit NIP (admin: email)":"10 digit NISN";$("id").inputMode=g?"text":"numeric";$("lupaInfo").hidden=true;$("msg").textContent="";};
   $("tSiswa").onclick=()=>tab("siswa");$("tGuru").onclick=()=>{tab("guru");};
   if(location.hash==="#guru")tab("guru");
-  $("lupa").onclick=()=>{const g=$("tGuru").getAttribute("aria-selected")==="true";$("lupaInfo").textContent=g?"Password guru: nama panggilan + tanggal & bulan lahir (contoh: tuti1403). Masih gagal? Hubungi admin limatest.":"Password siswa: limata + tanggal & bulan lahir (contoh: limata1403). Masih gagal? Hubungi wali kelas atau admin.";$("lupaInfo").hidden=!$("lupaInfo").hidden;};
+  $("lupa").onclick=()=>{const g=$("tGuru").getAttribute("aria-selected")==="true";$("lupaInfo").textContent=g?"Password guru: nama panggilan + tanggal & bulan lahir (contoh: tuti1403). Masih gagal? Hubungi admin limatest.":"Password peserta didik: limata + tanggal & bulan lahir (contoh: limata1403). Masih gagal? Hubungi wali kelas atau admin.";$("lupaInfo").hidden=!$("lupaInfo").hidden;};
 
   const pesan=e=>{
     const c=e&&e.code||"";

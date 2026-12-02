@@ -1,4 +1,4 @@
-// limatest – fungsi bersama: bilah atas, jendela konfirmasi, notifikasi, sapaan.
+// limatest - fungsi bersama: bilah atas, jendela konfirmasi, notifikasi, sapaan.
 (function(){
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function bilah(){
@@ -60,7 +60,7 @@
     try{if(Date.now()-(+localStorage.getItem(k)||0)<5*60000)return;localStorage.setItem(k,Date.now());}catch(e){}
     db.collection("users").doc(uid).update({terakhirAktif:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
   }
-  function lalu(ms){if(!ms)return "–";const m=Math.floor((Date.now()-ms)/60000);if(m<1)return "baru saja";if(m<60)return m+" mnt lalu";const j=Math.floor(m/60);if(j<24)return j+" jam lalu";
+  function lalu(ms){if(!ms)return "-";const m=Math.floor((Date.now()-ms)/60000);if(m<1)return "baru saja";if(m<60)return m+" mnt lalu";const j=Math.floor(m/60);if(j<24)return j+" jam lalu";
     return new Date(ms).toLocaleDateString("id-ID",{day:"numeric",month:"short"})+" "+new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});}
   window.LT={konfirmasi,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bilah);else bilah();

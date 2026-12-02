@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>limatest – Monitor</title>
+<title>limatest - Monitor</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1D5FBF">
 <link rel="apple-touch-icon" href="ikon-192.png">
@@ -74,8 +74,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <div style="flex:1"></div>
       <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer"><input type="checkbox" id="bunyiOn" checked style="width:18px;height:18px"> 🔔 Bunyi saat ada pelanggaran</label>
       <button class="btn ok" id="nilai">Nilai &amp; tutup sesi</button>
-      <button class="btn" id="terbit" hidden>Terbitkan nilai ke siswa</button>
-      <button class="btn" id="buka" hidden title="Hanya nilai pilihan ganda">Tampilkan nilai ke siswa (hanya pilihan ganda)</button>
+      <button class="btn" id="terbit" hidden>Terbitkan nilai ke peserta didik</button>
+      <button class="btn" id="buka" hidden title="Hanya nilai pilihan ganda">Tampilkan nilai ke peserta didik (hanya pilihan ganda)</button>
       <button class="btn ghost" id="unduh" disabled>Unduh rekap Excel</button>
     </div>
     <p class="sub" id="nMsg" style="margin:10px 0 0"></p>
@@ -127,7 +127,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       $("judul").textContent=`${S.jenis==="UH"?(S.judul||"Ulangan Harian")+" · ":""}${S.mapel} · Kelas ${S.jenjang}`;
       UHE=S.jenis==="UH"&&S.jumlahEssay>0;
       const jm=S.jadwalMulai?.toDate(),js=S.jadwalSelesai?.toDate();
-      $("info").textContent=(jm?jm.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+", "+jam(S.jadwalMulai)+"–"+jam(S.jadwalSelesai)+" · ":"")+`${S.jumlahPG} soal · batas pelanggaran ${S.batasPelanggaran}`+(S.agama?` · siswa ${S.agama}`:"");
+      $("info").textContent=(jm?jm.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+", "+jam(S.jadwalMulai)+"-"+jam(S.jadwalSelesai)+" · ":"")+`${S.jumlahPG} soal · batas pelanggaran ${S.batasPelanggaran}`+(S.agama?` · peserta didik ${S.agama}`:"");
       $("fKelas").innerHTML+=S.kelas.map(k=>`<option>${esc(k)}</option>`).join("");
       $("gate").hidden=true;$("app").hidden=false;
       const us=await db.collection("users").where("peran","==","siswa").where("kelas","in",S.kelas.slice(0,30)).get();
@@ -135,7 +135,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       sesiRef.onSnapshot(d=>{S=d.data();$("unduh").disabled=!S.dinilai;
         $("nilai").textContent=UHE?(S.dinilai?"Hitung ulang (belum terbit)":"Tutup sesi & hitung PG"):(S.dinilai?"Nilai ulang":"Nilai & tutup sesi");
         $("terbit").hidden=!UHE;$("buka").hidden=UHE||!S.dinilai;$("buka").disabled=!!S.nilaiTerbuka;
-        $("buka").textContent=S.nilaiTerbuka?"✓ Nilai PG sudah terlihat siswa":"Tampilkan nilai ke siswa (hanya pilihan ganda)";$("terbit").textContent=S.terbit?"Terbitkan ulang nilai":"Terbitkan nilai ke siswa";
+        $("buka").textContent=S.nilaiTerbuka?"✓ Nilai PG sudah terlihat peserta didik":"Tampilkan nilai ke peserta didik (hanya pilihan ganda)";$("terbit").textContent=S.terbit?"Terbitkan ulang nilai":"Terbitkan nilai ke peserta didik";
         if(UHE&&document.activeElement!==$("maksE"))$("maksE").value=S.maksEssay||10;});
       if(UHE){$("essCard").hidden=false;
         try{soalE=(await sesiRef.collection("paket").doc("soal").get()).data()?.essay||[];}catch(e){soalE=[];}
@@ -166,7 +166,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     $("tb").innerHTML=rows.map((r,i)=>`<tr><td class="n">${i+1}</td><td>${esc(r.nama)}<br><small style="color:var(--muted)">${esc(r.nisn)}</small></td><td>${esc(r.kelas)}</td>
       <td><span class="tag t-${r.status}">${({belum:"belum masuk",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[r.status]||r.status}</span></td>
       <td><span class="mini"><i style="width:${S.jumlahPG?r.dijawab/S.jumlahPG*100:0}%"></i></span>${r.dijawab}/${S.jumlahPG}</td>
-      <td class="n ${r.pelanggaran?"pel":""}">${r.pelanggaran}</td><td class="n">${r.nilai??"–"}</td>
+      <td class="n ${r.pelanggaran?"pel":""}">${r.pelanggaran}</td><td class="n">${r.nilai??"-"}</td>
       <td>${r.aktif?(now-r.aktif<120000?"baru saja":jam(r.p.terakhir)):""}</td>
       <td>${r.status==="terkunci"?`<button class="btn sm" data-a="buka" data-id="${r.id}">Buka kunci</button> `:""}${r.p&&r.status!=="selesai"?`<button class="btn ghost sm" data-a="reset" data-id="${r.id}">Reset HP</button>`:""}</td></tr>`).join("")
       ||'<tr><td colspan="9" class="sub" style="padding:16px">Tidak ada data.</td></tr>';
@@ -215,23 +215,23 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 
   // ---------- penilaian ----------
   $("nilai").onclick=async()=>{
-    if(UHE){if(!await LT.konfirmasi("Tutup sesi & hitung PG?","Siswa yang masih mengerjakan langsung dihentikan. Nilai belum terlihat siswa sampai kamu menekan Terbitkan nilai.","Tutup sesi"))return;}
-    else if(!await LT.konfirmasi("Nilai & tutup sesi?","Siswa yang masih mengerjakan langsung dihentikan. Nilai PG dihitung. Siswa bisa melihatnya 3 minggu setelah ujian, atau lebih cepat lewat tombol Tampilkan nilai.","Nilai sekarang"))return;
+    if(UHE){if(!await LT.konfirmasi("Tutup sesi & hitung PG?","Peserta didik yang masih mengerjakan langsung dihentikan. Nilai belum terlihat peserta didik sampai kamu menekan Terbitkan nilai.","Tutup sesi"))return;}
+    else if(!await LT.konfirmasi("Nilai & tutup sesi?","Peserta didik yang masih mengerjakan langsung dihentikan. Nilai PG dihitung. Peserta didik bisa melihatnya 3 minggu setelah ujian, atau lebih cepat lewat tombol Tampilkan nilai.","Nilai sekarang"))return;
     hitung(!UHE,$("nilai"));
   };
   $("terbit").onclick=async()=>{
     const ps=[...peserta.values()],kurang=ps.filter(p=>!soalE.every((_,i)=>p.skorEssay?.[i]!=null)).length;
-    if(!await LT.konfirmasi("Terbitkan nilai?",(kurang?`${kurang} peserta belum lengkap skor essay-nya (dihitung 0). `:"")+"Nilai akhir langsung terlihat di akun siswa.","Terbitkan"))return;
+    if(!await LT.konfirmasi("Terbitkan nilai?",(kurang?`${kurang} peserta belum lengkap skor essay-nya (dihitung 0). `:"")+"Nilai akhir langsung terlihat di akun peserta didik.","Terbitkan"))return;
     hitung(true,$("terbit"));
   };
   const TIGA_MINGGU=21*864e5;
   const tglBuka=()=>new Date((S.jadwalMulai?.toMillis?.()||Date.now())+TIGA_MINGGU);
   $("buka").onclick=async()=>{
-    if(!await LT.konfirmasi("Tampilkan nilai ke siswa?","Siswa langsung bisa melihat nilai pilihan ganda di akunnya. Nilai essay tidak termasuk.","Tampilkan"))return;
+    if(!await LT.konfirmasi("Tampilkan nilai ke peserta didik?","Peserta didik langsung bisa melihat nilai pilihan ganda di akunnya. Nilai essay tidak termasuk.","Tampilkan"))return;
     const b=$("buka");b.disabled=true;
     try{const q=await db.collection("hasil").where("sesi","==",sid).get();
       for(let i=0;i<q.docs.length;i+=400){const bt=db.batch();q.docs.slice(i,i+400).forEach(d=>bt.update(d.ref,{terbuka:true,tungguBuka:FV.delete()}));await bt.commit();}
-      await sesiRef.update({nilaiTerbuka:true});LT.toast("Nilai pilihan ganda sudah terlihat siswa","ok");}
+      await sesiRef.update({nilaiTerbuka:true});LT.toast("Nilai pilihan ganda sudah terlihat peserta didik","ok");}
     catch(e){b.disabled=false;LT.toast("Gagal: "+(e.code||e.message),"gagal");}
   };
   async function hitung(terbuka,b){
@@ -255,7 +255,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         await batch.commit();
       }
       await sesiRef.update({status:"selesai",dinilai:true,dinilaiPada:ts,...(UHE?{terbit:terbuka}:{})});
-      $("nMsg").innerHTML=`<span style="color:var(--ok)">Selesai: ${ps.length} siswa dinilai. ${terbuka?"Nilai sudah bisa dilihat siswa.":UHE?"Beri skor essay, lalu tekan Terbitkan nilai.":"Nilai PG terlihat siswa otomatis pada "+tglBuka().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})+", atau tekan Tampilkan nilai ke siswa."}</span>`;
+      $("nMsg").innerHTML=`<span style="color:var(--ok)">Selesai: ${ps.length} peserta didik dinilai. ${terbuka?"Nilai sudah bisa dilihat peserta didik.":UHE?"Beri skor essay, lalu tekan Terbitkan nilai.":"Nilai PG terlihat peserta didik otomatis pada "+tglBuka().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})+", atau tekan Tampilkan nilai ke peserta didik."}</span>`;
       LT.toast(terbuka?"Nilai diterbitkan":"Sesi ditutup dan dinilai","ok");
     }catch(e){$("nMsg").textContent="Gagal menilai: "+(e.code||e.message);LT.toast("Gagal menilai","gagal");}
     b.disabled=false;
@@ -279,7 +279,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     XLSX.utils.book_append_sheet(wb,w1,"Rekap Nilai");
     const per={};rekap.forEach(r=>{(per[r.Kelas]=per[r.Kelas]||[]).push(r);});
     const w2=XLSX.utils.json_to_sheet(Object.entries(per).map(([k,rs])=>{const kol=UHE?"Nilai":"Nilai PG",n=rs.filter(r=>r[kol]!=="").map(r=>r[kol]);
-      return {Kelas:k,Siswa:rs.length,Ikut:n.length,"Rata-rata":n.length?Math.round(n.reduce((a,b)=>a+b,0)/n.length*10)/10:"",Tertinggi:n.length?Math.max(...n):"",Terendah:n.length?Math.min(...n):""};}));
+      return {Kelas:k,"Peserta didik":rs.length,Ikut:n.length,"Rata-rata":n.length?Math.round(n.reduce((a,b)=>a+b,0)/n.length*10)/10:"",Tertinggi:n.length?Math.max(...n):"",Terendah:n.length?Math.min(...n):""};}));
     XLSX.utils.book_append_sheet(wb,w2,"Per Kelas");
     const w3=XLSX.utils.json_to_sheet(butir);XLSX.utils.book_append_sheet(wb,w3,"Analisis Butir");
     if(UHE){const w4=XLSX.utils.json_to_sheet(all.filter(r=>r.p).map(r=>{const o={Nama:r.nama,Kelas:r.kelas};soalE.forEach((_,i)=>{o["Jawaban "+(i+1)]=r.p.jawabanEssay?.[i]||"";o["Skor "+(i+1)]=r.p.skorEssay?.[i]??"";});return o;}));XLSX.utils.book_append_sheet(wb,w4,"Jawaban Essay");}

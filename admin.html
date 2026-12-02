@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>limatest – Admin</title>
+<title>limatest - Admin</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1D5FBF">
 <link rel="apple-touch-icon" href="ikon-192.png">
@@ -58,39 +58,39 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 </head>
 <body>
 <main>
-<header class="appbar" data-judul="Data siswa & guru" data-kembali="beranda.html" data-kembali-teks="Beranda"></header>
+<header class="appbar" data-judul="Data peserta didik & guru" data-kembali="beranda.html" data-kembali-teks="Beranda"></header>
 <script src="umum.js"></script>
 
 <div id="gate" class="card"><p class="sub" id="gateMsg">Memeriksa akun…</p></div>
 
 <section id="app" hidden>
   <div class="card" style="padding:14px 18px">
-    <div class="row"><b>Akun terdaftar</b><span id="jml" class="note" style="margin:0">–</span><div style="flex:1"></div><button class="btn ghost" id="hitung" type="button" style="min-height:38px;padding:6px 14px">Hitung</button></div>
+    <div class="row"><b>Akun terdaftar</b><span id="jml" class="note" style="margin:0">-</span><div style="flex:1"></div><button class="btn ghost" id="hitung" type="button" style="min-height:38px;padding:6px 14px">Hitung</button></div>
   </div>
   <div class="card" id="remote" hidden style="border-color:var(--ok)">
     <div class="row"><b>Proses unggah</b><div style="flex:1"></div><button class="btn ghost" id="bersih" type="button" style="min-height:34px;padding:4px 12px;font-size:14px">Bersihkan catatan</button></div>
     <div id="remoteList" class="note" style="margin-top:6px"></div>
   </div>
-  <h1>Data siswa dan guru</h1>
+  <h1>Data peserta didik dan guru</h1>
   <p class="sub">Unggah Excel template limatest.</p>
 
   <div class="tabs" role="group">
     <button id="tabD" aria-pressed="true">Daftar akun</button>
-    <button id="tabS" aria-pressed="false">Unggah siswa</button>
+    <button id="tabS" aria-pressed="false">Unggah peserta didik</button>
     <button id="tabG" aria-pressed="false">Unggah guru</button>
   </div>
 
   <section id="daftarView" hidden>
     <div class="card">
       <div class="row">
-        <select id="dPeran"><option value="siswa">Siswa</option><option value="guru">Guru</option></select>
+        <select id="dPeran"><option value="siswa">Peserta didik</option><option value="guru">Guru</option></select>
         <select id="dKelas"><option value="">Semua kelas</option></select>
         <select id="dAktif"><option value="">Semua status</option><option value="1">Aktif</option><option value="0">Nonaktif</option><option value="hari">Aktif hari ini</option><option value="belum">Belum pernah masuk</option></select>
         <input id="dCari" placeholder="Cari nama / NISN / NIP" style="flex:1 1 180px">
         <button class="btn ghost" id="dMuat" type="button">Muat ulang</button>
         <button class="btn" id="dUnduh" type="button">Unduh Excel</button>
         <button class="btn ghost" id="dPw" type="button">Unduh password guru</button>
-        <button class="btn ghost" id="dPwS" type="button">Unduh password siswa per kelas</button>
+        <button class="btn ghost" id="dPwS" type="button">Unduh password peserta didik per kelas</button>
         <button class="btn ghost" id="dKartu" type="button">🖨 Cetak kartu ujian</button>
       </div>
       <p class="note" id="dInfo" style="margin-top:8px"></p>
@@ -106,8 +106,8 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:15px"><input type="checkbox" id="nonaktif" style="width:20px;height:20px;margin-top:2px">
       <span>Nonaktifkan akun yang tidak ada di file ini <span class="note">(hanya untuk data lengkap satu sekolah)</span></span></label>
     <div id="pwSiswaRow" hidden style="margin-top:12px">
-      <p class="note">Password siswa: <code>limata</code> + tgl-bln lahir (cth. <code>limata0703</code>). Daftar dibuat dari file yang dipilih, tidak disimpan di server.</p>
-      <div class="row" style="margin-top:8px"><button class="btn ghost" id="dlPwS" type="button">Unduh password siswa per kelas (Excel)</button></div>
+      <p class="note">Password peserta didik: <code>limata</code> + tgl-bln lahir (cth. <code>limata0703</code>). Daftar dibuat dari file yang dipilih, tidak disimpan di server.</p>
+      <div class="row" style="margin-top:8px"><button class="btn ghost" id="dlPwS" type="button">Unduh password peserta didik per kelas (Excel)</button></div>
     </div>
     <div id="pwGuruRow" hidden style="margin-top:12px">
       <p class="note">Password guru: panggilan + tgl-bln lahir (cth. <code>tuti1403</code>).</p>
@@ -165,7 +165,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         const im=x.data()?.impor||{},rows=Object.values(im).filter(v=>v&&v.t).sort((a,b)=>b.t-a.t);
         $("remote").hidden=!rows.length;
         $("remoteList").innerHTML=rows.map(v=>{const lama=Date.now()-v.t>10*60000&&!v.selesai;
-          return `<div>${v.mode==="siswa"?"Siswa":"Guru"}: <b>${v.done}/${v.total}</b> ${v.selesai?"✅ selesai":lama?"⚠ tidak ada kabar sejak "+new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" (cek komputernya)":"⏳ berjalan"} · ${esc(v.pesan||"")} · ${new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}</div>`;}).join("");
+          return `<div>${v.mode==="siswa"?"Peserta didik":"Guru"}: <b>${v.done}/${v.total}</b> ${v.selesai?"✅ selesai":lama?"⚠ tidak ada kabar sejak "+new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" (cek komputernya)":"⏳ berjalan"} · ${esc(v.pesan||"")} · ${new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}</div>`;}).join("");
       });
       $("gate").hidden=true;$("app").hidden=false;setMode("daftar");
     }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);}
@@ -280,7 +280,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     const n=c("new"), jam=n*JEDA_MS/36e5;
     $("procInfo").textContent=`${n} akun baru akan dibuat${n?` (perkiraan ${jam<1?Math.ceil(jam*60)+" menit":jam.toFixed(1)+" jam"})`:""}, ${c("upd")} data diperbarui, ${rows.hilang.length} dinonaktifkan.`;
     const nPw=rows.filter(o=>o.perluPw&&o.status!=="new").length;
-    if(nPw)$("procInfo").textContent+=` Data lahir ${nPw} siswa disimpan.`;
+    if(nPw)$("procInfo").textContent+=` Data lahir ${nPw} peserta didik disimpan.`;
     $("go").disabled=!(n||c("upd")||rows.hilang.length||nPw||(mode==="guru"&&c("same")));
     $("preview").hidden=false;$("log").textContent="";$("barFill").style.width="0";
   }
@@ -289,7 +289,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   async function wait(ms,label){const end=Date.now()+ms;while(Date.now()<end&&!stopFlag){$("log").textContent=label+" "+Math.ceil((end-Date.now())/1000)+" detik";laporFn?.(false);await sleep(document.hidden?Math.max(0,end-Date.now()):1000);}}
   const rahasiaDoc=o=>({ddmm:o.tgl||"0000",tglLahir:o.tglLahir||"",tempatLahir:o.tempatLahir||"",...(o.pwKhusus?{pw:o.pwKhusus}:{})});
-  // riwayat kelas: kelas lama tetap tercatat saat siswa naik/pindah kelas
+  // riwayat kelas: kelas lama tetap tercatat saat peserta didik naik/pindah kelas
   const riwayat=(ex,o)=>{const ta=tahunAjaran();let r=Array.isArray(ex?.riwayatKelas)&&ex.riwayatKelas.length?[...ex.riwayatKelas]:(ex?.kelas?[{kelas:ex.kelas,ta:ex.taKelas||ta}]:[]);
     const akhir=r[r.length-1];if(!akhir||akhir.kelas!==o.kelas){if(akhir&&akhir.ta===ta)r[r.length-1]={kelas:o.kelas,ta};else r.push({kelas:o.kelas,ta});}return r;};
   const docData=(o,ex)=>mode==="siswa"
@@ -321,7 +321,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         const b=db.batch(); tugas.slice(i,i+400).forEach(([uid,d])=>b.set(db.collection("users").doc(uid),d,{merge:true}));
         await b.commit(); done+=Math.min(400,tugas.length-i); prog(); $("log").textContent=`Memperbarui data… ${done}/${tugas.length}`;
       }
-      // 1b. simpan tgl-bln lahir siswa (khusus admin) untuk daftar password
+      // 1b. simpan tgl-bln lahir peserta didik (khusus admin) untuk daftar password
       if(mode==="siswa"){
         const pw=rows.filter(o=>o.perluPw&&o.status!=="new"&&existing.get(o.id)).map(o=>[existing.get(o.id).uid,rahasiaDoc(o)]);
         for(let i=0;i<pw.length&&!stopFlag;i+=400){const b=db.batch();pw.slice(i,i+400).forEach(([uid,d])=>b.set(db.collection("rahasiaAkun").doc(uid),d));await b.commit();
@@ -386,10 +386,10 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   $("dPw").hidden=true;
   try{localStorage.removeItem("limatest_pw_guru");}catch(e){}
 
-  // ---------- password siswa per kelas (dari file Excel yang dipilih) ----------
+  // ---------- password peserta didik per kelas (dari file Excel yang dipilih) ----------
   const urutKelas=(a,b)=>String(a).localeCompare(String(b),"id",{numeric:true});
   $("dlPwS").onclick=()=>{
-    const ok=rows.filter(o=>o.id&&o.nama&&!o.lewati);if(!ok.length)return LT.toast("Pilih file Excel siswa dulu","gagal");
+    const ok=rows.filter(o=>o.id&&o.nama&&!o.lewati);if(!ok.length)return LT.toast("Pilih file Excel peserta didik dulu","gagal");
     const per={};ok.forEach(o=>(per[o.kelas||"Tanpa kelas"]=per[o.kelas||"Tanpa kelas"]||[]).push(o));
     const wb=XLSX.utils.book_new();
     Object.keys(per).sort(urutKelas).forEach(k=>{
@@ -426,7 +426,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       ?`<tr><td>${i+1}</td><td>${esc(x.nisn)}</td><td>${esc(x.nama)}</td><td>${esc(x.jk)}</td><td>${esc(x.kelas)}</td><td>${esc(x.agama)}</td><td>${esc(LT.lalu(x.terakhirAktif?.toMillis?.()))}</td><td>${st(x)}</td><td>${tb(x)} <button class="btn ghost" data-foto="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">Reset foto</button></td></tr>`
       :`<tr><td>${i+1}</td><td>${esc(x.nip)}</td><td>${esc(x.nama)}</td><td>${esc(x.panggilan)}</td><td>${esc((x.mapel||[]).join(", "))}</td><td>${esc((x.kelasDiajar||[]).join(", "))}</td><td>${esc(x.waliKelas)}</td><td>${esc(LT.lalu(x.terakhirAktif?.toMillis?.()))}</td><td>${st(x)}</td><td>${tb(x)}</td></tr>`).join("")
       ||`<tr><td colspan="10" class="note" style="padding:14px">Tidak ada data.</td></tr>`;
-    $("dInfo").textContent=`${l.length} dari ${semua.length} ${p} · ${semua.filter(x=>x.aktif!==false).length} aktif`+(l.length>600?" · tabel menampilkan 600 baris pertama, pakai saringan kelas":"")+". Untuk mengubah data, unggah ulang Excel di tab Siswa/Guru.";
+    $("dInfo").textContent=`${l.length} dari ${semua.length} ${p} · ${semua.filter(x=>x.aktif!==false).length} aktif`+(l.length>600?" · tabel menampilkan 600 baris pertama, pakai saringan kelas":"")+". Untuk mengubah data, unggah ulang Excel di tab Peserta didik/Guru.";
   }
   $("dPw").onclick=()=>unduhPwGuru($("dPw"));
   $("dPwS").onclick=async()=>{
@@ -435,14 +435,14 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       if(!daftar.siswa){$("dPeran").value="siswa";await muatDaftar();}
       const rs=await db.collection("rahasiaAkun").get();const m=new Map();rs.forEach(d=>m.set(d.id,d.data()));
       const k=$("dKelas").value,l=(daftar.siswa||[]).filter(x=>x.aktif!==false&&(!k||x.kelas===k));
-      if(!l.length)throw new Error("tidak ada siswa");
+      if(!l.length)throw new Error("tidak ada peserta didik");
       let kosong=0;const per={};
       l.forEach(x=>{const d=m.get(x.uid);if(!d)kosong++;(per[x.kelas||"Tanpa kelas"]=per[x.kelas||"Tanpa kelas"]||[]).push({x,pw:d?(d.pw||"limata"+d.ddmm):"(belum tersimpan)"});});
       const wb=XLSX.utils.book_new();
       Object.keys(per).sort(urutKelas).forEach(kl=>{const ws=XLSX.utils.json_to_sheet(per[kl].sort((a,b)=>String(a.x.nama).localeCompare(b.x.nama,"id")).map((r,i)=>({No:i+1,NISN:r.x.nisn,Nama:r.x.nama,Kelas:r.x.kelas,Password:r.pw})));
         ws["!cols"]=[{wch:5},{wch:14},{wch:36},{wch:8},{wch:18}];XLSX.utils.book_append_sheet(wb,ws,String(kl).replace(/[\\/?*\[\]:]/g,"-").slice(0,31));});
       XLSX.writeFile(wb,k?`Password_Siswa_${k}_limatest.xlsx`:"Password_Siswa_per_Kelas_limatest.xlsx");
-      LT.toast(kosong?`Diunduh. ${kosong} siswa belum tersimpan: unggah ulang Excel siswa sekali.`:"Password siswa diunduh",kosong?"gagal":"ok");
+      LT.toast(kosong?`Diunduh. ${kosong} peserta didik belum tersimpan: unggah ulang Excel peserta didik sekali.`:"Password peserta didik diunduh",kosong?"gagal":"ok");
     }catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
     b.disabled=false;b.textContent=o;
   };
@@ -462,7 +462,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   $("dBody").addEventListener("click",async e=>{
     const b=e.target.closest("button[data-foto]");if(!b)return;e.stopImmediatePropagation();
     const x=(daftar.siswa||[]).find(y=>y.uid===b.dataset.foto);
-    if(!await LT.konfirmasi("Reset pas foto?",`Foto ${x?.nama||"siswa ini"} dihapus dan kesempatan unggahnya kembali menjadi 2 kali.`,"Reset foto",true))return;
+    if(!await LT.konfirmasi("Reset pas foto?",`Foto ${x?.nama||"peserta didik ini"} dihapus dan kesempatan unggahnya kembali menjadi 2 kali.`,"Reset foto",true))return;
     try{await db.collection("fotoSiswa").doc(b.dataset.foto).delete();LT.toast("Foto direset","ok");}catch(err){LT.toast("Gagal: "+(err.code||err.message),"gagal");}
   },true);
   $("dBody").onclick=async e=>{
@@ -491,7 +491,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   $("hitung").onclick=async()=>{
     $("jml").textContent="menghitung…";
     const n=async p=>{const q=db.collection("users").where("peran","==",p);try{return (await q.count().get()).data().count;}catch(e){return (await q.get()).size;}};
-    try{const [s,g]=await Promise.all([n("siswa"),n("guru")]);$("jml").textContent=`Siswa ${s} · Guru ${g} · per ${new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}`;}
+    try{const [s,g]=await Promise.all([n("siswa"),n("guru")]);$("jml").textContent=`Peserta didik ${s} · Guru ${g} · per ${new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}`;}
     catch(e){$("jml").textContent="gagal: "+(e.code||e.message);}
   };
   $("stop").onclick=()=>{stopFlag=true;$("log").textContent="Menjeda…";};
