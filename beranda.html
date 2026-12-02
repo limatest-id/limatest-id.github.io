@@ -100,7 +100,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
       if(!me){$("gateMsg").textContent="Akun belum terdaftar. Hubungi admin.";return;}
       if(me.peran==="siswa"){location.replace("ujian.html");return;}
       LT.setWho(LT.sapaan(me));LT.catatAktif(db,uid);
-      $("halo").textContent="Halo, "+LT.sapaan(me);
+      $("halo").textContent="Halo, "+LT.sapaan(me)+" 👋";
       $("tgl").textContent=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
       $("peran").textContent=me.peran==="admin"?"Admin":"Guru"+(me.mapel?.length?" · "+me.mapel.join(", "):"");
       $("gate").hidden=true;$("app").hidden=false;
