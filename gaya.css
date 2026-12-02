@@ -78,8 +78,7 @@ a.latih:hover{filter:brightness(1.03)}a.latih:active{transform:translateY(1px)}
 .lt-kaki{text-align:center;font-size:10.5px;color:var(--muted);opacity:.8;padding:18px 16px calc(14px + env(safe-area-inset-bottom,0px))}
 body.mencetak .lt-kaki{display:none}
 
-/* tulisan merek Limatest: Cherry Bomb One + gradasi biru */
-.lt-merk{font-family:"Cherry Bomb One",cursive!important;font-weight:400!important;letter-spacing:.01em!important;line-height:1.1;
-  background:linear-gradient(90deg,var(--blue-d) 0%,var(--brick) 45%,var(--sky) 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;padding:0 .04em}
-.lt-merk *{color:transparent!important;-webkit-text-fill-color:transparent}
+/* tulisan merek Limatest: Cherry Bomb One, dua warna biru */
+.lt-merk{font-family:"Cherry Bomb One",cursive!important;font-weight:400!important;letter-spacing:.01em!important;line-height:1.1;color:var(--blue-d)!important}
+.lt-merk em{font-style:normal;color:var(--brick)!important}
 header.appbar .tt b .lt-merk{display:inline-block!important;margin-right:6px;font-size:21px;vertical-align:-2px}
