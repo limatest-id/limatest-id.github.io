@@ -38,6 +38,10 @@ h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
 .ring{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px;text-align:left}
 .ring div{background:var(--field);border-radius:12px;padding:10px 12px}.ring small{display:block;color:var(--muted);font-size:12.5px}.ring b{font-size:18px;color:var(--blue-d)}
 .link{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:22px;padding:12px 14px;border:1px dashed var(--line);border-radius:14px;background:#fff;font-size:13.5px;color:var(--muted)}
+.prof{border-collapse:collapse;width:100%;font-size:15.5px}.prof td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}.prof td:first-child{color:var(--muted);width:42%}
+.rkls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.rkls span{background:var(--field);border-radius:10px;padding:6px 12px;font-weight:700;color:var(--blue-d)}.rkls span small{display:block;font-weight:500;font-size:11.5px;color:var(--muted)}.rkls i{color:var(--muted);font-style:normal}
+.rkls span.now{background:var(--butter);color:#4D3C0C}
+.kp-wrap{overflow-x:auto;display:flex;justify-content:center;padding:4px 0}
 .rules{margin:0 0 16px;padding-left:20px;color:var(--muted);font-size:15px}
 input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:14px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);-webkit-user-select:text;user-select:text}
 .wait{display:grid;place-items:center;text-align:center;min-height:50vh}
@@ -91,13 +95,33 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
   <div class="card" id="vGate"><p class="sub" id="gateMsg">Memeriksa akun…</p></div>
 
   <section id="vPilih" hidden>
-    <h1 id="halo"></h1>
-    <p class="sub">Ujian hari ini · <span id="tglIni"></span></p>
+    <div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><h1 id="halo"></h1>
+    <p class="sub">Ujian hari ini · <span id="tglIni"></span></p></div>
+    <button class="navb" id="bProfil" type="button">👤 Profil & kartu</button></div>
     <a class="latih" href="latihan.html"><span class="ik">📝</span><span>Coba latihan ujian dulu<small>10 PG + 3 essay · tidak dinilai</small></span><span class="pn">›</span></a>
     <div class="sesi" id="daftar"></div>
-    <h2 style="font-size:18px;margin:22px 0 8px">Nilai ujian</h2>
+    <h2 style="font-size:18px;margin:22px 0 2px">Nilai ujian</h2>
+    <p class="sub" style="font-size:13.5px;margin:0 0 8px">Nilai pilihan ganda. Keluar paling lambat 3 minggu setelah ujian.</p>
     <div class="sesi" id="riwayat"><p class="sub">Belum ada nilai.</p></div>
     <div class="link" id="linkBox" hidden><span id="linkInfo" style="flex:1">Hubungkan akun belajar.id agar bisa masuk tanpa mengetik NISN.</span><button class="btn ghost" id="linkBtn" type="button" style="width:auto;padding:9px 14px;font-size:14px">Hubungkan belajar.id</button></div>
+  </section>
+
+  <section id="vProfil" hidden>
+    <button class="navb" id="bProfilTutup" type="button" style="margin-bottom:12px">← Kembali ke daftar ujian</button>
+    <div class="card">
+      <h1 style="font-size:24px">Profil siswa</h1>
+      <table class="prof" id="pData"></table>
+      <h2 style="font-size:16px;margin:16px 0 6px">Riwayat kelas</h2>
+      <div class="rkls" id="pKelas"></div>
+    </div>
+    <div class="card">
+      <h1 style="font-size:22px">Kartu ujian</h1>
+      <p class="sub" style="font-size:14px">Pilih pas foto, lalu cetak atau simpan sebagai PDF. Foto hanya dipakai di HP/laptop ini dan tidak diunggah ke mana pun.</p>
+      <label class="btn ghost" for="pFoto" style="display:block;text-align:center;margin-bottom:12px">📷 Pilih pas foto</label>
+      <input type="file" id="pFoto" accept="image/*" hidden>
+      <div class="kp-wrap"><div id="pKartu"></div></div>
+      <button class="btn" id="pCetak" type="button" style="margin-top:12px">🖨 Cetak / simpan PDF</button>
+    </div>
   </section>
 
   <section id="vToken" class="card" hidden>
@@ -190,6 +214,8 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="kartu.js"></script>
 <script>
 // ---------- tautan media (YouTube, TikTok, gambar) ----------
 function bacaMedia(teks,links){
@@ -221,7 +247,7 @@ function mediaHtml(list){
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const NAMA_LK=["Token","Pilihan ganda","Essay","Selesai"];
   document.querySelectorAll(".langkah[data-n]").forEach(el=>{const n=+el.dataset.n;el.innerHTML=NAMA_LK.map((t,i)=>`<span class="${i+1===n?"on":i+1<n?"ok":""}"><i>${i+1<n?"✓":i+1}</i>${t}</span>`).join("");});
-  const VIEWS=["vGate","vPilih","vToken","vTunggu","vInfo"];
+  const VIEWS=["vGate","vPilih","vProfil","vToken","vTunggu","vInfo"];
   const show=v=>{VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;};
   const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").textContent=icon;$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
     $("iLk").hidden=$("iRing").hidden=!ringkas;
@@ -264,10 +290,29 @@ function mediaHtml(list){
         :'<div class="card"><p class="sub" style="margin:0">Belum ada ujian untuk kelas '+esc(me.kelas)+'. Tunggu arahan pengawas.</p></div>';
     },e=>{$("daftar").innerHTML='<p class="msg">Gagal memuat: '+esc(e.code||e.message)+'</p>';});
   }
+  // ---------- profil & kartu ujian ----------
+  let rahasiaSaya=null,fotoUrl=null;
+  const ttl=()=>rahasiaSaya&&(rahasiaSaya.tempatLahir||rahasiaSaya.tglLahir)?[rahasiaSaya.tempatLahir,rahasiaSaya.tglLahir].filter(Boolean).join(", "):"";
+  const dataKartu=()=>({nama:me.nama,nisn:me.nisn,kelas:me.kelas,ttl:ttl(),password:rahasiaSaya?.ddmm?"limata"+rahasiaSaya.ddmm:"",foto:fotoUrl});
+  async function bukaProfil(){
+    show("vProfil");scrollTo(0,0);
+    if(!rahasiaSaya){try{rahasiaSaya=(await db.collection("rahasiaAkun").doc(user.uid).get()).data()||{};}catch(e){rahasiaSaya={};}}
+    $("pData").innerHTML=[["Nama",me.nama],["NISN",me.nisn],["Tempat, tanggal lahir",ttl()||"– (belum diisi sekolah)"],["Jenis kelamin",me.jk==="L"?"Laki-laki":me.jk==="P"?"Perempuan":"–"],["Agama",me.agama||"–"],["Kelas sekarang",me.kelas]]
+      .map(([a,b])=>`<tr><td>${esc(a)}</td><td><b>${esc(b)}</b></td></tr>`).join("");
+    const rw=Array.isArray(me.riwayatKelas)&&me.riwayatKelas.length?me.riwayatKelas:[{kelas:me.kelas,ta:""}];
+    $("pKelas").innerHTML=rw.map((r,i)=>`<span class="${i===rw.length-1?"now":""}">${esc(r.kelas)}${r.ta?`<small>${esc(r.ta)}</small>`:""}</span>`).join("<i>→</i>");
+    $("pKartu").innerHTML=Kartu.kartu(dataKartu());
+  }
+  $("bProfil").onclick=bukaProfil;
+  $("bProfilTutup").onclick=()=>{if(fotoUrl){URL.revokeObjectURL(fotoUrl);fotoUrl=null;}$("pFoto").value="";show("vPilih");};
+  $("pFoto").onchange=()=>{const f=$("pFoto").files[0];if(!f)return;if(fotoUrl)URL.revokeObjectURL(fotoUrl);fotoUrl=URL.createObjectURL(f);$("pKartu").innerHTML=Kartu.kartu(dataKartu());};
+  $("pCetak").onclick=()=>Kartu.cetak([dataKartu()]);
+  window.addEventListener("pagehide",()=>{if(fotoUrl)URL.revokeObjectURL(fotoUrl);});
+
   function muatNilai(){
     db.collection("hasil").where("uid","==",user.uid).where("terbuka","==",true).onSnapshot(snap=>{
       const r=[];snap.forEach(d=>r.push(d.data()));r.sort((a,b)=>(b.tanggal?.toMillis?.()||0)-(a.tanggal?.toMillis?.()||0));
-      $("riwayat").innerHTML=r.length?r.map(x=>`<div class="card" style="margin:0;display:flex;align-items:center;gap:12px"><div style="flex:1"><b>${esc((x.jenis==="UH"?(x.judul||"UH")+" · ":"")+x.mapel)}</b><br><small style="color:var(--muted)">${esc(x.periode)}${x.jumlahPG?` · PG ${x.jumlahBenar}/${x.jumlahPG} benar`:""}${x.skorEssay!=null?` · essay ${x.skorEssay}/${x.maksEssay}`:""}</small></div><b style="font-size:28px">${esc(x.nilai)}</b></div>`).join(""):'<p class="sub">Belum ada nilai.</p>';
+      $("riwayat").innerHTML=r.length?r.map(x=>`<div class="card" style="margin:0;display:flex;align-items:center;gap:12px"><div style="flex:1"><b>${esc((x.jenis==="UH"?(x.judul||"UH")+" · ":"")+x.mapel)}</b><br><small style="color:var(--muted)">${esc(x.periode)}${x.jumlahPG?` · pilihan ganda ${x.jumlahBenar}/${x.jumlahPG} benar`:""}${x.skorEssay!=null?` · essay ${x.skorEssay}/${x.maksEssay}`:""}</small></div><b style="font-size:28px">${esc(x.nilai)}</b></div>`).join(""):'<p class="sub">Belum ada nilai.</p>';
     },()=>{});
   }
   $("daftar").onclick=async e=>{

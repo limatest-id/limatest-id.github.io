@@ -70,6 +70,11 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
   const jam=ms=>new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
   const keadaan=r=>r.status==="selesai"||Date.now()>JS(r)?"selesai":Date.now()>=JM(r)?"berjalan":"terjadwal";
 
+  // nilai PG otomatis terlihat siswa 3 minggu setelah ujian (dijalankan saat guru/admin membuka beranda)
+  async function bukaNilaiOtomatis(){
+    try{const q=await db.collection("hasil").where("tungguBuka","<=",firebase.firestore.Timestamp.now()).limit(450).get();
+      if(q.empty)return;const b=db.batch();q.docs.forEach(d=>b.update(d.ref,{terbuka:true,tungguBuka:firebase.firestore.FieldValue.delete()}));await b.commit();}catch(e){}
+  }
   async function muatAktif(){
     try{
       const awal=new Date();awal.setHours(0,0,0,0);
@@ -115,6 +120,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
         <div class="tx"><b>${esc(x.mapel)}</b><small>Kelas ${esc(x.kelas.join(", "))}</small></div><span class="st ${k}">${k}</span>
         ${k!=="terjadwal"?`<a class="mini" href="monitor.html?id=${esc(x.id)}">Monitor</a>`:""}</div>`;}).join("")
         :'<div class="empty">Tidak ada ujian hari ini.</div>';
+      bukaNilaiOtomatis();
       if(me.peran==="admin"){$("aktifBox").hidden=false;muatAktif();setInterval(muatAktif,60000);}
     }catch(e){$("gateMsg").textContent="Gagal memuat: "+(e.code||e.message);$("gate").hidden=false;}
   });

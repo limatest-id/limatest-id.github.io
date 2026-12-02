@@ -91,6 +91,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         <button class="btn" id="dUnduh" type="button">Unduh Excel</button>
         <button class="btn ghost" id="dPw" type="button">Unduh password guru</button>
         <button class="btn ghost" id="dPwS" type="button">Unduh password siswa per kelas</button>
+        <button class="btn ghost" id="dKartu" type="button">🖨 Cetak kartu ujian</button>
       </div>
       <p class="note" id="dInfo" style="margin-top:8px"></p>
     </div>
@@ -135,6 +136,8 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="kartu.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
@@ -185,6 +188,13 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     const m=String(v).match(/(\d{1,2})[-\/. ](\d{1,2})[-\/. ](\d{2,4})/);
     return m?m[1].padStart(2,"0")+m[2].padStart(2,"0"):null;
   };
+  const tglPenuh=v=>{
+    if(v==null||v==="")return "";
+    if(typeof v==="number"){const d=new Date(Math.round((v-25569)*864e5));return String(d.getUTCDate()).padStart(2,"0")+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+d.getUTCFullYear();}
+    if(v instanceof Date)return String(v.getDate()).padStart(2,"0")+"-"+String(v.getMonth()+1).padStart(2,"0")+"-"+v.getFullYear();
+    const m=String(v).match(/(\d{1,2})[-\/. ](\d{1,2})[-\/. ](\d{2,4})/);return m?m[1].padStart(2,"0")+"-"+m[2].padStart(2,"0")+"-"+m[3]:"";
+  };
+  const tahunAjaran=()=>{const d=new Date(),y=d.getFullYear();return d.getMonth()+1>=7?y+"/"+(y+1):(y-1)+"/"+y;};
   const list=v=>clean(v).split(/\s*,\s*/).filter(Boolean);
   const col=(r,name)=>{const k=Object.keys(r).find(k=>k.trim().toLowerCase()===name.toLowerCase());return k?r[k]:undefined;};
 
@@ -192,7 +202,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     return raw.map(r=>{
       let nisn=digits(col(r,"NISN")); if(nisn.length===9)nisn="0"+nisn;
       const o={id:nisn,nama:clean(col(r,"Nama")),jk:clean(col(r,"Jenis Kelamin")).toUpperCase(),kelas:clean(col(r,"Kelas")).toUpperCase().replace(/\s/g,""),
-        agama:clean(col(r,"Agama")),tgl:ddmm(col(r,"Tanggal Lahir")),masalah:[]};
+        agama:clean(col(r,"Agama")),tgl:ddmm(col(r,"Tanggal Lahir")),tglLahir:tglPenuh(col(r,"Tanggal Lahir")),tempatLahir:clean(col(r,"Tempat Lahir")),masalah:[]};
       const a=AGAMA.find(x=>x.toLowerCase()===o.agama.toLowerCase()); if(a)o.agama=a; else o.masalah.push("agama?");
       if(nisn.length!==10)o.masalah.push("NISN bukan 10 digit");
       if(!o.nama)o.masalah.push("nama kosong");
@@ -231,7 +241,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       $("log").textContent="Memeriksa data yang sudah ada…";
       const snap=await db.collection("users").where("peran","==",mode).get();
       existing=new Map(); snap.forEach(d=>{const x=d.data();existing.set(mode==="siswa"?x.nisn:x.nip,{uid:d.id,...x});});
-      rahasia=new Map();if(mode==="siswa"){const rs=await db.collection("rahasiaAkun").get();rs.forEach(d=>rahasia.set(d.id,d.data().ddmm));}
+      rahasia=new Map();if(mode==="siswa"){const rs=await db.collection("rahasiaAkun").get();rs.forEach(d=>rahasia.set(d.id,d.data()));}
       classify(); render();$("pwSiswaRow").hidden=mode!=="siswa";
     }catch(err){$("err").textContent="File tidak bisa dibaca: "+err.message;}
   };
@@ -245,7 +255,8 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       const ex=existing.get(o.id);
       if(!ex)o.status="new";
       else o.status=(ex.aktif===false||fields().some(k=>!same(ex[k],o[k])))?"upd":"same";
-      o.perluPw=mode==="siswa"&&o.status!=="bad"&&(!ex||rahasia.get(ex.uid)!==(o.tgl||"0000"));
+      const rh=ex&&rahasia.get(ex.uid);
+      o.perluPw=mode==="siswa"&&o.status!=="bad"&&(!ex||!rh||rh.ddmm!==(o.tgl||"0000")||(rh.tempatLahir||"")!==o.tempatLahir||(rh.tglLahir||"")!==o.tglLahir);
     });
     rows.hilang=$("nonaktif").checked?[...existing.values()].filter(x=>x.aktif!==false&&!ids.has(mode==="siswa"?x.nisn:x.nip)):[];
   }
@@ -253,7 +264,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   function render(){
     const c=s=>rows.filter(o=>o.status===s).length;
     $("stats").innerHTML=[["Total",rows.length,""],["Akun baru",c("new"),"new"],["Diperbarui",c("upd"),"upd"],["Tetap",c("same"),""],
-      ["Bermasalah",c("bad"),"bad"],["Dinonaktifkan",rows.hilang.length,""],...(mode==="siswa"?[["Simpan data password",rows.filter(o=>o.perluPw).length,""]]:[])].map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
+      ["Bermasalah",c("bad"),"bad"],["Dinonaktifkan",rows.hilang.length,""],...(mode==="siswa"?[["Simpan data lahir",rows.filter(o=>o.perluPw).length,""]]:[])].map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
     const head=mode==="siswa"?["Status","NISN","Nama","JK","Kelas","Agama","Catatan"]:["Status","NIP","Nama","JK","Panggilan","Mapel","Kelas diajar","Wali","Catatan"];
     $("thead").innerHTML="<tr>"+head.map(h=>`<th>${h}</th>`).join("")+"</tr>";
     const tag={new:'<span class="tag t-new">baru</span>',upd:'<span class="tag t-upd">ubah</span>',same:'<span class="tag t-off">tetap</span>',bad:'<span class="tag t-bad">cek</span>'};
@@ -269,7 +280,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     const n=c("new"), jam=n*JEDA_MS/36e5;
     $("procInfo").textContent=`${n} akun baru akan dibuat${n?` (perkiraan ${jam<1?Math.ceil(jam*60)+" menit":jam.toFixed(1)+" jam"})`:""}, ${c("upd")} data diperbarui, ${rows.hilang.length} dinonaktifkan.`;
     const nPw=rows.filter(o=>o.perluPw&&o.status!=="new").length;
-    if(nPw)$("procInfo").textContent+=` Data password ${nPw} siswa disimpan.`;
+    if(nPw)$("procInfo").textContent+=` Data lahir ${nPw} siswa disimpan.`;
     $("go").disabled=!(n||c("upd")||rows.hilang.length||nPw||(mode==="guru"&&c("same")));
     $("preview").hidden=false;$("log").textContent="";$("barFill").style.width="0";
   }
@@ -277,8 +288,12 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   // ---------- proses ----------
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   async function wait(ms,label){const end=Date.now()+ms;while(Date.now()<end&&!stopFlag){$("log").textContent=label+" "+Math.ceil((end-Date.now())/1000)+" detik";laporFn?.(false);await sleep(document.hidden?Math.max(0,end-Date.now()):1000);}}
-  const docData=o=>mode==="siswa"
-    ?{peran:"siswa",nisn:o.id,nama:o.nama,jk:o.jk,kelas:o.kelas,agama:o.agama,aktif:true}
+  const rahasiaDoc=o=>({ddmm:o.tgl||"0000",tglLahir:o.tglLahir||"",tempatLahir:o.tempatLahir||""});
+  // riwayat kelas: kelas lama tetap tercatat saat siswa naik/pindah kelas
+  const riwayat=(ex,o)=>{const ta=tahunAjaran();let r=Array.isArray(ex?.riwayatKelas)&&ex.riwayatKelas.length?[...ex.riwayatKelas]:(ex?.kelas?[{kelas:ex.kelas,ta:ex.taKelas||ta}]:[]);
+    const akhir=r[r.length-1];if(!akhir||akhir.kelas!==o.kelas){if(akhir&&akhir.ta===ta)r[r.length-1]={kelas:o.kelas,ta};else r.push({kelas:o.kelas,ta});}return r;};
+  const docData=(o,ex)=>mode==="siswa"
+    ?{peran:"siswa",nisn:o.id,nama:o.nama,jk:o.jk,kelas:o.kelas,agama:o.agama,riwayatKelas:riwayat(ex,o),aktif:true}
     :{peran:"guru",nip:o.id,nama:o.nama,jk:o.jk,panggilan:o.panggilan,email:o.email,mapel:o.mapel,jenjang:o.jenjang,kelasDiajar:o.kelasDiajar,waliKelas:o.waliKelas,aktif:true};
 
   async function buatAkun(o,pw){
@@ -301,16 +316,16 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     laporFn=lapor;
     try{
       // 1. perbarui & nonaktifkan (cepat, per 400)
-      const tugas=[...upd.map(o=>[existing.get(o.id).uid,{...docData(o),diperbarui:ts}]),...rows.hilang.map(x=>[x.uid,{aktif:false,diperbarui:ts}])];
+      const tugas=[...upd.map(o=>[existing.get(o.id).uid,{...docData(o,existing.get(o.id)),diperbarui:ts}]),...rows.hilang.map(x=>[x.uid,{aktif:false,diperbarui:ts}])];
       for(let i=0;i<tugas.length&&!stopFlag;i+=400){
         const b=db.batch(); tugas.slice(i,i+400).forEach(([uid,d])=>b.set(db.collection("users").doc(uid),d,{merge:true}));
         await b.commit(); done+=Math.min(400,tugas.length-i); prog(); $("log").textContent=`Memperbarui data… ${done}/${tugas.length}`;
       }
       // 1b. simpan tgl-bln lahir siswa (khusus admin) untuk daftar password
       if(mode==="siswa"){
-        const pw=rows.filter(o=>o.perluPw&&o.status!=="new"&&existing.get(o.id)).map(o=>[existing.get(o.id).uid,o.tgl||"0000"]);
-        for(let i=0;i<pw.length&&!stopFlag;i+=400){const b=db.batch();pw.slice(i,i+400).forEach(([uid,d])=>b.set(db.collection("rahasiaAkun").doc(uid),{ddmm:d}));await b.commit();
-          pw.slice(i,i+400).forEach(([uid,d])=>rahasia.set(uid,d));$("log").textContent=`Menyimpan data password… ${Math.min(i+400,pw.length)}/${pw.length}`;}
+        const pw=rows.filter(o=>o.perluPw&&o.status!=="new"&&existing.get(o.id)).map(o=>[existing.get(o.id).uid,rahasiaDoc(o)]);
+        for(let i=0;i<pw.length&&!stopFlag;i+=400){const b=db.batch();pw.slice(i,i+400).forEach(([uid,d])=>b.set(db.collection("rahasiaAkun").doc(uid),d));await b.commit();
+          pw.slice(i,i+400).forEach(([uid,d])=>rahasia.set(uid,d));$("log").textContent=`Menyimpan data lahir… ${Math.min(i+400,pw.length)}/${pw.length}`;}
       }
       // 2. akun baru (dibatasi kecepatannya)
       for(let i=0;i<baru.length&&!stopFlag;i++){
@@ -321,7 +336,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
           const r=await buatAkun(o,pw);
           if(mode==="guru"&&r.baru)simpanPw(o,pw);
           await db.collection("users").doc(r.uid).set({...docData(o),dibuat:ts,diperbarui:ts},{merge:true});
-          if(mode==="siswa"){await db.collection("rahasiaAkun").doc(r.uid).set({ddmm:o.tgl||"0000"});rahasia.set(r.uid,o.tgl||"0000");}
+          if(mode==="siswa"){const rd=rahasiaDoc(o);await db.collection("rahasiaAkun").doc(r.uid).set(rd);rahasia.set(r.uid,rd);}
           o.uid=r.uid; o.status="same"; done++; prog();
           if(r.baru&&i<baru.length-1)await wait(JEDA_MS,`Akun ${i+1}/${baru.length} jadi. Lanjut dalam`);
         }catch(e){
@@ -431,7 +446,17 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     }catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
     b.disabled=false;b.textContent=o;
   };
-  $("dPeran").onchange=()=>{$("dPw").hidden=$("dPeran").value!=="guru";$("dPwS").hidden=$("dPeran").value!=="siswa";$("dKelas").value="";daftar[$("dPeran").value]?(isiKelas(),gambarDaftar()):muatDaftar();};
+  $("dKartu").onclick=async()=>{
+    const k=$("dKelas").value;if(!k)return LT.toast("Pilih satu kelas dulu di saringan kelas","gagal");
+    const b=$("dKartu");b.disabled=true;
+    try{
+      const l=(daftar.siswa||[]).filter(x=>x.aktif!==false&&x.kelas===k).sort((a,b)=>String(a.nama).localeCompare(b.nama,"id"));
+      const rs=await db.collection("rahasiaAkun").get();const m=new Map();rs.forEach(d=>m.set(d.id,d.data()));
+      Kartu.cetak(l.map(x=>{const r=m.get(x.uid);return {nama:x.nama,nisn:x.nisn,kelas:x.kelas,password:r?"limata"+r.ddmm:"",ttl:r&&(r.tempatLahir||r.tglLahir)?[r.tempatLahir,r.tglLahir].filter(Boolean).join(", "):""};}));
+    }catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
+    b.disabled=false;
+  };
+  $("dPeran").onchange=()=>{$("dPw").hidden=$("dPeran").value!=="guru";$("dPwS").hidden=$("dKartu").hidden=$("dPeran").value!=="siswa";$("dKelas").value="";daftar[$("dPeran").value]?(isiKelas(),gambarDaftar()):muatDaftar();};
   ["dKelas","dAktif"].forEach(i=>$(i).onchange=gambarDaftar);$("dCari").oninput=gambarDaftar;$("dMuat").onclick=muatDaftar;
   $("dBody").onclick=async e=>{
     const b=e.target.closest("button[data-u]");if(!b)return;const x=(daftar[$("dPeran").value]||[]).find(y=>y.uid===b.dataset.u);if(!x)return;

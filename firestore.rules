@@ -43,9 +43,10 @@ service cloud.firestore {
     }
 
     // ---------- Penghubung email belajar.id -> akun guru ----------
-    // Tanggal & bulan lahir siswa (untuk daftar password). Hanya admin.
+    // Tempat & tanggal lahir siswa (profil + daftar password). Admin, dan siswa itu sendiri (baca).
     match /rahasiaAkun/{uid} {
-      allow read, write: if admin();
+      allow read: if admin() || (masuk() && request.auth.uid == uid);
+      allow write: if admin();
     }
 
     match /guruEmail/{email} {

@@ -75,6 +75,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer"><input type="checkbox" id="bunyiOn" checked style="width:18px;height:18px"> 🔔 Bunyi saat ada pelanggaran</label>
       <button class="btn ok" id="nilai">Nilai &amp; tutup sesi</button>
       <button class="btn" id="terbit" hidden>Terbitkan nilai ke siswa</button>
+      <button class="btn" id="buka" hidden title="Hanya nilai pilihan ganda">Tampilkan nilai ke siswa (hanya pilihan ganda)</button>
       <button class="btn ghost" id="unduh" disabled>Unduh rekap Excel</button>
     </div>
     <p class="sub" id="nMsg" style="margin:10px 0 0"></p>
@@ -133,7 +134,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       us.forEach(d=>{const x=d.data();if(x.aktif!==false&&(!S.agama||x.agama===S.agama))siswa.set(d.id,x);});
       sesiRef.onSnapshot(d=>{S=d.data();$("unduh").disabled=!S.dinilai;
         $("nilai").textContent=UHE?(S.dinilai?"Hitung ulang (belum terbit)":"Tutup sesi & hitung PG"):(S.dinilai?"Nilai ulang":"Nilai & tutup sesi");
-        $("terbit").hidden=!UHE;$("terbit").textContent=S.terbit?"Terbitkan ulang nilai":"Terbitkan nilai ke siswa";
+        $("terbit").hidden=!UHE;$("buka").hidden=UHE||!S.dinilai;$("buka").disabled=!!S.nilaiTerbuka;
+        $("buka").textContent=S.nilaiTerbuka?"✓ Nilai PG sudah terlihat siswa":"Tampilkan nilai ke siswa (hanya pilihan ganda)";$("terbit").textContent=S.terbit?"Terbitkan ulang nilai":"Terbitkan nilai ke siswa";
         if(UHE&&document.activeElement!==$("maksE"))$("maksE").value=S.maksEssay||10;});
       if(UHE){$("essCard").hidden=false;
         try{soalE=(await sesiRef.collection("paket").doc("soal").get()).data()?.essay||[];}catch(e){soalE=[];}
@@ -214,7 +216,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   // ---------- penilaian ----------
   $("nilai").onclick=async()=>{
     if(UHE){if(!await LT.konfirmasi("Tutup sesi & hitung PG?","Siswa yang masih mengerjakan langsung dihentikan. Nilai belum terlihat siswa sampai kamu menekan Terbitkan nilai.","Tutup sesi"))return;}
-    else if(!await LT.konfirmasi("Nilai & tutup sesi?","Siswa yang masih mengerjakan langsung dihentikan. Nilai PG dihitung dan ditampilkan ke siswa.","Nilai sekarang"))return;
+    else if(!await LT.konfirmasi("Nilai & tutup sesi?","Siswa yang masih mengerjakan langsung dihentikan. Nilai PG dihitung. Siswa bisa melihatnya 3 minggu setelah ujian, atau lebih cepat lewat tombol Tampilkan nilai.","Nilai sekarang"))return;
     hitung(!UHE,$("nilai"));
   };
   $("terbit").onclick=async()=>{
@@ -222,7 +224,18 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     if(!await LT.konfirmasi("Terbitkan nilai?",(kurang?`${kurang} peserta belum lengkap skor essay-nya (dihitung 0). `:"")+"Nilai akhir langsung terlihat di akun siswa.","Terbitkan"))return;
     hitung(true,$("terbit"));
   };
+  const TIGA_MINGGU=21*864e5;
+  const tglBuka=()=>new Date((S.jadwalMulai?.toMillis?.()||Date.now())+TIGA_MINGGU);
+  $("buka").onclick=async()=>{
+    if(!await LT.konfirmasi("Tampilkan nilai ke siswa?","Siswa langsung bisa melihat nilai pilihan ganda di akunnya. Nilai essay tidak termasuk.","Tampilkan"))return;
+    const b=$("buka");b.disabled=true;
+    try{const q=await db.collection("hasil").where("sesi","==",sid).get();
+      for(let i=0;i<q.docs.length;i+=400){const bt=db.batch();q.docs.slice(i,i+400).forEach(d=>bt.update(d.ref,{terbuka:true,tungguBuka:FV.delete()}));await bt.commit();}
+      await sesiRef.update({nilaiTerbuka:true});LT.toast("Nilai pilihan ganda sudah terlihat siswa","ok");}
+    catch(e){b.disabled=false;LT.toast("Gagal: "+(e.code||e.message),"gagal");}
+  };
   async function hitung(terbuka,b){
+    if(!UHE)terbuka=!!S.nilaiTerbuka;
     b.disabled=true;$("nMsg").textContent="Menilai…";
     try{
       let kunci=(await db.collection("kunciJawaban").doc(S.bankSoal).get()).data()?.kunci;
@@ -237,13 +250,13 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
           const nilai=penyebut?Math.round((benar+sE)/penyebut*1000)/10:0;
           batch.update(sesiRef.collection("peserta").doc(uid),{nilai,jumlahBenar:benar,...(uh&&mE?{totalEssay:sE}:{})});
           batch.set(db.collection("hasil").doc(sid+"_"+uid),{uid,sesi:sid,mapel:S.mapel,periode:S.periode||"",jenis:S.jenis||"PTS",judul:S.judul||"",jenjang:S.jenjang,kelas:p.kelas,nama:p.nama,nisn:p.nisn||"",
-            nilai,jumlahBenar:benar,jumlahPG:kunci.length,...(uh&&mE?{skorEssay:sE,maksEssay:mE}:{}),terbuka,tanggal:S.jadwalMulai||null,dinilai:ts});
+            nilai,jumlahBenar:benar,jumlahPG:kunci.length,...(uh&&mE?{skorEssay:sE,maksEssay:mE}:{}),terbuka,...(!uh&&!terbuka?{tungguBuka:firebase.firestore.Timestamp.fromDate(tglBuka())}:{tungguBuka:FV.delete()}),tanggal:S.jadwalMulai||null,dinilai:ts});
         }
         await batch.commit();
       }
       await sesiRef.update({status:"selesai",dinilai:true,dinilaiPada:ts,...(UHE?{terbit:terbuka}:{})});
-      $("nMsg").innerHTML=`<span style="color:var(--ok)">Selesai: ${ps.length} siswa dinilai. ${terbuka?"Nilai sudah bisa dilihat siswa.":"Beri skor essay, lalu tekan Terbitkan nilai."}</span>`;
-      LT.toast(terbuka?"Nilai diterbitkan":"Sesi ditutup, PG dihitung","ok");
+      $("nMsg").innerHTML=`<span style="color:var(--ok)">Selesai: ${ps.length} siswa dinilai. ${terbuka?"Nilai sudah bisa dilihat siswa.":UHE?"Beri skor essay, lalu tekan Terbitkan nilai.":"Nilai PG terlihat siswa otomatis pada "+tglBuka().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})+", atau tekan Tampilkan nilai ke siswa."}</span>`;
+      LT.toast(terbuka?"Nilai diterbitkan":"Sesi ditutup dan dinilai","ok");
     }catch(e){$("nMsg").textContent="Gagal menilai: "+(e.code||e.message);LT.toast("Gagal menilai","gagal");}
     b.disabled=false;
   }
