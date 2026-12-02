@@ -473,6 +473,18 @@ function mediaHtml(list){
   window.addEventListener("blur",()=>setTimeout(()=>{if(document.activeElement?.tagName==="IFRAME")return;langgar("pindah jendela");},50));
   document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&aktif&&document.fullscreenEnabled)langgar("keluar layar penuh");});
   window.addEventListener("popstate",()=>{if(aktif)history.pushState({u:1},"");});
+  // layar terbagi / jendela mengambang: ukuran halaman tiba-tiba jauh lebih kecil dari layar HP
+  const ketik=()=>/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName||"");
+  const layarKecil=()=>{const sw=Math.min(screen.width,screen.height),sh=Math.max(screen.width,screen.height),w=Math.min(innerWidth,innerHeight),h=Math.max(innerWidth,innerHeight);
+    return w<sw*0.85||(h<sh*0.6&&!ketik());};
+  let kecilTadi=null;
+  window.addEventListener("resize",()=>{if(!aktif){kecilTadi=null;return;}const k=layarKecil();
+    if(kecilTadi===null){kecilTadi=k;return;}if(k&&!kecilTadi)langgar("layar dibagi / jendela mengambang");kecilTadi=k;});
+  // cadangan: halaman tidak lagi memegang fokus (panel notifikasi, Google Lens, jendela lain di atasnya)
+  let tanpaFokus=0;
+  setInterval(()=>{if(!aktif||!$("ovWarn").hidden||document.querySelector(".lt-ov")){tanpaFokus=0;return;}
+    if(document.hasFocus()){tanpaFokus=0;if(kecilTadi===null)kecilTadi=layarKecil();return;}
+    if(++tanpaFokus===2&&Date.now()-lastV>3000)langgar("halaman kehilangan fokus");},1000);
   ["contextmenu","copy","cut","paste","selectstart","dragstart"].forEach(ev=>document.addEventListener(ev,e=>{if(aktif||ev==="contextmenu")if(!(e.target.closest&&(e.target.closest("input")||(ev!=="paste"&&e.target.closest("textarea")))))e.preventDefault();}));
   window.addEventListener("beforeunload",e=>{if(aktif){e.preventDefault();e.returnValue="";}});
 }
