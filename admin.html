@@ -110,6 +110,8 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         <button class="btn ghost" id="dPw" type="button">Unduh password guru</button>
         <button class="btn ghost" id="dPwS" type="button">Unduh password peserta didik per kelas</button>
         <button class="btn ghost" id="dKartu" type="button">🖨 Cetak kartu ujian</button>
+        <button class="btn ghost" id="dFotoAlumni" type="button">Hapus foto peserta didik nonaktif</button>
+        <button class="btn ghost" id="dFotoSemua" type="button" style="color:var(--danger)">Hapus semua foto</button>
       </div>
       <p class="note" id="dInfo" style="margin-top:8px"></p>
     </div>
@@ -499,6 +501,26 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   };
   const ruangKartu=x=>x.ruangUjian&&x.ruangUjian.periode===Kartu.periode()?{ruang:x.ruangUjian.ruang,nomor:x.ruangUjian.nomor}:{};
 
+  // ---------- bersihkan foto ----------
+  async function hapusFoto(saring,b){
+    b.disabled=true;const o=b.textContent;b.textContent="Menghapus…";
+    try{const snap=await db.collection("fotoSiswa").get();const ids=snap.docs.map(d=>d.id).filter(saring);
+      for(let i=0;i<ids.length;i+=400){const bt=db.batch();ids.slice(i,i+400).forEach(id=>bt.delete(db.collection("fotoSiswa").doc(id)));await bt.commit();}
+      LT.toast(ids.length?ids.length+" foto dihapus":"Tidak ada foto yang perlu dihapus","ok");}
+    catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
+    b.disabled=false;b.textContent=o;
+  }
+  $("dFotoAlumni").onclick=async()=>{
+    const l=await semuaSiswaSemua();const non=new Set(l.filter(x=>x.aktif===false).map(x=>x.uid));
+    if(!await LT.konfirmasi("Hapus foto peserta didik nonaktif?",`Foto milik ${non.size} akun nonaktif (alumni/pindah) dihapus permanen.`,"Hapus",true))return;
+    hapusFoto(id=>non.has(id),$("dFotoAlumni"));
+  };
+  $("dFotoSemua").onclick=async()=>{
+    if(!await LT.yakinHapus("semua pas foto","Seluruh foto peserta didik dihapus. Semua peserta didik bisa mengunggah foto baru lagi."))return;
+    hapusFoto(()=>true,$("dFotoSemua"));
+  };
+  async function semuaSiswaSemua(){if(!daftar.siswa){const snap=await db.collection("users").where("peran","==","siswa").get();daftar.siswa=snap.docs.map(d=>({uid:d.id,...d.data()}));}return daftar.siswa;}
+
   $("dKartu").onclick=async()=>{
     const k=$("dKelas").value;if(!k)return LT.toast("Pilih satu kelas dulu di saringan kelas","gagal");
     const b=$("dKartu");b.disabled=true;
@@ -510,12 +532,12 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     }catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
     b.disabled=false;
   };
-  $("dPeran").onchange=()=>{$("dPw").hidden=$("dPeran").value!=="guru";$("dPwS").hidden=$("dKartu").hidden=$("dPeran").value!=="siswa";$("dKelas").value="";daftar[$("dPeran").value]?(isiKelas(),gambarDaftar()):muatDaftar();};
+  $("dPeran").onchange=()=>{$("dPw").hidden=$("dPeran").value!=="guru";$("dPwS").hidden=$("dKartu").hidden=$("dFotoAlumni").hidden=$("dFotoSemua").hidden=$("dPeran").value!=="siswa";$("dKelas").value="";daftar[$("dPeran").value]?(isiKelas(),gambarDaftar()):muatDaftar();};
   ["dKelas","dAktif"].forEach(i=>$(i).onchange=gambarDaftar);$("dCari").oninput=gambarDaftar;$("dMuat").onclick=muatDaftar;
   $("dBody").addEventListener("click",async e=>{
     const b=e.target.closest("button[data-foto]");if(!b)return;e.stopImmediatePropagation();
     const x=(daftar.siswa||[]).find(y=>y.uid===b.dataset.foto);
-    if(!await LT.konfirmasi("Reset pas foto?",`Foto ${x?.nama||"peserta didik ini"} dihapus dan kesempatan unggahnya kembali menjadi 2 kali.`,"Reset foto",true))return;
+    if(!await LT.konfirmasi("Reset pas foto?",`Foto ${x?.nama||"peserta didik ini"} dihapus. Peserta didik bisa mengunggah foto baru lagi.`,"Reset foto",true))return;
     try{await db.collection("fotoSiswa").doc(b.dataset.foto).delete();LT.toast("Foto direset","ok");}catch(err){LT.toast("Gagal: "+(err.code||err.message),"gagal");}
   },true);
   $("dBody").onclick=async e=>{

@@ -298,11 +298,12 @@ function mediaHtml(list){
   const ruangSaya=()=>me.ruangUjian&&me.ruangUjian.periode===Kartu.periode()?{ruang:me.ruangUjian.ruang,nomor:me.ruangUjian.nomor}:{};
   const dataKartu=()=>({...ruangSaya(),nama:me.nama,nisn:me.nisn,kelas:me.kelas,ttl:ttl(),password:rahasiaSaya?.pw||(rahasiaSaya?.ddmm?"limata"+rahasiaSaya.ddmm:""),foto:fotoDoc?.data||null});
   const fotoRef=()=>db.collection("fotoSiswa").doc(user.uid);
+  const taIni=()=>{const d=new Date(),y=d.getUTCFullYear();return d.getUTCMonth()+1>=7?y+"/"+(y+1):(y-1)+"/"+y;};
   function infoFoto(){
-    const n=fotoDoc?.jumlah||0,sisa=Math.max(0,2-n);
-    $("pFotoBtn").textContent=n?"📷 Ganti pas foto":"📷 Unggah pas foto";
-    $("pFotoBtn").style.opacity=sisa?"":".5";$("pFotoBtn").style.pointerEvents=sisa?"":"none";
-    $("pFotoInfo").textContent=sisa?`Sisa kesempatan unggah: ${sisa} kali. Foto baru menggantikan foto lama.`:"Kesempatan unggah sudah habis. Minta admin sekolah untuk mengganti foto.";
+    const ada=!!fotoDoc?.data,bisa=fotoDoc?.ta!==taIni();
+    $("pFotoBtn").textContent=ada?"📷 Ganti pas foto":"📷 Unggah pas foto";
+    $("pFotoBtn").style.opacity=bisa?"":".5";$("pFotoBtn").style.pointerEvents=bisa?"":"none";
+    $("pFotoInfo").textContent=bisa?`Foto bisa diunggah sekali setiap tahun ajaran (${taIni()}). Pilih foto terbaikmu.`:`Foto tahun ajaran ${taIni()} sudah diunggah. Bisa diganti lagi tahun ajaran berikutnya.`;
   }
   async function bukaProfil(){
     show("vProfil");scrollTo(0,0);
@@ -331,13 +332,12 @@ function mediaHtml(list){
     const f=$("pFoto").files[0];$("pFoto").value="";if(!f)return;
     try{
       const {data,kb}=await kompresFoto(f);
-      const sisa=2-(fotoDoc?.jumlah||0)-1;
+
       $("pKartu").innerHTML=Kartu.kartu({...dataKartu(),foto:data});
-      if(!await LT.konfirmasi("Simpan foto ini?",`Ukuran setelah dikecilkan ${kb} KB. ${sisa>0?"Setelah ini sisa 1 kali ganti foto.":"Ini kesempatan terakhir, foto tidak bisa diganti lagi."}`,"Simpan foto")){ $("pKartu").innerHTML=Kartu.kartu(dataKartu());return;}
-      const n=(fotoDoc?.jumlah||0)+1;
-      await fotoRef().set({data,jumlah:n,diperbarui:FV.serverTimestamp()});
-      fotoDoc={data,jumlah:n};$("pKartu").innerHTML=Kartu.kartu(dataKartu());infoFoto();LT.toast("Foto tersimpan","ok");
-    }catch(e){$("pKartu").innerHTML=Kartu.kartu(dataKartu());LT.toast(e.code==="permission-denied"?"Kesempatan unggah sudah habis":(e.message||"Gagal menyimpan foto"),"gagal");}
+      if(!await LT.konfirmasi("Simpan foto ini?",`Ukuran setelah dikecilkan ${kb} KB. Foto ini dipakai selama tahun ajaran ${taIni()} dan baru bisa diganti tahun ajaran berikutnya.`,"Simpan foto")){ $("pKartu").innerHTML=Kartu.kartu(dataKartu());return;}
+      await fotoRef().set({data,ta:taIni(),diperbarui:FV.serverTimestamp()});
+      fotoDoc={data,ta:taIni()};$("pKartu").innerHTML=Kartu.kartu(dataKartu());infoFoto();LT.toast("Foto tersimpan","ok");
+    }catch(e){$("pKartu").innerHTML=Kartu.kartu(dataKartu());LT.toast(e.code==="permission-denied"?"Foto tahun ajaran ini sudah diunggah":(e.message||"Gagal menyimpan foto"),"gagal");}
   };
   $("pCetak").onclick=()=>Kartu.cetak([dataKartu()]);
 

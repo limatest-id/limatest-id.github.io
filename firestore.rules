@@ -18,6 +18,12 @@ service cloud.firestore {
     function admin() { return masuk() && profil().peran == 'admin'; }
     function guru()  { return masuk() && (profil().peran == 'guru' || profil().peran == 'admin'); }
     function siswa() { return masuk() && profil().peran == 'siswa'; }
+    // tahun ajaran berjalan, cth. '2026/2027' (Juli s.d. Juni)
+    function taSekarang() {
+      return request.time.month() >= 7
+        ? string(request.time.year()) + '/' + string(request.time.year() + 1)
+        : string(request.time.year() - 1) + '/' + string(request.time.year());
+    }
     function sesiDoc(sid) {
       return get(/databases/$(database)/documents/sesi/$(sid)).data;
     }
@@ -49,7 +55,7 @@ service cloud.firestore {
       allow write: if admin();
     }
 
-    // Pas foto siswa (maks. ±25 KB). Dibaca siswa itu sendiri, wali kelasnya & admin. Siswa boleh mengunggah 2 kali.
+    // Pas foto siswa (maks. ±25 KB). Dibaca siswa itu sendiri, wali kelasnya & admin. Siswa boleh mengunggah sekali tiap tahun ajaran.
     match /fotoSiswa/{uid} {
       allow read: if admin() || (masuk() && request.auth.uid == uid)
         || (guru() && profil().get('waliKelas', '') != ''
@@ -57,10 +63,10 @@ service cloud.firestore {
       allow delete: if admin();
       allow create, update: if admin()
         || (siswa() && request.auth.uid == uid
-            && request.resource.data.keys().hasOnly(['data', 'jumlah', 'diperbarui'])
+            && request.resource.data.keys().hasOnly(['data', 'ta', 'diperbarui'])
             && request.resource.data.data is string && request.resource.data.data.size() < 40000
-            && request.resource.data.jumlah == (resource == null ? 1 : resource.data.jumlah + 1)
-            && request.resource.data.jumlah <= 2);
+            && request.resource.data.ta == taSekarang()
+            && (resource == null || resource.data.get('ta', '') != taSekarang()));
     }
 
     match /guruEmail/{email} {
