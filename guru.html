@@ -125,7 +125,8 @@ ESSAY
   </div>
 
   <div class="card">
-    <h2>Soal tersimpan</h2>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin-right:auto">Soal tersimpan</h2>
+      <label style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer"><input type="checkbox" id="lihatArsip" style="width:18px;height:18px"> Tampilkan arsip <span id="nArsip"></span></label></div>
     <div class="list" id="list"><p class="sub">Memuat…</p></div>
   </div>
 </section>
@@ -402,16 +403,21 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
   async function muatDaftar(){
     try{
       const snap=await db.collection("bankSoal").orderBy("dibuat","desc").limit(100).get();
-      const rows=[];snap.forEach(d=>{const x=d.data();if(me.peran==="admin"||x.pembuat===uidSaya||me.mapel?.includes(x.mapel))rows.push([d.id,x]);});
+      const semua=[];snap.forEach(d=>{const x=d.data();if(me.peran==="admin"||x.pembuat===uidSaya||me.mapel?.includes(x.mapel))semua.push([d.id,x]);});
+      const nA=semua.filter(([,x])=>x.arsip).length;$("nArsip").textContent=nA?"("+nA+")":"";
+      const rows=semua.filter(([,x])=>$("lihatArsip").checked||!x.arsip);
       $("list").innerHTML=rows.length?rows.map(([id,x])=>`<div class="item"><div><b>${esc(x.mapel)} · Kelas ${esc(x.jenjang)}</b>
         <small>${esc(x.periode)} · ${x.jumlahPG} PG, ${x.jumlahEssay} essay · ${esc(x.namaPembuat)}${x.dibuat?" · "+x.dibuat.toDate().toLocaleDateString("id-ID"):""}</small></div>
-        <button class="btn ghost sm" data-edit="${esc(id)}">Buka &amp; edit</button><button class="btn ghost sm" data-del="${esc(id)}">Hapus</button></div>`).join(""):'<p class="sub">Belum ada soal.</p>';
+        <button class="btn ghost sm" data-edit="${esc(id)}">Buka &amp; edit</button><button class="btn ghost sm" data-arsip="${esc(id)}" data-v="${x.arsip?"0":"1"}">${x.arsip?"Keluarkan dari arsip":"Arsipkan"}</button><button class="btn ghost sm" data-del="${esc(id)}" style="color:var(--danger)">Hapus</button></div>`).join(""):(nA?'<p class="sub">Semua bank soal ada di arsip.</p>':'<p class="sub">Belum ada soal.</p>');
     }catch(e){$("list").innerHTML=`<p class="msg">Gagal memuat: ${esc(e.code||e.message)}</p>`;}
   }
+  $("lihatArsip").onchange=()=>muatDaftar();
   $("list").onclick=async e=>{
     if(e.target.dataset?.edit)return bukaBank(e.target.dataset.edit);
+    if(e.target.dataset?.arsip){const v=e.target.dataset.v==="1";e.target.disabled=true;
+      try{await db.collection("bankSoal").doc(e.target.dataset.arsip).update({arsip:v});muatDaftar();LT.toast(v?"Dipindah ke arsip":"Dikeluarkan dari arsip","ok");}catch(err){e.target.disabled=false;LT.toast("Gagal: "+(err.code||err.message),"gagal");}return;}
     const id=e.target.dataset?.del;if(!id)return;
-    if(!await LT.konfirmasi("Hapus bank soal?","Soal, gambar dan kunci jawabannya dihapus permanen.","Hapus",true))return;
+    if(!await LT.yakinHapus("bank soal ini","Soal, gambar, dan kunci jawabannya dihapus. Jadwal ujian yang memakai bank ini tidak bisa dinilai lagi."))return;
     e.target.disabled=true;
     try{
       const g=await db.collection("bankSoal").doc(id).collection("gambar").get();

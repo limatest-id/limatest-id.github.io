@@ -110,7 +110,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
 
   async function muatBank(){
     const snap=await db.collection("bankSoal").orderBy("dibuat","desc").limit(100).get();
-    banks=[];snap.forEach(d=>{const x=d.data();if(me.peran==="admin"||x.pembuat===uidSaya||me.mapel?.includes(x.mapel))banks.push({id:d.id,...x});});
+    banks=[];snap.forEach(d=>{const x=d.data();if(x.arsip)return;if(me.peran==="admin"||x.pembuat===uidSaya||me.mapel?.includes(x.mapel))banks.push({id:d.id,...x});});
     $("bank").innerHTML=banks.length?banks.map((b,i)=>`<option value="${i}">${esc(b.mapel)} · Kelas ${esc(b.jenjang)} · ${esc(b.periode)} (${b.jumlahPG} PG)</option>`).join(""):'<option value="">Belum ada bank soal – unggah dulu di halaman Bank soal</option>';
     $("buat").disabled=!banks.length;gambarKelas();
   }
@@ -177,8 +177,9 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
   $("list").onclick=async e=>{
     const t=e.target.closest("button[data-a]");if(!t)return;
     const id=t.dataset.id,a=t.dataset.a,ref=db.collection("sesi").doc(id);
-    const tanya={selesai:["Akhiri ujian sekarang?","Siswa tidak bisa menjawab lagi.","Ya, akhiri",true],hapus:["Hapus jadwal ini?","Jadwal, token, dan data jawaban peserta dihapus permanen. Rekap Excel tidak bisa diunduh lagi. Nilai yang sudah muncul di akun siswa tetap ada.","Hapus permanen",true],token:["Ganti token?","Token lama tidak berlaku untuk siswa yang belum masuk.","Ganti"]}[a];
+    const tanya={selesai:["Akhiri ujian sekarang?","Siswa tidak bisa menjawab lagi.","Ya, akhiri",true],token:["Ganti token?","Token lama tidak berlaku untuk siswa yang belum masuk.","Ganti"]}[a];
     if(tanya&&!await LT.konfirmasi(...tanya))return;
+    if(a==="hapus"&&!await LT.yakinHapus("jadwal ini","Jadwal, token, dan jawaban peserta dihapus. Rekap Excel tidak bisa diunduh lagi. Nilai di akun siswa tetap ada."))return;
     t.disabled=true;
     try{
       if(a==="selesai")await ref.update({status:"selesai",selesai:FV.serverTimestamp()});
