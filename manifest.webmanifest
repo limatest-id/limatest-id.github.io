@@ -1,14 +1,20 @@
 {
+  "id": "/",
   "name": "limatest – Ujian Digital SMP Negeri 5 Kota Tangerang",
   "short_name": "limatest",
-  "start_url": "./",
-  "scope": "./",
+  "description": "Aplikasi ujian digital SMP Negeri 5 Kota Tangerang: PTS dan ulangan harian untuk siswa dan guru.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ffffff",
   "theme_color": "#1D5FBF",
+  "categories": ["education"],
   "icons": [
-    {"src": "ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {"src": "ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }
