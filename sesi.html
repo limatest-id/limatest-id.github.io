@@ -74,7 +74,8 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
   </div>
 
   <div class="card">
-    <h2>Jadwal ujian</h2>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin-right:auto">Jadwal ujian</h2>
+      <label style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer"><input type="checkbox" id="lihatArsip" style="width:18px;height:18px"> Tampilkan arsip <span id="nArsip"></span></label></div>
     <div class="list" id="list"><p class="sub">Memuat…</p></div>
   </div>
 </section>
@@ -157,7 +158,8 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
     setInterval(gambarDaftar,30000);
   }
   function gambarDaftar(){
-    const rows=rowsCache,hari={};rows.forEach(r=>{const k=new Date(JM(r)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});(hari[k]=hari[k]||[]).push(r);});
+    const lihat=$("lihatArsip").checked,nA=rowsCache.filter(r=>r.arsip).length;$("nArsip").textContent=nA?"("+nA+")":"";
+    const rows=rowsCache.filter(r=>lihat||!r.arsip),hari={};rows.forEach(r=>{const k=new Date(JM(r)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});(hari[k]=hari[k]||[]).push(r);});
     $("list").innerHTML=rows.length?Object.entries(hari).map(([h,rs])=>`<h3 style="margin:10px 0 4px;font-size:16px">${esc(h)}</h3>`+rs.map(r=>{const k=keadaan(r);
       return `<div class="s"><div><b>${esc(r.mapel)} · Kelas ${esc(r.jenjang)}</b><span class="st ${k==="terjadwal"?"menunggu":k}">${k}</span>
         <small>${jam(JM(r))}–${jam(JS(r))} · ${esc(r.kelas.join(", "))}${r.agama?" · siswa "+esc(r.agama):""} · ${r.jumlahPG} PG · batas pelanggaran ${r.batasPelanggaran}</small></div>
@@ -166,21 +168,27 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
           ${k!=="terjadwal"?`<a class="btn ${k==="berjalan"?"ok":"ghost"} sm" href="monitor.html?id=${r.id}" style="text-decoration:none">${k==="berjalan"?"Monitor":"Monitor & nilai"}</a>`:""}
           ${k!=="selesai"?`<button class="btn ghost sm" data-a="token" data-id="${r.id}">Ganti token</button>`:""}
           ${k==="berjalan"?`<button class="btn ghost sm" data-a="selesai" data-id="${r.id}">Akhiri lebih awal</button>`:""}
-          ${k==="terjadwal"?`<button class="btn ghost sm" data-a="hapus" data-id="${r.id}">Hapus</button>`:""}
-        </div></div>`;}).join("")).join(""):'<p class="sub">Belum ada jadwal.</p>';
+          ${k==="selesai"?`<button class="btn ghost sm" data-a="${r.arsip?"buka":"arsip"}" data-id="${r.id}">${r.arsip?"Keluarkan dari arsip":"Arsipkan"}</button>`:""}
+          ${k!=="berjalan"?`<button class="btn ghost sm" data-a="hapus" data-id="${r.id}" style="color:var(--danger)">Hapus</button>`:""}
+        </div></div>`;}).join("")).join(""):(nA&&!lihat?'<p class="sub">Semua jadwal ada di arsip.</p>':'<p class="sub">Belum ada jadwal.</p>');
   }
 
+  $("lihatArsip").onchange=()=>gambarDaftar();
   $("list").onclick=async e=>{
     const t=e.target.closest("button[data-a]");if(!t)return;
     const id=t.dataset.id,a=t.dataset.a,ref=db.collection("sesi").doc(id);
-    const tanya={selesai:["Akhiri ujian sekarang?","Siswa tidak bisa menjawab lagi.","Ya, akhiri",true],hapus:["Hapus jadwal ini?","Jadwal dan tokennya dihapus.","Hapus",true],token:["Ganti token?","Token lama tidak berlaku untuk siswa yang belum masuk.","Ganti"]}[a];
+    const tanya={selesai:["Akhiri ujian sekarang?","Siswa tidak bisa menjawab lagi.","Ya, akhiri",true],hapus:["Hapus jadwal ini?","Jadwal, token, dan data jawaban peserta dihapus permanen. Rekap Excel tidak bisa diunduh lagi. Nilai yang sudah muncul di akun siswa tetap ada.","Hapus permanen",true],token:["Ganti token?","Token lama tidak berlaku untuk siswa yang belum masuk.","Ganti"]}[a];
     if(tanya&&!await LT.konfirmasi(...tanya))return;
     t.disabled=true;
     try{
       if(a==="selesai")await ref.update({status:"selesai",selesai:FV.serverTimestamp()});
       if(a==="token"){const tk=token();await ref.collection("rahasia").doc("token").set({token:tk});tokens[id]=tk;await ref.update({tokenDiganti:FV.serverTimestamp()});}
-      if(a==="hapus"){const p=await ref.collection("paket").get();const b=db.batch();p.forEach(d=>b.delete(d.ref));b.delete(ref.collection("rahasia").doc("token"));b.delete(ref);await b.commit();}
-      LT.toast({selesai:"Ujian diakhiri",token:"Token diganti",hapus:"Jadwal dihapus"}[a],"ok");gambarDaftar();
+      if(a==="arsip"||a==="buka")await ref.update({arsip:a==="arsip"});
+      if(a==="hapus"){
+        const ps=await ref.collection("peserta").get();
+        for(let i=0;i<ps.docs.length;i+=450){const b=db.batch();ps.docs.slice(i,i+450).forEach(d=>b.delete(d.ref));await b.commit();}
+        const p=await ref.collection("paket").get();const b=db.batch();p.forEach(d=>b.delete(d.ref));b.delete(ref.collection("rahasia").doc("token"));b.delete(ref);await b.commit();}
+      LT.toast({selesai:"Ujian diakhiri",token:"Token diganti",hapus:"Jadwal dihapus",arsip:"Dipindah ke arsip",buka:"Dikeluarkan dari arsip"}[a],"ok");gambarDaftar();
     }catch(err){t.disabled=false;LT.toast("Gagal: "+(err.code||err.message),"gagal");}
   };
 }
