@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>limatest – Nilai kelas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1D5FBF">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="stylesheet" href="gaya.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font-size:15px;line-height:1.5;padding:20px max(4vw,16px) 48px}
+main{max-width:1100px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+h1{margin:0 0 4px;font-size:28px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+select,.btn{font:inherit;font-size:15px;min-height:42px;border-radius:10px}
+select{padding:8px 12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.btn{padding:8px 16px;border:0;color:#fff;font-weight:700;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--field);border-radius:12px;padding:10px 14px}.stat b{display:block;font-size:24px;color:var(--blue-d);font-variant-numeric:tabular-nums}.stat span{font-size:13px;color:var(--muted)}
+.scroll{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:var(--field);color:var(--blue-d);font-weight:700;position:sticky;top:0}
+td.n,th.n{text-align:center}
+td.kosong{color:var(--danger);text-align:center;font-weight:700}
+td.rata{font-weight:800;color:var(--blue-d);text-align:center}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<header class="appbar" data-judul="Nilai kelas" data-kembali="beranda.html" data-kembali-teks="Beranda"></header>
+<script src="umum.js"></script>
+<div class="card" id="gate"><p class="sub" id="gateMsg">Memeriksa akun…</p></div>
+
+<section id="app" hidden>
+  <div class="card">
+    <div class="row">
+      <div style="margin-right:auto"><h1 id="judul"></h1><p class="sub">Rekap nilai PG semua mapel. Essay dinilai di kertas.</p></div>
+      <select id="periode"></select>
+      <button class="btn" id="unduh" type="button">Unduh Excel</button>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="scroll"><table><thead id="th"></thead><tbody id="tb"><tr><td>Memuat…</td></tr></tbody></table></div>
+  <p class="note">"–" berarti siswa belum punya nilai di mapel itu: belum ikut ujian, atau sesinya belum dinilai guru mapel.</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+  firebase.initializeApp({apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"});
+  const auth=firebase.auth(),db=firebase.firestore();
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let kelas="",siswa=[],hasil=[],tabel=null;
+
+  auth.onAuthStateChanged(async u=>{
+    if(!u){location.replace("./");return;}
+    try{
+      let snap=await db.collection("users").doc(u.uid).get();
+      if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists)snap=await db.collection("users").doc(m.data().uid).get();}
+      const me=snap.data();
+      if(!me||!["guru","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
+      LT.setWho(LT.sapaan(me));
+      kelas=new URLSearchParams(location.search).get("kelas")||me.waliKelas||"";
+      if(me.peran!=="admin")kelas=me.waliKelas||"";
+      if(!kelas){$("gateMsg").textContent="Akun ini tidak tercatat sebagai wali kelas.";return;}
+      $("judul").textContent="Nilai kelas "+kelas;
+      $("gate").hidden=true;$("app").hidden=false;
+      const [ss,hs]=await Promise.all([
+        db.collection("users").where("peran","==","siswa").where("kelas","==",kelas).get(),
+        db.collection("hasil").where("kelas","==",kelas).get()]);
+      siswa=ss.docs.map(d=>({uid:d.id,...d.data()})).filter(x=>x.aktif!==false).sort((a,b)=>String(a.nama).localeCompare(b.nama,"id"));
+      hasil=hs.docs.map(d=>d.data());
+      const per=[...new Set(hasil.map(h=>h.periode||"Tanpa periode"))].sort().reverse();
+      $("periode").innerHTML=per.length?per.map(p=>`<option>${esc(p)}</option>`).join(""):"<option>Belum ada nilai</option>";
+      gambar();
+    }catch(e){$("gateMsg").textContent="Gagal memuat: "+(e.code||e.message);$("gate").hidden=false;$("app").hidden=true;}
+  });
+
+  function gambar(){
+    const p=$("periode").value,hs=hasil.filter(h=>(h.periode||"Tanpa periode")===p);
+    const mapel=[...new Set(hs.map(h=>h.mapel))].sort((a,b)=>a.localeCompare(b,"id"));
+    const nilai={};hs.forEach(h=>{(nilai[h.uid]=nilai[h.uid]||{})[h.mapel]=h.nilai;});
+    // siswa yang punya nilai tapi tidak ada di daftar aktif (misal pindah kelas) tetap ditampilkan
+    const daftar=[...siswa];hs.forEach(h=>{if(!daftar.some(s=>s.uid===h.uid))daftar.push({uid:h.uid,nama:h.nama,nisn:h.nisn});});
+    const baris=daftar.map(s=>{const n=mapel.map(m=>nilai[s.uid]?.[m]);const ada=n.filter(v=>typeof v==="number");
+      return {s,n,rata:ada.length?Math.round(ada.reduce((a,b)=>a+b,0)/ada.length*10)/10:null,kurang:n.length-ada.length};});
+    tabel={p,mapel,baris};
+    $("th").innerHTML="<tr><th>No</th><th>NISN</th><th>Nama</th>"+mapel.map(m=>`<th class="n">${esc(m)}</th>`).join("")+'<th class="n">Rata-rata</th></tr>';
+    $("tb").innerHTML=baris.length?baris.map((b,i)=>`<tr><td>${i+1}</td><td>${esc(b.s.nisn)}</td><td>${esc(b.s.nama)}</td>`+
+      b.n.map(v=>typeof v==="number"?`<td class="n">${v}</td>`:'<td class="kosong">–</td>').join("")+`<td class="rata">${b.rata??"–"}</td></tr>`).join("")
+      :`<tr><td colspan="${mapel.length+4}" style="color:var(--muted)">Belum ada siswa.</td></tr>`;
+    const rataK=baris.filter(b=>b.rata!==null),belum=baris.filter(b=>b.kurang>0).length;
+    $("stats").innerHTML=[["Siswa",baris.length],["Mapel dinilai",mapel.length],["Rata-rata kelas",rataK.length?Math.round(rataK.reduce((a,b)=>a+b.rata,0)/rataK.length*10)/10:"–"],["Siswa belum lengkap",belum]]
+      .map(([l,v])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+  }
+  $("periode").onchange=gambar;
+  $("unduh").onclick=()=>{
+    if(!tabel?.baris.length)return LT.toast("Belum ada data","gagal");
+    const data=tabel.baris.map((b,i)=>{const o={No:i+1,NISN:b.s.nisn||"",Nama:b.s.nama||""};tabel.mapel.forEach((m,j)=>o[m]=b.n[j]??"");o["Rata-rata"]=b.rata??"";return o;});
+    const ws=XLSX.utils.json_to_sheet(data);ws["!cols"]=[{wch:5},{wch:14},{wch:34},...tabel.mapel.map(()=>({wch:12})),{wch:10}];
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,("Kelas "+kelas).slice(0,31));
+    XLSX.writeFile(wb,`Nilai_${kelas}_${tabel.p}.xlsx`.replace(/[\\/:*?"<>|\s]+/g,"_"));
+  };
+}
+</script>
+</body>
+</html>

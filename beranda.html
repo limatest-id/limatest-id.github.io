@@ -89,6 +89,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
         step(1,"Bank soal",banks.length?"bank soal tersimpan":"Unggah atau tulis soal",banks.length||"", "guru.html")+
         step(2,"Jadwal ujian",hariIni.length?"jadwal hari ini":"Atur tanggal, jam & token",hariIni.length||"","sesi.html")+
         step(3,"Monitor & nilai",jalan.length?"ujian sedang berlangsung":"Pantau, nilai, unduh rekap",jalan.length||"",jalan.length===1?"monitor.html?id="+jalan[0].id:"sesi.html",jalan.length?"live":"")+
+        (me.waliKelas?step("★","Nilai kelas "+esc(me.waliKelas),"Rekap nilai semua mapel","","wali.html"):"")+
         (me.peran==="admin"?step(4,"Data siswa & guru","Unggah & kelola akun","","admin.html","adm"):"");
       $("hari").innerHTML=hariIni.length?hariIni.map(x=>{const k=keadaan(x);return `<div class="item"><div class="tm">${jam(JM(x))}–${jam(JS(x))}</div>
         <div class="tx"><b>${esc(x.mapel)}</b><small>Kelas ${esc(x.kelas.join(", "))}</small></div><span class="st ${k}">${k}</span>
