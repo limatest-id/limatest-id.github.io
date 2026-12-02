@@ -88,15 +88,18 @@ code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 5px;
     <div class="grid">
       <div><label class="f" for="mapel">Mata pelajaran</label><select id="mapel"></select></div>
       <div><label class="f" for="jenjang">Kelas</label><select id="jenjang"><option value="7">Kelas 7</option><option value="8">Kelas 8</option><option value="9">Kelas 9</option></select></div>
-      <div><label class="f" for="periode">Periode ujian</label><select id="periode"></select></div>
+      <div><label class="f" for="jenis">Jenis penilaian</label><select id="jenis"><option value="PTS">PTS / STS</option><option value="UH">Ulangan Harian</option></select></div>
+      <div><label class="f" for="periode">Periode</label><select id="periode"></select></div>
+      <div id="judulBox" hidden><label class="f" for="judul">Nama ulangan</label><input type="text" id="judul" placeholder="cth. UH Bab 2 Bilangan" style="width:100%"></div>
     </div>
+    <p class="sub" id="aturan" style="margin:10px 0 0;font-size:13.5px"></p>
     <div class="row" style="margin-top:14px">
       <label class="file">📄 Pilih file Word (.docx)<input type="file" id="file" accept=".docx"></label>
       <button class="btn ghost" id="manual" type="button">✏️ Tulis soal satu per satu</button>
       <span id="fname" class="sub" style="margin:0"></span>
     </div>
     <details style="margin-top:14px"><summary>Format penulisan soal</summary>
-      <p class="sub" style="margin-top:8px">Tulis nomor dan huruf opsi secara manual (bukan penomoran otomatis Word). Opsi boleh A–D atau A–E. Setiap soal PG diakhiri baris <code>Kunci: B</code>. Essay ditulis di bawah judul <code>ESSAY</code> tanpa kunci. Gambar boleh disisipkan di bawah teks soal. Tabel dan rumus rumit sebaiknya dijadikan gambar. Video atau gambar dari internet: tempel link lengkap YouTube, TikTok, atau alamat gambar di baris soal.</p>
+      <p class="sub" style="margin-top:8px">Tulis nomor dan huruf opsi secara manual (bukan penomoran otomatis Word). Opsi boleh A–D atau A–E. Setiap soal PG diakhiri baris <code>Kunci: B</code>. Essay ditulis di bawah judul <code>ESSAY</code> tanpa kunci. Gambar boleh disisipkan di bawah teks soal. Rumus dari Equation Word (Insert → Equation) otomatis terbaca. Rumus juga boleh diketik LaTeX di antara tanda dolar, cth. <code>$\frac{1}{2}$</code> atau <code>$x^2$</code>. Rumus MathType dan tabel sebaiknya dijadikan gambar. Video atau gambar dari internet: tempel link lengkap YouTube, TikTok, atau alamat gambar di baris soal.</p>
       <pre style="white-space:pre-wrap;font-size:14px;margin:0">1. Teks pertanyaan ...
 A. Opsi pertama
 B. Opsi kedua
@@ -135,7 +138,7 @@ ESSAY
 <div class="ov" id="ed" hidden><div class="card">
   <h2 id="edJudul">Edit soal</h2>
   <label class="f" for="edQ">Teks soal</label>
-  <textarea id="edQ" placeholder="Tulis pertanyaan. Link YouTube/TikTok/gambar boleh ditempel di sini."></textarea>
+  <textarea id="edQ" placeholder="Tulis pertanyaan. Link YouTube/TikTok/gambar boleh ditempel di sini. Rumus: $\frac{1}{2}$, $x^2$"></textarea>
   <div class="thumbs" id="edImg"></div>
   <label class="mini" style="margin-top:8px">🖼 Tambah gambar soal<input type="file" id="edImgIn" accept="image/*" multiple></label>
   <div id="edOpsiBox">
@@ -148,6 +151,8 @@ ESSAY
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="rumus.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
@@ -226,9 +231,20 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
 
   // periode bawaan: semester dari tanggal hari ini
   // Periode: PTS sekarang + 6 PTS berikutnya (sekitar 3 tahun), otomatis bergeser tiap semester.
-  {const d=new Date();let y=d.getFullYear(),ganjil=d.getMonth()+1>=7;if(!ganjil)y--;const o=[];
-   for(let i=0;i<7;i++){o.push(`PTS ${ganjil?"Ganjil":"Genap"} ${y}/${y+1}`);if(!ganjil)y++;ganjil=!ganjil;}
-   $("periode").innerHTML=o.map(x=>`<option>${x}</option>`).join("");}
+  const SEMESTER=(()=>{const d=new Date();let y=d.getFullYear(),ganjil=d.getMonth()+1>=7;if(!ganjil)y--;const o=[];
+   for(let i=0;i<7;i++){o.push(`${ganjil?"Ganjil":"Genap"} ${y}/${y+1}`);if(!ganjil)y++;ganjil=!ganjil;}return o;})();
+  const IPA_MTK=m=>/matematika|ilmu pengetahuan alam|\bipa\b/i.test(m||"");
+  const targetPG=()=>IPA_MTK($("mapel").value)?30:40;
+  function aturJenis(simpanPilihan){
+    const uh=$("jenis").value==="UH",lama=$("periode").value;
+    $("periode").innerHTML=SEMESTER.map(x=>`<option>${uh?"UH":"PTS"} ${x}</option>`).join("");
+    if(simpanPilihan&&[...$("periode").options].some(o=>o.value===lama))$("periode").value=lama;
+    $("judulBox").hidden=!uh;
+    $("aturan").innerHTML=uh?"Jumlah PG dan essay bebas. Essay diketik siswa di aplikasi dan dinilai guru."
+      :`Ketentuan PTS: <b>${targetPG()} soal PG</b>${IPA_MTK($("mapel").value)?" (IPA & Matematika)":""} + <b>5 essay</b> (dikerjakan di kertas).`;
+    if(hasil&&!$("preview").hidden)tampil();
+  }
+  $("jenis").onchange=()=>aturJenis(false);
 
   auth.onAuthStateChanged(async u=>{
     if(!u){$("gateMsg").innerHTML='Silakan <a href="./">masuk</a> dulu.';return;}
@@ -241,6 +257,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       const daftar=me.peran==="admin"||!me.mapel?.length?MAPEL:[...new Set([...me.mapel])];
       $("mapel").innerHTML=daftar.map(x=>`<option>${esc(x)}</option>`).join("");
       if(me.jenjang?.length===1)$("jenjang").value=me.jenjang[0];
+      aturJenis(false);$("mapel").onchange=()=>aturJenis(true);
       $("gate").hidden=true;$("app").hidden=false;muatDaftar();
     }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);}
   });
@@ -252,7 +269,9 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.78));};
       im.onerror=()=>res(null);im.src=src;});
   }
+  let jumlahRumus=0;
   async function keBlok(buf){
+    try{const x=await docxRumus(buf);buf=x.buf;jumlahRumus=x.jumlah;}catch(e){jumlahRumus=0;}
     const r=await mammoth.convertToHtml({arrayBuffer:buf});
     const doc=new DOMParser().parseFromString("<div>"+r.value+"</div>","text/html");
     const out=[];
@@ -294,7 +313,9 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     const {pg,essay}=hasil;pg.forEach(x=>cek(x,"pg"));essay.forEach(x=>cek(x,"essay"));
     const bad=[...pg,...essay].filter(x=>x.masalah.length).length;
     const nImg=[...pg,...essay].reduce((n,x)=>n+x.img.length+(x.opsi||[]).reduce((m,o)=>m+o.img.length,0),0);
-    $("stats").innerHTML=[["Soal PG",pg.length,""],["Essay",essay.length,""],["Gambar",nImg,""],["Perlu diperbaiki",bad,bad?"bad":""]]
+    const uh=$("jenis").value==="UH",tPG=targetPG();
+    const kurangPG=!uh&&pg.length!==tPG,kurangE=!uh&&essay.length!==5;
+    $("stats").innerHTML=[["Soal PG"+(uh?"":" (ketentuan "+tPG+")"),pg.length,kurangPG?"bad":""],["Essay"+(uh?"":" (ketentuan 5)"),essay.length,kurangE?"bad":""],["Gambar",nImg,""],...(jumlahRumus?[["Rumus Word",jumlahRumus,""]]:[]),["Perlu diperbaiki",bad,bad?"bad":""]]
       .map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
     const im=a=>a.map(x=>`<img src="${x}" alt="">`).join("");
     const aksi=(j,i,n)=>`<div class="qa"><button class="btn ghost sm" data-q="edit" data-j="${j}" data-i="${i}">Edit</button><button class="btn ghost sm" data-q="up" data-j="${j}" data-i="${i}" ${i===0?"disabled":""}>↑</button><button class="btn ghost sm" data-q="down" data-j="${j}" data-i="${i}" ${i===n-1?"disabled":""}>↓</button><button class="btn ghost sm" data-q="del" data-j="${j}" data-i="${i}">Hapus</button></div>`;
@@ -302,10 +323,12 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       <ul class="opsi">${x.opsi.map((o,j)=>`<li class="${j===x.kunci?"key":""}">${br(o.teks)}${im(o.img)}${o.tetap?' <small>(tetap di bawah)</small>':""}</li>`).join("")}</ul>
       ${x.masalah.length?`<div class="warn">⚠ ${esc(x.masalah.join(", "))}</div>`:""}${aksi("pg",i,pg.length)}</div>`).join("")||'<p class="sub">Belum ada soal pilihan ganda.</p>')
       +`<button class="btn ghost" data-q="add" data-j="pg" style="margin-top:10px">+ Tambah soal pilihan ganda</button>`
-      +`<h2 style="margin-top:22px">Essay (dikerjakan di kertas)</h2>`+(essay.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(x.q)}${im(x.img)}${mediaHtml(x.media)}${x.masalah.length?`<div class="warn">⚠ ${esc(x.masalah.join(", "))}</div>`:""}${aksi("essay",i,essay.length)}</div>`).join("")||'<p class="sub">Belum ada soal essay.</p>')
+      +`<h2 style="margin-top:22px">Essay (${uh?"diketik siswa di aplikasi":"dikerjakan di kertas"})</h2>`+(essay.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(x.q)}${im(x.img)}${mediaHtml(x.media)}${x.masalah.length?`<div class="warn">⚠ ${esc(x.masalah.join(", "))}</div>`:""}${aksi("essay",i,essay.length)}</div>`).join("")||'<p class="sub">Belum ada soal essay.</p>')
       +`<button class="btn ghost" data-q="add" data-j="essay" style="margin-top:10px">+ Tambah soal essay</button>`;
-    $("save").disabled=!!bad||!pg.length;
-    $("save").textContent=bad?"Perbaiki dulu soal bertanda merah":!pg.length?"Tambahkan minimal 1 soal PG":editId?"Simpan perubahan":"Simpan ke bank soal";
+    const kosong=uh?!(pg.length||essay.length):!pg.length;
+    $("save").disabled=!!bad||kosong;
+    $("save").textContent=bad?"Perbaiki dulu soal bertanda merah":kosong?(uh?"Tambahkan minimal 1 soal":"Tambahkan minimal 1 soal PG"):editId?"Simpan perubahan":"Simpan ke bank soal";
+    LT.rumus($("qs"));
     $("pvJudul").textContent=editId?"Edit bank soal":"Pratinjau";
     $("preview").hidden=false;
   }
@@ -362,6 +385,11 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
   // ---------- simpan ----------
   $("save").onclick=async()=>{
     const periode=$("periode").value.trim();if(!periode){$("saveMsg").textContent="Isi periode ujian.";return;}
+    const jenis=$("jenis").value,judul=$("judul").value.trim();
+    if(jenis==="UH"&&!judul){$("saveMsg").textContent="Isi nama ulangan (cth. UH Bab 2).";$("judul").focus();return;}
+    if(jenis==="PTS"){const t=targetPG(),np=hasil.pg.length,ne=hasil.essay.length;
+      if(np!==t||ne!==5){const ket=[np!==t?`${np} soal PG (ketentuan ${t})`:"",ne!==5?`${ne} essay (ketentuan 5)`:""].filter(Boolean).join(" dan ");
+        if(!await LT.konfirmasi("Jumlah soal belum sesuai ketentuan PTS","Bank soal ini berisi "+ket+". Tetap simpan?","Simpan tetap",false,"Perbaiki dulu"))return;}}
     $("save").disabled=true;$("saveMsg").textContent="Menyimpan…";
     try{
       const ref=editId?db.collection("bankSoal").doc(editId):db.collection("bankSoal").doc(), gref=ref.collection("gambar");
@@ -374,7 +402,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       for(const [id,data] of gambar)await gref.doc(id).set({data});
       const ts=firebase.firestore.FieldValue.serverTimestamp();
       const b=db.batch();
-      const meta={mapel:$("mapel").value,jenjang:$("jenjang").value,periode,pg,essay,jumlahPG:pg.length,jumlahEssay:essay.length};
+      const meta={mapel:$("mapel").value,jenjang:$("jenjang").value,jenis,judul:jenis==="UH"?judul:"",periode,pg,essay,jumlahPG:pg.length,jumlahEssay:essay.length};
       if(editId)b.set(ref,{...meta,diubah:ts,diubahOleh:me.nama||""},{merge:true});
       else b.set(ref,{...meta,pembuat:uidSaya,namaPembuat:me.nama||"",dibuat:ts});
       b.set(db.collection("kunciJawaban").doc(ref.id),{kunci:hasil.pg.map(x=>x.kunci),dibuat:ts});
@@ -394,7 +422,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       hasil={pg:x.pg.map((q,i)=>({q:q.q,img:ambil(q.img),media:q.media||[],opsi:q.opsi.map(o=>({teks:o.teks,img:ambil(o.img)})),kunci:kunci[i]??null})),
              essay:(x.essay||[]).map(q=>({q:q.q,img:ambil(q.img),media:q.media||[]}))};
       if(![...$("mapel").options].some(o=>o.value===x.mapel))$("mapel").insertAdjacentHTML("beforeend",`<option>${esc(x.mapel)}</option>`);
-      $("mapel").value=x.mapel;$("jenjang").value=x.jenjang;if(![...$("periode").options].some(o=>o.value===x.periode))$("periode").insertAdjacentHTML("afterbegin",`<option>${esc(x.periode)}</option>`);$("periode").value=x.periode;editId=id;$("err").textContent="";
+      $("mapel").value=x.mapel;$("jenjang").value=x.jenjang;$("jenis").value=x.jenis||"PTS";$("judul").value=x.judul||"";aturJenis(false);jumlahRumus=0;if(![...$("periode").options].some(o=>o.value===x.periode))$("periode").insertAdjacentHTML("afterbegin",`<option>${esc(x.periode)}</option>`);$("periode").value=x.periode;editId=id;$("err").textContent="";
       tampil();$("preview").scrollIntoView({behavior:"smooth"});
     }catch(e){$("err").textContent="Gagal membuka: "+(e.code||e.message);}
   }
@@ -406,7 +434,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       const semua=[];snap.forEach(d=>{const x=d.data();if(me.peran==="admin"||x.pembuat===uidSaya||me.mapel?.includes(x.mapel))semua.push([d.id,x]);});
       const nA=semua.filter(([,x])=>x.arsip).length;$("nArsip").textContent=nA?"("+nA+")":"";
       const rows=semua.filter(([,x])=>$("lihatArsip").checked||!x.arsip);
-      $("list").innerHTML=rows.length?rows.map(([id,x])=>`<div class="item"><div><b>${esc(x.mapel)} · Kelas ${esc(x.jenjang)}</b>
+      $("list").innerHTML=rows.length?rows.map(([id,x])=>`<div class="item"><div><b>${x.jenis==="UH"?esc(x.judul||"Ulangan Harian")+" · ":""}${esc(x.mapel)} · Kelas ${esc(x.jenjang)}</b>
         <small>${esc(x.periode)} · ${x.jumlahPG} PG, ${x.jumlahEssay} essay · ${esc(x.namaPembuat)}${x.dibuat?" · "+x.dibuat.toDate().toLocaleDateString("id-ID"):""}</small></div>
         <button class="btn ghost sm" data-edit="${esc(id)}">Buka &amp; edit</button><button class="btn ghost sm" data-arsip="${esc(id)}" data-v="${x.arsip?"0":"1"}">${x.arsip?"Keluarkan dari arsip":"Arsipkan"}</button><button class="btn ghost sm" data-del="${esc(id)}" style="color:var(--danger)">Hapus</button></div>`).join(""):(nA?'<p class="sub">Semua bank soal ada di arsip.</p>':'<p class="sub">Belum ada soal.</p>');
     }catch(e){$("list").innerHTML=`<p class="msg">Gagal memuat: ${esc(e.code||e.message)}</p>`;}

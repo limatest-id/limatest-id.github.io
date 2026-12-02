@@ -77,7 +77,7 @@ service cloud.firestore {
               && request.resource.data.status == 'mengerjakan'
               && request.resource.data.token
                    == get(/databases/$(database)/documents/sesi/$(sid)/rahasia/token).data.token
-              && !request.resource.data.keys().hasAny(['nilai', 'jumlahBenar']));
+              && !request.resource.data.keys().hasAny(['nilai', 'jumlahBenar', 'skorEssay', 'totalEssay']));
         allow update: if guru()
           || (siswa() && request.auth.uid == uid && sesiBerjalanUntukSaya(sid)
               && !(resource.data.status in ['selesai', 'terkunci'])
@@ -87,7 +87,7 @@ service cloud.firestore {
                       && request.resource.data.status != 'mengerjakan'))
               && request.resource.data.pelanggaran >= resource.data.pelanggaran
               && !request.resource.data.diff(resource.data).affectedKeys()
-                   .hasAny(['nilai', 'jumlahBenar', 'urutanSoal', 'urutanOpsi', 'token', 'mulai']));
+                   .hasAny(['nilai', 'jumlahBenar', 'urutanSoal', 'urutanOpsi', 'token', 'mulai', 'skorEssay', 'totalEssay']));
         allow delete: if guru();
       }
     }

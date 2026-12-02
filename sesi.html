@@ -111,7 +111,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
   async function muatBank(){
     const snap=await db.collection("bankSoal").orderBy("dibuat","desc").limit(100).get();
     banks=[];snap.forEach(d=>{const x=d.data();if(x.arsip)return;if(me.peran==="admin"||x.pembuat===uidSaya||me.mapel?.includes(x.mapel))banks.push({id:d.id,...x});});
-    $("bank").innerHTML=banks.length?banks.map((b,i)=>`<option value="${i}">${esc(b.mapel)} · Kelas ${esc(b.jenjang)} · ${esc(b.periode)} (${b.jumlahPG} PG)</option>`).join(""):'<option value="">Belum ada bank soal – unggah dulu di halaman Bank soal</option>';
+    $("bank").innerHTML=banks.length?banks.map((b,i)=>`<option value="${i}">${b.jenis==="UH"?esc(b.judul||"UH")+" · ":""}${esc(b.mapel)} · Kelas ${esc(b.jenjang)} · ${esc(b.periode)} (${b.jumlahPG} PG)</option>`).join(""):'<option value="">Belum ada bank soal – unggah dulu di halaman Bank soal</option>';
     $("buat").disabled=!banks.length;gambarKelas();
   }
   function gambarKelas(){
@@ -138,7 +138,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
       for(const d of g.docs){batch.set(ref.collection("paket").doc(d.id),d.data());if(++n%20===0){await batch.commit();batch=db.batch();}}
       batch.set(ref.collection("paket").doc("soal"),{pg:b.pg,essay:b.essay||[]});
       batch.set(ref.collection("rahasia").doc("token"),{token:token()});
-      batch.set(ref,{mapel:b.mapel,jenjang:b.jenjang,periode:b.periode,bankSoal:b.id,kelas,agama:agamaDari(b.mapel),durasi,batasPelanggaran:batas,jadwalMulai:firebase.firestore.Timestamp.fromDate(mulai),jadwalSelesai:firebase.firestore.Timestamp.fromDate(selesai),
+      batch.set(ref,{mapel:b.mapel,jenjang:b.jenjang,periode:b.periode,jenis:b.jenis||"PTS",judul:b.judul||"",bankSoal:b.id,kelas,agama:agamaDari(b.mapel),durasi,batasPelanggaran:batas,jadwalMulai:firebase.firestore.Timestamp.fromDate(mulai),jadwalSelesai:firebase.firestore.Timestamp.fromDate(selesai),
         jumlahPG:b.jumlahPG,jumlahEssay:b.jumlahEssay||0,status:"aktif",dibuatOleh:uidSaya,namaPembuat:me.nama||"",dibuat:FV.serverTimestamp()});
       await batch.commit();$("buatMsg").textContent="Jadwal tersimpan ✓";
     }catch(e){$("buatMsg").textContent="Gagal: "+(e.code||e.message);}
@@ -161,7 +161,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
     const lihat=$("lihatArsip").checked,nA=rowsCache.filter(r=>r.arsip).length;$("nArsip").textContent=nA?"("+nA+")":"";
     const rows=rowsCache.filter(r=>lihat||!r.arsip),hari={};rows.forEach(r=>{const k=new Date(JM(r)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});(hari[k]=hari[k]||[]).push(r);});
     $("list").innerHTML=rows.length?Object.entries(hari).map(([h,rs])=>`<h3 style="margin:10px 0 4px;font-size:16px">${esc(h)}</h3>`+rs.map(r=>{const k=keadaan(r);
-      return `<div class="s"><div><b>${esc(r.mapel)} · Kelas ${esc(r.jenjang)}</b><span class="st ${k==="terjadwal"?"menunggu":k}">${k}</span>
+      return `<div class="s"><div><b>${r.jenis==="UH"?esc(r.judul||"UH")+" · ":""}${esc(r.mapel)} · Kelas ${esc(r.jenjang)}</b><span class="st ${k==="terjadwal"?"menunggu":k}">${k}</span>
         <small>${jam(JM(r))}–${jam(JS(r))} · ${esc(r.kelas.join(", "))}${r.agama?" · siswa "+esc(r.agama):""} · ${r.jumlahPG} PG · batas pelanggaran ${r.batasPelanggaran}</small></div>
         ${k!=="selesai"?`<div class="tok" title="Token">${esc(tokens[r.id]||"······")}</div>`:"<div></div>"}
         <div class="acts">

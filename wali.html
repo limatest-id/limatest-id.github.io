@@ -41,7 +41,7 @@ td.rata{font-weight:800;color:var(--blue-d);text-align:center}
 <section id="app" hidden>
   <div class="card">
     <div class="row">
-      <div style="margin-right:auto"><h1 id="judul"></h1><p class="sub">Rekap nilai PG semua mapel. Essay dinilai di kertas.</p></div>
+      <div style="margin-right:auto"><h1 id="judul"></h1><p class="sub">Rekap nilai PG PTS semua mapel. Essay dinilai di kertas.</p></div>
       <select id="periode"></select>
       <button class="btn" id="unduh" type="button">Unduh Excel</button>
     </div>
@@ -81,7 +81,7 @@ td.rata{font-weight:800;color:var(--blue-d);text-align:center}
         db.collection("users").where("peran","==","siswa").where("kelas","==",kelas).get(),
         db.collection("hasil").where("kelas","==",kelas).get()]);
       siswa=ss.docs.map(d=>({uid:d.id,...d.data()})).filter(x=>x.aktif!==false).sort((a,b)=>String(a.nama).localeCompare(b.nama,"id"));
-      hasil=hs.docs.map(d=>d.data());
+      hasil=hs.docs.map(d=>d.data()).filter(h=>h.jenis!=="UH");
       const per=[...new Set(hasil.map(h=>h.periode||"Tanpa periode"))].sort().reverse();
       $("periode").innerHTML=per.length?per.map(p=>`<option>${esc(p)}</option>`).join(""):"<option>Belum ada nilai</option>";
       gambar();

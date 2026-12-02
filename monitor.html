@@ -47,6 +47,12 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .mini i{display:block;height:100%;background:var(--ok)}
 .pel{color:var(--danger);font-weight:700}
 .msg{color:var(--danger);font-size:15px}
+.es{border-top:1px solid var(--line);padding:14px 0}.es:first-child{border-top:0}
+.es .hd{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.es .hd b{font-size:16px}.es .hd small{color:var(--muted)}.es .hd .tot{margin-left:auto;font-weight:800;color:var(--blue-d)}
+.ej{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;margin-top:8px;background:var(--field);border-radius:10px;padding:10px 12px}
+.ej .jw{white-space:pre-wrap;font-size:14.5px}.ej .jw i{color:var(--muted)}.ej small{display:block;color:var(--muted);font-size:12px;font-weight:700}
+.ej input{width:78px;font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;text-align:center}
+.ej input.isi{border-color:var(--ok);background:#F1FAF5}
 </style>
 </head>
 <body>
@@ -67,9 +73,19 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <input type="search" id="cari" placeholder="Cari nama / NISN">
       <div style="flex:1"></div>
       <button class="btn ok" id="nilai">Nilai &amp; tutup sesi</button>
+      <button class="btn" id="terbit" hidden>Terbitkan nilai ke siswa</button>
       <button class="btn ghost" id="unduh" disabled>Unduh rekap Excel</button>
     </div>
     <p class="sub" id="nMsg" style="margin:10px 0 0"></p>
+  </div>
+
+  <div class="card" id="essCard" hidden>
+    <div class="row"><h2 style="margin:0;margin-right:auto;font-size:19px">Nilai essay</h2>
+      <label style="font-size:14px;color:var(--muted)">Skor maks tiap essay <input type="number" id="maksE" min="1" max="100" value="10" style="width:70px;font:inherit;font-size:15px;padding:6px;border:1px solid var(--line);border-radius:8px;text-align:center"></label>
+      <button class="btn ghost" id="muatEss" type="button">Muat ulang jawaban</button></div>
+    <p class="sub" id="essInfo" style="margin:8px 0"></p>
+    <details><summary style="cursor:pointer;font-weight:700;color:var(--blue-d)">Lihat soal essay</summary><div id="essSoal" style="margin-top:8px"></div></details>
+    <div id="essList" style="margin-top:8px"></div>
   </div>
 
   <div class="scroll"><table><thead><tr>
@@ -90,7 +106,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const sid=new URLSearchParams(location.search).get("id");
   const sesiRef=db.collection("sesi").doc(sid);
-  let S=null,siswa=new Map(),peserta=new Map(),sortK="kelas",sortDir=1;
+  let S=null,siswa=new Map(),peserta=new Map(),sortK="kelas",sortDir=1,UHE=false,soalE=[],essDigambar=false;
   const jam=t=>t?.toDate?t.toDate().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"";
 
   auth.onAuthStateChanged(async u=>{
@@ -102,15 +118,22 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       const me=snap.data();if(!me||!["guru","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
       const sd=await sesiRef.get();if(!sd.exists){$("gateMsg").textContent="Sesi tidak ditemukan.";return;}
       S=sd.data();
-      $("judul").textContent=`${S.mapel} · Kelas ${S.jenjang}`;
+      $("judul").textContent=`${S.jenis==="UH"?(S.judul||"Ulangan Harian")+" · ":""}${S.mapel} · Kelas ${S.jenjang}`;
+      UHE=S.jenis==="UH"&&S.jumlahEssay>0;
       const jm=S.jadwalMulai?.toDate(),js=S.jadwalSelesai?.toDate();
       $("info").textContent=(jm?jm.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+", "+jam(S.jadwalMulai)+"–"+jam(S.jadwalSelesai)+" · ":"")+`${S.jumlahPG} soal · batas pelanggaran ${S.batasPelanggaran}`+(S.agama?` · siswa ${S.agama}`:"");
       $("fKelas").innerHTML+=S.kelas.map(k=>`<option>${esc(k)}</option>`).join("");
       $("gate").hidden=true;$("app").hidden=false;
       const us=await db.collection("users").where("peran","==","siswa").where("kelas","in",S.kelas.slice(0,30)).get();
       us.forEach(d=>{const x=d.data();if(x.aktif!==false&&(!S.agama||x.agama===S.agama))siswa.set(d.id,x);});
-      sesiRef.onSnapshot(d=>{S=d.data();$("unduh").disabled=!S.dinilai;$("nilai").textContent=S.dinilai?"Nilai ulang":"Nilai & tutup sesi";});
-      sesiRef.collection("peserta").onSnapshot(s=>{peserta=new Map();s.forEach(d=>peserta.set(d.id,d.data()));gambar();},e=>{$("nMsg").textContent="Gagal memuat peserta: "+(e.code||e.message);});
+      sesiRef.onSnapshot(d=>{S=d.data();$("unduh").disabled=!S.dinilai;
+        $("nilai").textContent=UHE?(S.dinilai?"Hitung ulang (belum terbit)":"Tutup sesi & hitung PG"):(S.dinilai?"Nilai ulang":"Nilai & tutup sesi");
+        $("terbit").hidden=!UHE;$("terbit").textContent=S.terbit?"Terbitkan ulang nilai":"Terbitkan nilai ke siswa";
+        if(UHE&&document.activeElement!==$("maksE"))$("maksE").value=S.maksEssay||10;});
+      if(UHE){$("essCard").hidden=false;
+        try{soalE=(await sesiRef.collection("paket").doc("soal").get()).data()?.essay||[];}catch(e){soalE=[];}
+        $("essSoal").innerHTML=soalE.map((q,i)=>`<div style="margin-bottom:8px"><b>${i+1}.</b> <span style="white-space:pre-wrap">${esc(q.q)}</span></div>`).join("");LT.rumus($("essSoal"));}
+      sesiRef.collection("peserta").onSnapshot(s=>{peserta=new Map();s.forEach(d=>peserta.set(d.id,d.data()));gambar();if(UHE&&!essDigambar){essDigambar=true;gambarEssay();}else if(UHE)infoEssay();},e=>{$("nMsg").textContent="Gagal memuat peserta: "+(e.code||e.message);});
       setInterval(gambar,30000);
     }catch(e){$("gateMsg").textContent="Gagal: "+(e.code||e.message);}
   });
@@ -139,7 +162,36 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <td>${r.status==="terkunci"?`<button class="btn sm" data-a="buka" data-id="${r.id}">Buka kunci</button> `:""}${r.p&&r.status!=="selesai"?`<button class="btn ghost sm" data-a="reset" data-id="${r.id}">Reset HP</button>`:""}</td></tr>`).join("")
       ||'<tr><td colspan="9" class="sub" style="padding:16px">Tidak ada data.</td></tr>';
   }
-  ["fKelas","fStatus"].forEach(i=>$(i).onchange=gambar);$("cari").oninput=gambar;
+  ["fKelas","fStatus"].forEach(i=>$(i).onchange=()=>{gambar();if(UHE)gambarEssay();});$("cari").oninput=()=>{gambar();if(UHE)gambarEssay();};
+
+  // ---------- nilai essay (Ulangan Harian) ----------
+  const maks=()=>Math.max(1,+S.maksEssay||10);
+  const totalE=p=>Object.values(p?.skorEssay||{}).reduce((a,b)=>a+(+b||0),0);
+  function infoEssay(){
+    const ps=[...peserta.values()].filter(p=>p.status!=="belum");
+    const lengkap=ps.filter(p=>soalE.every((_,i)=>p.skorEssay?.[i]!=null)).length;
+    $("essInfo").textContent=`${lengkap} dari ${ps.length} peserta sudah dinilai lengkap. Nilai akhir = (jumlah PG benar + skor essay) ÷ (${S.jumlahPG} + ${soalE.length}×${maks()}) × 100.`;
+  }
+  function gambarEssay(){
+    const fk=$("fKelas").value,q=$("cari").value.trim().toLowerCase();
+    const ps=[...peserta.entries()].filter(([,p])=>(!fk||p.kelas===fk)&&(!q||String(p.nama).toLowerCase().includes(q)||String(p.nisn||"").includes(q)))
+      .sort(([,a],[,b])=>String(a.kelas).localeCompare(b.kelas)||String(a.nama).localeCompare(b.nama,"id"));
+    $("essList").innerHTML=ps.map(([uid,p])=>`<div class="es"><div class="hd"><b>${esc(p.nama)}</b><small>${esc(p.kelas)} · ${({essay:"masih tahap essay",mengerjakan:"masih mengerjakan PG"})[p.status]||p.status}</small><span class="tot" id="tot_${esc(uid)}">${totalE(p)} / ${soalE.length*maks()}</span></div>`+
+      soalE.map((_,i)=>{const jw=p.jawabanEssay?.[i],sk=p.skorEssay?.[i];return `<div class="ej"><div><small>Essay ${i+1}</small><div class="jw">${jw?esc(jw):"<i>tidak dijawab</i>"}</div></div>
+        <input type="number" min="0" max="${maks()}" step="0.5" inputmode="decimal" data-u="${esc(uid)}" data-i="${i}" value="${sk??""}" class="${sk!=null?"isi":""}" aria-label="Skor essay ${i+1} ${esc(p.nama)}"></div>`;}).join("")+`</div>`).join("")
+      ||'<p class="sub">Belum ada peserta.</p>';
+    LT.rumus($("essList"));infoEssay();
+  }
+  $("essList").addEventListener("change",async e=>{
+    const t=e.target;if(!t.dataset?.u)return;const uid=t.dataset.u,i=t.dataset.i;
+    let v=t.value===""?null:Math.min(maks(),Math.max(0,+t.value));if(v!==null&&isNaN(v))v=null;if(v!==null)t.value=v;
+    try{await sesiRef.collection("peserta").doc(uid).update({["skorEssay."+i]:v===null?FV.delete():v});
+      t.classList.toggle("isi",v!==null);const p=peserta.get(uid);if(p){p.skorEssay={...(p.skorEssay||{})};v===null?delete p.skorEssay[i]:p.skorEssay[i]=v;$("tot_"+uid).textContent=totalE(p)+" / "+soalE.length*maks();}infoEssay();}
+    catch(err){LT.toast("Skor gagal disimpan: "+(err.code||err.message),"gagal");}
+  });
+  $("maksE").onchange=async()=>{const v=Math.min(100,Math.max(1,Math.round(+$("maksE").value||10)));$("maksE").value=v;
+    try{await sesiRef.update({maksEssay:v});S.maksEssay=v;gambarEssay();LT.toast("Skor maks diubah menjadi "+v,"ok");}catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}};
+  $("muatEss").onclick=gambarEssay;
   document.querySelector("thead").onclick=e=>{const k=e.target.dataset?.k;if(!k||k==="no")return;sortDir=sortK===k?-sortDir:1;sortK=k;gambar();};
 
   $("tb").onclick=async e=>{
@@ -154,29 +206,40 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 
   // ---------- penilaian ----------
   $("nilai").onclick=async()=>{
-    const b=$("nilai");
-    if(!await LT.konfirmasi("Nilai & tutup sesi?","Siswa yang masih mengerjakan langsung dihentikan. Nilai PG dihitung dan ditampilkan ke siswa.","Nilai sekarang"))return;
+    if(UHE){if(!await LT.konfirmasi("Tutup sesi & hitung PG?","Siswa yang masih mengerjakan langsung dihentikan. Nilai belum terlihat siswa sampai kamu menekan Terbitkan nilai.","Tutup sesi"))return;}
+    else if(!await LT.konfirmasi("Nilai & tutup sesi?","Siswa yang masih mengerjakan langsung dihentikan. Nilai PG dihitung dan ditampilkan ke siswa.","Nilai sekarang"))return;
+    hitung(!UHE,$("nilai"));
+  };
+  $("terbit").onclick=async()=>{
+    const ps=[...peserta.values()],kurang=ps.filter(p=>!soalE.every((_,i)=>p.skorEssay?.[i]!=null)).length;
+    if(!await LT.konfirmasi("Terbitkan nilai?",(kurang?`${kurang} peserta belum lengkap skor essay-nya (dihitung 0). `:"")+"Nilai akhir langsung terlihat di akun siswa.","Terbitkan"))return;
+    hitung(true,$("terbit"));
+  };
+  async function hitung(terbuka,b){
     b.disabled=true;$("nMsg").textContent="Menilai…";
     try{
-      const kunci=(await db.collection("kunciJawaban").doc(S.bankSoal).get()).data()?.kunci;
-      if(!kunci)throw new Error("kunci jawaban tidak ditemukan");
+      let kunci=(await db.collection("kunciJawaban").doc(S.bankSoal).get()).data()?.kunci;
+      if(!kunci&&S.jumlahPG)throw new Error("kunci jawaban tidak ditemukan");kunci=kunci||[];
+      const uh=S.jenis==="UH",mE=uh?(S.jumlahEssay||0)*maks():0;
       const ts=FV.serverTimestamp(),ps=[...peserta.entries()];
       for(let i=0;i<ps.length;i+=200){
         const batch=db.batch();
         for(const [uid,p] of ps.slice(i,i+200)){
           const j=p.jawaban||{};let benar=0;kunci.forEach((k,qi)=>{if(j[qi]===k)benar++;});
-          const nilai=Math.round(benar/kunci.length*1000)/10;
-          batch.update(sesiRef.collection("peserta").doc(uid),{nilai,jumlahBenar:benar});
-          batch.set(db.collection("hasil").doc(sid+"_"+uid),{uid,sesi:sid,mapel:S.mapel,periode:S.periode||"",jenjang:S.jenjang,kelas:p.kelas,nama:p.nama,nisn:p.nisn||"",
-            nilai,jumlahBenar:benar,jumlahPG:kunci.length,terbuka:true,tanggal:S.jadwalMulai||null,dinilai:ts});
+          const sE=uh?Math.min(mE,totalE(p)):0,penyebut=kunci.length+mE;
+          const nilai=penyebut?Math.round((benar+sE)/penyebut*1000)/10:0;
+          batch.update(sesiRef.collection("peserta").doc(uid),{nilai,jumlahBenar:benar,...(uh&&mE?{totalEssay:sE}:{})});
+          batch.set(db.collection("hasil").doc(sid+"_"+uid),{uid,sesi:sid,mapel:S.mapel,periode:S.periode||"",jenis:S.jenis||"PTS",judul:S.judul||"",jenjang:S.jenjang,kelas:p.kelas,nama:p.nama,nisn:p.nisn||"",
+            nilai,jumlahBenar:benar,jumlahPG:kunci.length,...(uh&&mE?{skorEssay:sE,maksEssay:mE}:{}),terbuka,tanggal:S.jadwalMulai||null,dinilai:ts});
         }
         await batch.commit();
       }
-      await sesiRef.update({status:"selesai",dinilai:true,dinilaiPada:ts});
-      $("nMsg").innerHTML=`<span style="color:var(--ok)">Selesai: ${ps.length} siswa dinilai. Nilai sudah bisa dilihat siswa.</span>`;
-    }catch(e){$("nMsg").textContent="Gagal menilai: "+(e.code||e.message);}
+      await sesiRef.update({status:"selesai",dinilai:true,dinilaiPada:ts,...(UHE?{terbit:terbuka}:{})});
+      $("nMsg").innerHTML=`<span style="color:var(--ok)">Selesai: ${ps.length} siswa dinilai. ${terbuka?"Nilai sudah bisa dilihat siswa.":"Beri skor essay, lalu tekan Terbitkan nilai."}</span>`;
+      LT.toast(terbuka?"Nilai diterbitkan":"Sesi ditutup, PG dihitung","ok");
+    }catch(e){$("nMsg").textContent="Gagal menilai: "+(e.code||e.message);LT.toast("Gagal menilai","gagal");}
     b.disabled=false;
-  };
+  }
 
   // ---------- rekap Excel ----------
   $("unduh").onclick=async()=>{
@@ -185,7 +248,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const ikut=all.filter(r=>r.p).sort((a,b)=>(b.nilai??-1)-(a.nilai??-1)||(a.kirim||9e15)-(b.kirim||9e15));
     const rank=new Map(ikut.map((r,i)=>[r.id,i+1]));
     const rekap=all.sort((a,b)=>a.kelas.localeCompare(b.kelas)||a.nama.localeCompare(b.nama)).map((r,i)=>({No:i+1,NISN:r.nisn,Nama:r.nama,Kelas:r.kelas,
-      Status:({belum:"tidak ikut",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[r.status]||r.status,"Jumlah benar":r.benar??"","Nilai PG":r.nilai??"",Pelanggaran:r.pelanggaran,
+      Status:({belum:"tidak ikut",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[r.status]||r.status,"Jumlah benar":r.benar??"",...(UHE?{"Skor essay":r.p?totalE(r.p):""}:{}),[UHE?"Nilai":"Nilai PG"]:r.nilai??"",Pelanggaran:r.pelanggaran,
       "Waktu kirim":r.kirim?new Date(r.kirim).toLocaleTimeString("id-ID"):"",Peringkat:rank.get(r.id)||""}));
     const butir=kunci.map((k,qi)=>{const jw=ikut.map(r=>r.p.jawaban?.[qi]);const isi=jw.filter(v=>v!==undefined);const b=isi.filter(v=>v===k).length;
       const row={"Soal ke-":qi+1,"Kunci":String.fromCharCode(65+k),"Menjawab":isi.length,"Benar":b,"% benar":isi.length?Math.round(b/isi.length*100):0};
@@ -195,11 +258,12 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const w1=XLSX.utils.json_to_sheet(rekap);w1["!cols"]=[{wch:5},{wch:13},{wch:34},{wch:7},{wch:11},{wch:13},{wch:9},{wch:12},{wch:12},{wch:10}];
     XLSX.utils.book_append_sheet(wb,w1,"Rekap Nilai");
     const per={};rekap.forEach(r=>{(per[r.Kelas]=per[r.Kelas]||[]).push(r);});
-    const w2=XLSX.utils.json_to_sheet(Object.entries(per).map(([k,rs])=>{const n=rs.filter(r=>r["Nilai PG"]!=="").map(r=>r["Nilai PG"]);
+    const w2=XLSX.utils.json_to_sheet(Object.entries(per).map(([k,rs])=>{const kol=UHE?"Nilai":"Nilai PG",n=rs.filter(r=>r[kol]!=="").map(r=>r[kol]);
       return {Kelas:k,Siswa:rs.length,Ikut:n.length,"Rata-rata":n.length?Math.round(n.reduce((a,b)=>a+b,0)/n.length*10)/10:"",Tertinggi:n.length?Math.max(...n):"",Terendah:n.length?Math.min(...n):""};}));
     XLSX.utils.book_append_sheet(wb,w2,"Per Kelas");
     const w3=XLSX.utils.json_to_sheet(butir);XLSX.utils.book_append_sheet(wb,w3,"Analisis Butir");
-    XLSX.writeFile(wb,`Rekap ${S.mapel} Kelas ${S.jenjang}.xlsx`.replace(/[\\/:*?"<>|&]/g,""));
+    if(UHE){const w4=XLSX.utils.json_to_sheet(all.filter(r=>r.p).map(r=>{const o={Nama:r.nama,Kelas:r.kelas};soalE.forEach((_,i)=>{o["Jawaban "+(i+1)]=r.p.jawabanEssay?.[i]||"";o["Skor "+(i+1)]=r.p.skorEssay?.[i]??"";});return o;}));XLSX.utils.book_append_sheet(wb,w4,"Jawaban Essay");}
+    XLSX.writeFile(wb,`Rekap ${S.jenis==="UH"?(S.judul||"UH")+" ":""}${S.mapel} Kelas ${S.jenjang}.xlsx`.replace(/[\\/:*?"<>|&]/g,""));
   };
 }
 </script>

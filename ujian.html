@@ -77,6 +77,9 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .ess{white-space:pre-wrap;border-top:1px solid var(--line);padding:12px 0}
 .ess:first-of-type{border-top:0}
+.ess textarea{display:block;width:100%;margin-top:10px;min-height:120px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;resize:vertical;background:#fff;color:var(--ink);white-space:pre-wrap}
+.ess textarea:focus{outline:2px solid var(--brick);border-color:var(--brick)}
+.ess .sv{font-size:12.5px;color:var(--muted);margin-top:4px}
 </style>
 </head>
 <body>
@@ -104,7 +107,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
       <li>Jangan keluar dari halaman ujian atau membuka aplikasi lain. Setiap kali keluar tercatat sebagai pelanggaran.</li>
       <li id="tBatas"></li>
       <li>Jawaban tersimpan otomatis. Kalau sinyal putus, lanjutkan saja; jawaban dikirim saat sinyal kembali.</li>
-      <li>Soal essay dikerjakan di lembar jawaban kertas.</li>
+      <li id="tEssay">Soal essay dikerjakan di lembar jawaban kertas.</li>
     </ul>
     <label for="tok" style="font-weight:600;display:block;margin-bottom:6px">Token dari pengawas</label>
     <input class="tok" id="tok" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
@@ -148,7 +151,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
     <div class="langkah" data-n="3"></div>
     <div class="card">
       <div class="qno">TAHAP 2 · ESSAY</div>
-      <p class="sub" style="background:var(--butter-s);border:1px solid #EFDDA0;border-radius:10px;padding:10px 12px;color:#5C4A10;margin:6px 0 4px">Tulis jawaban di lembar kertas. Tetap di halaman ini sampai selesai.</p>
+      <p class="sub" style="background:var(--butter-s);border:1px solid #EFDDA0;border-radius:10px;padding:10px 12px;color:#5C4A10;margin:6px 0 4px" id="essNote">Tulis jawaban di lembar kertas. Tetap di halaman ini sampai selesai.</p>
       <div id="essay2"></div>
     </div>
     <button class="btn" id="selesaiEssay">Saya sudah selesai essay</button>
@@ -164,7 +167,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 </div></div>
 
 <div class="ov" id="ovEssay" hidden><div class="card" style="max-height:85vh;overflow:auto">
-  <h1 style="font-size:22px">Soal essay</h1><p class="sub">Tulis jawabannya di lembar jawaban kertas.</p><div id="essay"></div>
+  <h1 style="font-size:22px">Soal essay</h1><p class="sub" id="ovEssNote">Tulis jawabannya di lembar jawaban kertas.</p><div id="essay"></div>
   <button class="btn ghost" id="bTutupEssay" style="margin-top:12px">Tutup</button>
 </div></div>
 
@@ -223,6 +226,8 @@ function mediaHtml(list){
     $("iLk").hidden=$("iRing").hidden=!ringkas;
     if(ringkas)$("iRing").innerHTML=`<div><small>Dikirim pukul</small><b>${jam(Date.now())}</b></div><div><small>Soal PG dijawab</small><b>${ringkas.dijawab} / ${ringkas.total}</b></div>`;
     show("vInfo");};
+  const isUH=()=>S?.jenis==="UH";
+  const namaUjian=x=>(x.jenis==="UH"?(x.judul||"Ulangan Harian")+" · ":"")+x.mapel;
   const ringkasan=()=>({dijawab:Object.keys(jaw).length,total:order.length});
   const JM=x=>x.jadwalMulai?.toMillis?.()??0, JS=x=>x.jadwalSelesai?.toMillis?.()??0, AWAL=15*60000;
   const jam=ms=>new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
@@ -253,14 +258,14 @@ function mediaHtml(list){
     db.collection("sesi").where("kelas","array-contains",me.kelas).onSnapshot(snap=>{
       sesiList=[];snap.forEach(d=>{const x=d.data();if(x.status!=="selesai"&&JS(x)>Date.now()&&(!x.agama||x.agama===me.agama))sesiList.push({id:d.id,...x});});sesiList.sort((a,b)=>JM(a)-JM(b));
       const st=x=>Date.now()>=JM(x)?["on","Berlangsung"]:["","Terjadwal"];
-      $("daftar").innerHTML=sesiList.length?sesiList.map((x,i)=>{const [k,t]=st(x);return `<div class="uj ${k}"><div class="tx"><b>${esc(x.mapel)}</b><small>${esc(jadwalTeks(x))} · ${x.jumlahPG} soal PG${x.jumlahEssay?" + "+x.jumlahEssay+" essay":""}</small><br><span class="stt">${t}</span></div><button class="btn masuk" data-i="${i}">Masuk</button></div>`;}).join("")
+      $("daftar").innerHTML=sesiList.length?sesiList.map((x,i)=>{const [k,t]=st(x);return `<div class="uj ${k}"><div class="tx"><b>${esc(namaUjian(x))}</b><small>${esc(jadwalTeks(x))} · ${x.jumlahPG} soal PG${x.jumlahEssay?" + "+x.jumlahEssay+" essay":""}</small><br><span class="stt">${t}</span></div><button class="btn masuk" data-i="${i}">Masuk</button></div>`;}).join("")
         :'<div class="card"><p class="sub" style="margin:0">Belum ada ujian untuk kelas '+esc(me.kelas)+'. Tunggu arahan pengawas.</p></div>';
     },e=>{$("daftar").innerHTML='<p class="msg">Gagal memuat: '+esc(e.code||e.message)+'</p>';});
   }
   function muatNilai(){
     db.collection("hasil").where("uid","==",user.uid).where("terbuka","==",true).onSnapshot(snap=>{
       const r=[];snap.forEach(d=>r.push(d.data()));r.sort((a,b)=>(b.tanggal?.toMillis?.()||0)-(a.tanggal?.toMillis?.()||0));
-      $("riwayat").innerHTML=r.length?r.map(x=>`<div class="card" style="margin:0;display:flex;align-items:center;gap:12px"><div style="flex:1"><b>${esc(x.mapel)}</b><br><small style="color:var(--muted)">${esc(x.periode)} · ${x.jumlahBenar} dari ${x.jumlahPG} benar</small></div><b style="font-size:28px">${esc(x.nilai)}</b></div>`).join(""):'<p class="sub">Belum ada nilai.</p>';
+      $("riwayat").innerHTML=r.length?r.map(x=>`<div class="card" style="margin:0;display:flex;align-items:center;gap:12px"><div style="flex:1"><b>${esc((x.jenis==="UH"?(x.judul||"UH")+" · ":"")+x.mapel)}</b><br><small style="color:var(--muted)">${esc(x.periode)}${x.jumlahPG?` · PG ${x.jumlahBenar}/${x.jumlahPG} benar`:""}${x.skorEssay!=null?` · essay ${x.skorEssay}/${x.maksEssay}`:""}</small></div><b style="font-size:28px">${esc(x.nilai)}</b></div>`).join(""):'<p class="sub">Belum ada nilai.</p>';
     },()=>{});
   }
   $("daftar").onclick=async e=>{
@@ -269,7 +274,7 @@ function mediaHtml(list){
     if(Date.now()<JM(S)-AWAL)return tolak("⏰","Belum waktunya","Ujian "+S.mapel+" dijadwalkan "+jadwalTeks(S)+". Kamu bisa masuk mulai 15 menit sebelumnya.");
     if(Date.now()>JS(S))return tolak("🏁","Waktu ujian sudah lewat","Jadwal ujian "+S.mapel+": "+jadwalTeks(S)+".");
     try{const p=await pRef.get();if(p.exists)return lanjut(p.data());}catch(err){}
-    $("tMapel").textContent=S.mapel;$("tInfo").textContent=`${jadwalTeks(S)} · ${S.jumlahPG} soal pilihan ganda${S.jumlahEssay?` + ${S.jumlahEssay} essay`:""}`;
+    $("tMapel").textContent=namaUjian(S);$("tEssay").hidden=!S.jumlahEssay;$("tEssay").textContent=S.jenis==="UH"?"Soal essay dijawab dengan mengetik di aplikasi setelah PG dikirim.":"Soal essay dikerjakan di lembar jawaban kertas.";$("tInfo").textContent=`${jadwalTeks(S)} · ${S.jumlahPG?S.jumlahPG+" soal pilihan ganda":""}${S.jumlahPG&&S.jumlahEssay?" + ":""}${S.jumlahEssay?S.jumlahEssay+" essay":""}`;
     $("tBatas").textContent=`Batas pelanggaran ${S.batasPelanggaran} kali. Setelah itu ujian terkunci dan harus dibuka pengawas.`;
     $("tok").value="";$("tMsg").textContent="";show("vToken");$("tok").focus();
   };
@@ -354,7 +359,9 @@ function mediaHtml(list){
     try{await pRef.update({perangkat:dev,terakhir:FV.serverTimestamp()});}catch(e){}
     $("pre").hidden=true;$("vUjian").hidden=false;$("uMapel").textContent=S.mapel;$("bEss").hidden=!soal?.essay?.length;
     history.pushState({u:1},"");aktif=true;lastV=Date.now();
-    if(P?.status==="essay")masukEssay();else{tahap="pg";$("tahapPG").hidden=false;$("tahapEssay").hidden=true;render();}
+    $("uMapel").textContent=namaUjian(S);$("essNote").textContent=isUH()?"Ketik jawaban di kotak bawah tiap soal. Jawaban tersimpan otomatis.":"Tulis jawaban di lembar kertas. Tetap di halaman ini sampai selesai.";
+    $("ovEssNote").textContent=isUH()?"Essay dijawab setelah jawaban PG dikirim.":"Tulis jawabannya di lembar jawaban kertas.";
+    if(P?.status==="essay"||!order.length)masukEssay();else{tahap="pg";$("tahapPG").hidden=false;$("tahapEssay").hidden=true;render();}
     clearInterval(tick);tick=setInterval(waktu,1000);waktu();
   };
 
@@ -363,13 +370,14 @@ function mediaHtml(list){
     const out=[];for(const id of ids||[]){if(!imgCache[id]){try{imgCache[id]=(await sesiRef.collection("paket").doc(id).get()).data()?.data;}catch(e){}}if(imgCache[id])out.push(`<img src="${imgCache[id]}" alt="">`);}return out.join("");
   }
   async function render(){
+    if(!order.length)return;
     const qi=order[cur],q=soal.pg[qi],n=cur;
     $("qNo").textContent=`Soal ${cur+1} dari ${order.length}`;
     $("qTx").innerHTML=esc(q.q);$("ops").innerHTML="";
     $("ragu").setAttribute("aria-pressed",ragu.has(qi));
     $("prev").disabled=cur===0;$("next").textContent=cur===order.length-1?"Selesai ›":"Berikutnya ›";
     const opsHtml=optOrder[qi].map(oi=>`<button class="op" data-o="${oi}" aria-pressed="${jaw[qi]===oi}">${esc(q.opsi[oi].teks)}</button>`).join("");
-    $("ops").innerHTML=opsHtml;prog();
+    $("ops").innerHTML=opsHtml;prog();LT.rumus($("qTx"));LT.rumus($("ops"));
     const qImg=await gambar(q.img);if(n!==cur)return;$("qTx").insertAdjacentHTML("beforeend",qImg+mediaHtml(q.media));
     for(const b of $("ops").children){const oi=+b.dataset.o,h=await gambar(q.opsi[oi].img);if(n!==cur)return;if(h)b.insertAdjacentHTML("beforeend",h);}
   }
@@ -390,7 +398,7 @@ function mediaHtml(list){
   $("bTutupGrid").onclick=()=>$("ovGrid").hidden=true;
   const bukaEssay=async()=>{
     $("ovGrid").hidden=true;$("essay").innerHTML='<p class="sub">Memuat…</p>';$("ovEssay").hidden=false;
-    let h="";for(const [i,s] of soal.essay.entries())h+=`<div class="ess"><b>${i+1}.</b> ${esc(s.q)}${await gambar(s.img)}${mediaHtml(s.media)}</div>`;$("essay").innerHTML=h;
+    let h="";for(const [i,s] of soal.essay.entries())h+=`<div class="ess"><b>${i+1}.</b> ${esc(s.q)}${await gambar(s.img)}${mediaHtml(s.media)}</div>`;$("essay").innerHTML=h;LT.rumus($("essay"));
   };
   $("bEssay").onclick=bukaEssay;$("bEss").onclick=bukaEssay;$("iEssay").onclick=bukaEssay;
   $("bTutupEssay").onclick=()=>$("ovEssay").hidden=true;
@@ -412,20 +420,30 @@ function mediaHtml(list){
       try{await pRef.update({jawaban:jaw,status:"essay",kirimPG:ts,terakhir:ts});P.status="essay";}catch(e){}
       return masukEssay();
     }
+    if(tahap==="essay"&&isUH())await simpanSemuaEssay();
     aktif=false;
     try{await pRef.update({...(tahap==="pg"?{jawaban:jaw}:{}),status:"selesai",kirim:ts,terakhir:ts});}catch(e){}
-    keluarUjian();info("✅",otomatis?"Waktu habis, ujian selesai":"Ujian selesai",(soal?.essay?.length?"Kumpulkan lembar essay ke pengawas. ":"")+"Nilai muncul setelah guru menutup sesi.",false,ringkasan());
+    keluarUjian();info("✅",otomatis?"Waktu habis, ujian selesai":"Ujian selesai",(soal?.essay?.length?(isUH()?"":"Kumpulkan lembar essay ke pengawas. "):"")+(isUH()&&soal?.essay?.length?"Nilai muncul setelah guru memeriksa essay.":"Nilai muncul setelah guru menutup sesi."),false,ringkasan());
   }
   async function selesaiAkhir(){
-    if(!aktif)return;aktif=false;
+    if(!aktif)return;if(isUH())await simpanSemuaEssay();aktif=false;
     try{await pRef.update({status:"selesai",kirim:FV.serverTimestamp(),terakhir:FV.serverTimestamp()});}catch(e){}
-    keluarUjian();info("✅","Ujian selesai","Kumpulkan lembar essay ke pengawas. Nilai PG muncul setelah guru menutup sesi.",false,ringkasan());
+    keluarUjian();info("✅","Ujian selesai",isUH()?"Nilai muncul setelah guru memeriksa jawaban essay.":"Kumpulkan lembar essay ke pengawas. Nilai PG muncul setelah guru menutup sesi.",false,ringkasan());
   }
   async function masukEssay(){
     tahap="essay";$("tahapPG").hidden=true;$("tahapEssay").hidden=false;$("bGrid").hidden=true;$("bEss").hidden=true;
-    $("uProg").textContent="PG terkirim · tahap essay";$("progFill").style.width="100%";scrollTo(0,0);
-    let h="";for(const [i,s] of (soal.essay||[]).entries())h+=`<div class="ess"><b>${i+1}.</b> ${esc(s.q)}${await gambar(s.img)}${mediaHtml(s.media)}</div>`;$("essay2").innerHTML=h;
+    $("uProg").textContent=(order.length?"PG terkirim · ":"")+"tahap essay";$("progFill").style.width="100%";scrollTo(0,0);
+    const je=P?.jawabanEssay||{};
+    let h="";for(const [i,s] of (soal.essay||[]).entries())h+=`<div class="ess"><b>${i+1}.</b> ${esc(s.q)}${await gambar(s.img)}${mediaHtml(s.media)}`+
+      (isUH()?`<textarea data-e="${i}" placeholder="Ketik jawaban nomor ${i+1}…" spellcheck="false">${esc(je[i]||"")}</textarea><div class="sv" id="sv${i}"></div>`:"")+`</div>`;
+    $("essay2").innerHTML=h;LT.rumus($("essay2"));
   }
+  // jawaban essay UH: disimpan otomatis 1,2 detik setelah berhenti mengetik
+  const essTimer={};
+  const simpanEssay=async i=>{const t=$("essay2").querySelector(`textarea[data-e="${i}"]`);if(!t)return;clearTimeout(essTimer[i]);delete essTimer[i];
+    try{await pRef.update({["jawabanEssay."+i]:t.value.slice(0,5000),terakhir:FV.serverTimestamp()});$("sv"+i).textContent="Tersimpan "+jam(Date.now());}catch(e){$("sv"+i).textContent="Belum tersimpan, coba lagi saat sinyal ada";}};
+  $("essay2").addEventListener("input",e=>{const i=e.target.dataset?.e;if(i==null||!aktif)return;$("sv"+i).textContent="Menyimpan…";clearTimeout(essTimer[i]);essTimer[i]=setTimeout(()=>simpanEssay(i),1200);});
+  const simpanSemuaEssay=()=>Promise.all([...$("essay2").querySelectorAll("textarea[data-e]")].map(t=>simpanEssay(t.dataset.e)));
   $("selesaiEssay").onclick=async e=>{
     if(await LT.konfirmasi("Selesai mengerjakan essay?","Ujian ditutup dan kamu tidak bisa kembali ke halaman ini.","Ya, selesai"))selesaiAkhir();
   };
@@ -454,7 +472,7 @@ function mediaHtml(list){
   window.addEventListener("blur",()=>setTimeout(()=>{if(document.activeElement?.tagName==="IFRAME")return;langgar("pindah jendela");},50));
   document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&aktif&&document.fullscreenEnabled)langgar("keluar layar penuh");});
   window.addEventListener("popstate",()=>{if(aktif)history.pushState({u:1},"");});
-  ["contextmenu","copy","cut","paste","selectstart","dragstart"].forEach(ev=>document.addEventListener(ev,e=>{if(aktif||ev==="contextmenu")if(!(e.target.closest&&e.target.closest("input")))e.preventDefault();}));
+  ["contextmenu","copy","cut","paste","selectstart","dragstart"].forEach(ev=>document.addEventListener(ev,e=>{if(aktif||ev==="contextmenu")if(!(e.target.closest&&(e.target.closest("input")||(ev!=="paste"&&e.target.closest("textarea")))))e.preventDefault();}));
   window.addEventListener("beforeunload",e=>{if(aktif){e.preventDefault();e.returnValue="";}});
 }
 </script>
