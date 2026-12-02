@@ -116,8 +116,9 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
     </div>
     <div class="card">
       <h1 style="font-size:22px">Kartu ujian</h1>
-      <p class="sub" style="font-size:14px">Pilih pas foto, lalu cetak atau simpan sebagai PDF. Foto hanya dipakai di HP/laptop ini dan tidak diunggah ke mana pun.</p>
-      <label class="btn ghost" for="pFoto" style="display:block;text-align:center;margin-bottom:12px">📷 Pilih pas foto</label>
+      <p class="sub" style="font-size:14px">Unggah pas foto (otomatis dikecilkan), lalu cetak atau simpan sebagai PDF. Foto hanya bisa dilihat kamu dan admin sekolah.</p>
+      <label class="btn ghost" for="pFoto" id="pFotoBtn" style="display:block;text-align:center;margin-bottom:4px">📷 Unggah pas foto</label>
+      <p class="sub" id="pFotoInfo" style="font-size:13px;text-align:center;margin:0 0 12px"></p>
       <input type="file" id="pFoto" accept="image/*" hidden>
       <div class="kp-wrap"><div id="pKartu"></div></div>
       <button class="btn" id="pCetak" type="button" style="margin-top:12px">🖨 Cetak / simpan PDF</button>
@@ -291,23 +292,52 @@ function mediaHtml(list){
     },e=>{$("daftar").innerHTML='<p class="msg">Gagal memuat: '+esc(e.code||e.message)+'</p>';});
   }
   // ---------- profil & kartu ujian ----------
-  let rahasiaSaya=null,fotoUrl=null;
+  let rahasiaSaya=null,fotoUrl=null,fotoDoc=null;
   const ttl=()=>rahasiaSaya&&(rahasiaSaya.tempatLahir||rahasiaSaya.tglLahir)?[rahasiaSaya.tempatLahir,rahasiaSaya.tglLahir].filter(Boolean).join(", "):"";
-  const dataKartu=()=>({nama:me.nama,nisn:me.nisn,kelas:me.kelas,ttl:ttl(),password:rahasiaSaya?.ddmm?"limata"+rahasiaSaya.ddmm:"",foto:fotoUrl});
+  const dataKartu=()=>({nama:me.nama,nisn:me.nisn,kelas:me.kelas,ttl:ttl(),password:rahasiaSaya?.ddmm?"limata"+rahasiaSaya.ddmm:"",foto:fotoDoc?.data||null});
+  const fotoRef=()=>db.collection("fotoSiswa").doc(user.uid);
+  function infoFoto(){
+    const n=fotoDoc?.jumlah||0,sisa=Math.max(0,2-n);
+    $("pFotoBtn").textContent=n?"📷 Ganti pas foto":"📷 Unggah pas foto";
+    $("pFotoBtn").style.opacity=sisa?"":".5";$("pFotoBtn").style.pointerEvents=sisa?"":"none";
+    $("pFotoInfo").textContent=sisa?`Sisa kesempatan unggah: ${sisa} kali. Foto baru menggantikan foto lama.`:"Kesempatan unggah sudah habis. Minta admin sekolah untuk mengganti foto.";
+  }
   async function bukaProfil(){
     show("vProfil");scrollTo(0,0);
     if(!rahasiaSaya){try{rahasiaSaya=(await db.collection("rahasiaAkun").doc(user.uid).get()).data()||{};}catch(e){rahasiaSaya={};}}
+    if(!fotoDoc){try{fotoDoc=(await fotoRef().get()).data()||{};}catch(e){fotoDoc={};}}
     $("pData").innerHTML=[["Nama",me.nama],["NISN",me.nisn],["Tempat, tanggal lahir",ttl()||"– (belum diisi sekolah)"],["Jenis kelamin",me.jk==="L"?"Laki-laki":me.jk==="P"?"Perempuan":"–"],["Agama",me.agama||"–"],["Kelas sekarang",me.kelas]]
       .map(([a,b])=>`<tr><td>${esc(a)}</td><td><b>${esc(b)}</b></td></tr>`).join("");
     const rw=Array.isArray(me.riwayatKelas)&&me.riwayatKelas.length?me.riwayatKelas:[{kelas:me.kelas,ta:""}];
     $("pKelas").innerHTML=rw.map((r,i)=>`<span class="${i===rw.length-1?"now":""}">${esc(r.kelas)}${r.ta?`<small>${esc(r.ta)}</small>`:""}</span>`).join("<i>→</i>");
-    $("pKartu").innerHTML=Kartu.kartu(dataKartu());
+    $("pKartu").innerHTML=Kartu.kartu(dataKartu());infoFoto();
+  }
+  // potong 3:4 di tengah, kecilkan, kompres JPEG sampai ≤ 25 KB
+  async function kompresFoto(file){
+    const img=await new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i);};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error("Gambar tidak bisa dibaca"));};i.src=u;});
+    const sw=img.naturalWidth,sh=img.naturalHeight,r=3/4;let cw=sw,ch=sh;if(sw/sh>r)cw=sh*r;else ch=sw/r;
+    for(const [W,H] of [[300,400],[240,320],[180,240]]){
+      const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);
+      x.drawImage(img,(sw-cw)/2,(sh-ch)/2,cw,ch,0,0,W,H);
+      for(let q=0.85;q>=0.3;q-=0.1){const d=c.toDataURL("image/jpeg",q);const kb=Math.round((d.length-23)*3/4/1024);if(kb<=25)return {data:d,kb};}
+    }
+    throw new Error("Foto terlalu rumit untuk dikecilkan, coba foto lain");
   }
   $("bProfil").onclick=bukaProfil;
-  $("bProfilTutup").onclick=()=>{if(fotoUrl){URL.revokeObjectURL(fotoUrl);fotoUrl=null;}$("pFoto").value="";show("vPilih");};
-  $("pFoto").onchange=()=>{const f=$("pFoto").files[0];if(!f)return;if(fotoUrl)URL.revokeObjectURL(fotoUrl);fotoUrl=URL.createObjectURL(f);$("pKartu").innerHTML=Kartu.kartu(dataKartu());};
+  $("bProfilTutup").onclick=()=>{$("pFoto").value="";show("vPilih");};
+  $("pFoto").onchange=async()=>{
+    const f=$("pFoto").files[0];$("pFoto").value="";if(!f)return;
+    try{
+      const {data,kb}=await kompresFoto(f);
+      const sisa=2-(fotoDoc?.jumlah||0)-1;
+      $("pKartu").innerHTML=Kartu.kartu({...dataKartu(),foto:data});
+      if(!await LT.konfirmasi("Simpan foto ini?",`Ukuran setelah dikecilkan ${kb} KB. ${sisa>0?"Setelah ini sisa 1 kali ganti foto.":"Ini kesempatan terakhir, foto tidak bisa diganti lagi."}`,"Simpan foto")){ $("pKartu").innerHTML=Kartu.kartu(dataKartu());return;}
+      const n=(fotoDoc?.jumlah||0)+1;
+      await fotoRef().set({data,jumlah:n,diperbarui:FV.serverTimestamp()});
+      fotoDoc={data,jumlah:n};$("pKartu").innerHTML=Kartu.kartu(dataKartu());infoFoto();LT.toast("Foto tersimpan","ok");
+    }catch(e){$("pKartu").innerHTML=Kartu.kartu(dataKartu());LT.toast(e.code==="permission-denied"?"Kesempatan unggah sudah habis":(e.message||"Gagal menyimpan foto"),"gagal");}
+  };
   $("pCetak").onclick=()=>Kartu.cetak([dataKartu()]);
-  window.addEventListener("pagehide",()=>{if(fotoUrl)URL.revokeObjectURL(fotoUrl);});
 
   function muatNilai(){
     db.collection("hasil").where("uid","==",user.uid).where("terbuka","==",true).onSnapshot(snap=>{

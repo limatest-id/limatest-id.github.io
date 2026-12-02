@@ -423,7 +423,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     const st=x=>x.aktif===false?'<span class="tag t-off">nonaktif</span>':'<span class="tag t-new">aktif</span>';
     const tb=x=>`<button class="btn ghost" data-u="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">${x.aktif===false?"Aktifkan":"Nonaktifkan"}</button>`;
     $("dBody").innerHTML=l.slice(0,600).map((x,i)=>p==="siswa"
-      ?`<tr><td>${i+1}</td><td>${esc(x.nisn)}</td><td>${esc(x.nama)}</td><td>${esc(x.jk)}</td><td>${esc(x.kelas)}</td><td>${esc(x.agama)}</td><td>${esc(LT.lalu(x.terakhirAktif?.toMillis?.()))}</td><td>${st(x)}</td><td>${tb(x)}</td></tr>`
+      ?`<tr><td>${i+1}</td><td>${esc(x.nisn)}</td><td>${esc(x.nama)}</td><td>${esc(x.jk)}</td><td>${esc(x.kelas)}</td><td>${esc(x.agama)}</td><td>${esc(LT.lalu(x.terakhirAktif?.toMillis?.()))}</td><td>${st(x)}</td><td>${tb(x)} <button class="btn ghost" data-foto="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">Reset foto</button></td></tr>`
       :`<tr><td>${i+1}</td><td>${esc(x.nip)}</td><td>${esc(x.nama)}</td><td>${esc(x.panggilan)}</td><td>${esc((x.mapel||[]).join(", "))}</td><td>${esc((x.kelasDiajar||[]).join(", "))}</td><td>${esc(x.waliKelas)}</td><td>${esc(LT.lalu(x.terakhirAktif?.toMillis?.()))}</td><td>${st(x)}</td><td>${tb(x)}</td></tr>`).join("")
       ||`<tr><td colspan="10" class="note" style="padding:14px">Tidak ada data.</td></tr>`;
     $("dInfo").textContent=`${l.length} dari ${semua.length} ${p} · ${semua.filter(x=>x.aktif!==false).length} aktif`+(l.length>600?" · tabel menampilkan 600 baris pertama, pakai saringan kelas":"")+". Untuk mengubah data, unggah ulang Excel di tab Siswa/Guru.";
@@ -452,12 +452,19 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     try{
       const l=(daftar.siswa||[]).filter(x=>x.aktif!==false&&x.kelas===k).sort((a,b)=>String(a.nama).localeCompare(b.nama,"id"));
       const rs=await db.collection("rahasiaAkun").get();const m=new Map();rs.forEach(d=>m.set(d.id,d.data()));
-      Kartu.cetak(l.map(x=>{const r=m.get(x.uid);return {nama:x.nama,nisn:x.nisn,kelas:x.kelas,password:r?"limata"+r.ddmm:"",ttl:r&&(r.tempatLahir||r.tglLahir)?[r.tempatLahir,r.tglLahir].filter(Boolean).join(", "):""};}));
+      const foto=new Map();await Promise.all(l.map(x=>db.collection("fotoSiswa").doc(x.uid).get().then(d=>{if(d.exists)foto.set(x.uid,d.data().data);}).catch(()=>{})));
+      Kartu.cetak(l.map(x=>{const r=m.get(x.uid);return {nama:x.nama,nisn:x.nisn,kelas:x.kelas,foto:foto.get(x.uid)||null,password:r?"limata"+r.ddmm:"",ttl:r&&(r.tempatLahir||r.tglLahir)?[r.tempatLahir,r.tglLahir].filter(Boolean).join(", "):""};}));
     }catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
     b.disabled=false;
   };
   $("dPeran").onchange=()=>{$("dPw").hidden=$("dPeran").value!=="guru";$("dPwS").hidden=$("dKartu").hidden=$("dPeran").value!=="siswa";$("dKelas").value="";daftar[$("dPeran").value]?(isiKelas(),gambarDaftar()):muatDaftar();};
   ["dKelas","dAktif"].forEach(i=>$(i).onchange=gambarDaftar);$("dCari").oninput=gambarDaftar;$("dMuat").onclick=muatDaftar;
+  $("dBody").addEventListener("click",async e=>{
+    const b=e.target.closest("button[data-foto]");if(!b)return;e.stopImmediatePropagation();
+    const x=(daftar.siswa||[]).find(y=>y.uid===b.dataset.foto);
+    if(!await LT.konfirmasi("Reset pas foto?",`Foto ${x?.nama||"siswa ini"} dihapus dan kesempatan unggahnya kembali menjadi 2 kali.`,"Reset foto",true))return;
+    try{await db.collection("fotoSiswa").doc(b.dataset.foto).delete();LT.toast("Foto direset","ok");}catch(err){LT.toast("Gagal: "+(err.code||err.message),"gagal");}
+  },true);
   $("dBody").onclick=async e=>{
     const b=e.target.closest("button[data-u]");if(!b)return;const x=(daftar[$("dPeran").value]||[]).find(y=>y.uid===b.dataset.u);if(!x)return;
     const jadi=x.aktif===false;

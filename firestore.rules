@@ -49,6 +49,18 @@ service cloud.firestore {
       allow write: if admin();
     }
 
+    // Pas foto siswa (maks. ±25 KB). Dibaca siswa itu sendiri & admin. Siswa boleh mengunggah 2 kali.
+    match /fotoSiswa/{uid} {
+      allow read: if admin() || (masuk() && request.auth.uid == uid);
+      allow delete: if admin();
+      allow create, update: if admin()
+        || (siswa() && request.auth.uid == uid
+            && request.resource.data.keys().hasOnly(['data', 'jumlah', 'diperbarui'])
+            && request.resource.data.data is string && request.resource.data.data.size() < 40000
+            && request.resource.data.jumlah == (resource == null ? 1 : resource.data.jumlah + 1)
+            && request.resource.data.jumlah <= 2);
+    }
+
     match /guruEmail/{email} {
       allow read: if masuk() && request.auth.token.email == email
                   && request.auth.token.email_verified == true;
