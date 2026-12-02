@@ -79,7 +79,24 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     <button id="tabD" aria-pressed="true">Daftar akun</button>
     <button id="tabS" aria-pressed="false">Unggah peserta didik</button>
     <button id="tabG" aria-pressed="false">Unggah guru</button>
+    <button id="tabR" aria-pressed="false">Ruang ujian</button>
   </div>
+
+  <section id="ruangView" hidden>
+    <div class="card">
+      <h2 style="margin:0 0 4px;font-size:19px">Ruang ujian <span class="tag t-new" id="rPeriode"></span></h2>
+      <p class="note">Unggah setiap menjelang ujian. Kolom: <b>NISN</b>, <b>Ruang</b>, <b>Nomor Peserta</b> (boleh kosong, nanti dibuat otomatis). Data periode sebelumnya otomatis tergantikan.</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="rTemplate" type="button">Unduh template (daftar peserta didik)</button>
+        <label class="btn" for="rFile" style="display:inline-flex;align-items:center">Pilih file Excel ruang</label>
+        <input type="file" id="rFile" accept=".xlsx,.xls" hidden>
+        <span class="note" id="rNama"></span>
+      </div>
+      <div class="stats" id="rStats" style="margin-top:12px"></div>
+      <p class="note" id="rInfo"></p>
+      <div class="row"><button class="btn" id="rSimpan" type="button" disabled>Simpan ruang ujian</button></div>
+    </div>
+  </section>
 
   <section id="daftarView" hidden>
     <div class="card">
@@ -174,11 +191,11 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 
   // ---------- tab ----------
   let sibuk=false;
-  const setMode=m=>{if(sibuk)return;$("tabS").setAttribute("aria-pressed",m==="siswa");$("tabG").setAttribute("aria-pressed",m==="guru");$("tabD").setAttribute("aria-pressed",m==="daftar");
-    $("daftarView").hidden=m!=="daftar";$("unggahCard").hidden=m==="daftar";if(m==="daftar"){$("preview").hidden=true;if(!daftar[$("dPeran").value])muatDaftar();return;}
+  const setMode=m=>{if(sibuk)return;$("tabS").setAttribute("aria-pressed",m==="siswa");$("tabG").setAttribute("aria-pressed",m==="guru");$("tabD").setAttribute("aria-pressed",m==="daftar");$("tabR").setAttribute("aria-pressed",m==="ruang");
+    $("daftarView").hidden=m!=="daftar";$("ruangView").hidden=m!=="ruang";$("unggahCard").hidden=m==="daftar"||m==="ruang";if(m==="ruang"){$("preview").hidden=true;$("rPeriode").textContent=Kartu.periode();return;}if(m==="daftar"){$("preview").hidden=true;if(!daftar[$("dPeran").value])muatDaftar();return;}
     mode=m;rows=[];$("pwSiswaRow").hidden=true;
     $("pwGuruRow").hidden=m!=="guru";$("preview").hidden=true;$("file").value="";$("fname").textContent="";$("err").textContent="";};
-  $("tabS").onclick=()=>setMode("siswa");$("tabG").onclick=()=>setMode("guru");$("tabD").onclick=()=>setMode("daftar");
+  $("tabS").onclick=()=>setMode("siswa");$("tabG").onclick=()=>setMode("guru");$("tabD").onclick=()=>setMode("daftar");$("tabR").onclick=()=>setMode("ruang");
 
   // ---------- normalisasi ----------
   const digits=v=>String(v??"").replace(/\D/g,"");
@@ -447,6 +464,41 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     }catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
     b.disabled=false;b.textContent=o;
   };
+  // ---------- ruang ujian (diunggah tiap periode) ----------
+  let ruangRows=[];
+  async function semuaSiswa(){if(!daftar.siswa){const snap=await db.collection("users").where("peran","==","siswa").get();daftar.siswa=snap.docs.map(d=>({uid:d.id,...d.data()}));}return daftar.siswa.filter(x=>x.aktif!==false);}
+  $("rTemplate").onclick=async()=>{
+    try{const l=(await semuaSiswa()).sort((a,b)=>urutKelas(a.kelas,b.kelas)||String(a.nama).localeCompare(b.nama,"id"));
+      const ws=XLSX.utils.json_to_sheet(l.map(x=>({NISN:x.nisn,Nama:x.nama,Kelas:x.kelas,Ruang:x.ruangUjian?.periode===Kartu.periode()?x.ruangUjian.ruang:"","Nomor Peserta":x.ruangUjian?.periode===Kartu.periode()?x.ruangUjian.nomor:""})));
+      ws["!cols"]=[{wch:14},{wch:36},{wch:8},{wch:10},{wch:16}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Ruang");XLSX.writeFile(wb,"Template_Ruang_Ujian_limatest.xlsx");}
+    catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
+  };
+  $("rFile").onchange=async()=>{
+    const f=$("rFile").files[0];if(!f)return;$("rNama").textContent=f.name;$("rSimpan").disabled=true;$("rInfo").textContent="Membaca…";
+    try{
+      const wb=XLSX.read(await f.arrayBuffer());const sh=wb.Sheets[wb.SheetNames.find(n=>/ruang/i.test(n))||wb.SheetNames[0]];
+      const raw=XLSX.utils.sheet_to_json(sh,{defval:"",raw:false});
+      const peta=new Map((await semuaSiswa()).map(x=>[x.nisn,x]));
+      ruangRows=raw.map(r=>{let n=digits(col(r,"NISN"));if(n.length===9)n="0"+n;return {nisn:n,ruang:clean(col(r,"Ruang")),nomor:clean(col(r,"Nomor Peserta")),x:peta.get(n)};}).filter(r=>r.nisn);
+      // nomor peserta otomatis: urut per ruang
+      const per={};ruangRows.filter(r=>r.x&&r.ruang).forEach(r=>(per[r.ruang]=per[r.ruang]||[]).push(r));
+      Object.entries(per).forEach(([rg,l])=>{l.sort((a,b)=>urutKelas(a.x.kelas,b.x.kelas)||String(a.x.nama).localeCompare(b.x.nama,"id"));l.forEach((r,i)=>{if(!r.nomor)r.nomor=String(rg).replace(/\s+/g,"")+"-"+String(i+1).padStart(2,"0");});});
+      const ok=ruangRows.filter(r=>r.x&&r.ruang),tak=ruangRows.filter(r=>!r.x),kos=ruangRows.filter(r=>r.x&&!r.ruang);
+      $("rStats").innerHTML=[["Siap disimpan",ok.length,"new"],["Ruang",Object.keys(per).length,""],["NISN tidak dikenal",tak.length,tak.length?"bad":""],["Ruang kosong",kos.length,kos.length?"bad":""]].map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
+      $("rInfo").textContent=tak.length?"NISN tidak dikenal: "+tak.slice(0,8).map(r=>r.nisn).join(", ")+(tak.length>8?"…":""):"";
+      $("rSimpan").disabled=!ok.length;
+    }catch(e){$("rInfo").textContent="File tidak bisa dibaca: "+e.message;}
+  };
+  $("rSimpan").onclick=async()=>{
+    const ok=ruangRows.filter(r=>r.x&&r.ruang),per=Kartu.periode();
+    if(!await LT.konfirmasi("Simpan ruang ujian?",`${ok.length} peserta didik untuk ${per}. Data ruang periode sebelumnya tergantikan.`,"Simpan"))return;
+    $("rSimpan").disabled=true;
+    try{for(let i=0;i<ok.length;i+=400){const b=db.batch();ok.slice(i,i+400).forEach(r=>{const v={periode:per,ruang:r.ruang,nomor:r.nomor};b.update(db.collection("users").doc(r.x.uid),{ruangUjian:v});r.x.ruangUjian=v;});await b.commit();$("rInfo").textContent=`Menyimpan… ${Math.min(i+400,ok.length)}/${ok.length}`;}
+      $("rInfo").textContent=`Tersimpan: ${ok.length} peserta didik.`;LT.toast("Ruang ujian tersimpan","ok");}
+    catch(e){$("rSimpan").disabled=false;LT.toast("Gagal: "+(e.code||e.message),"gagal");}
+  };
+  const ruangKartu=x=>x.ruangUjian&&x.ruangUjian.periode===Kartu.periode()?{ruang:x.ruangUjian.ruang,nomor:x.ruangUjian.nomor}:{};
+
   $("dKartu").onclick=async()=>{
     const k=$("dKelas").value;if(!k)return LT.toast("Pilih satu kelas dulu di saringan kelas","gagal");
     const b=$("dKartu");b.disabled=true;
@@ -454,7 +506,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       const l=(daftar.siswa||[]).filter(x=>x.aktif!==false&&x.kelas===k).sort((a,b)=>String(a.nama).localeCompare(b.nama,"id"));
       const rs=await db.collection("rahasiaAkun").get();const m=new Map();rs.forEach(d=>m.set(d.id,d.data()));
       const foto=new Map();await Promise.all(l.map(x=>db.collection("fotoSiswa").doc(x.uid).get().then(d=>{if(d.exists)foto.set(x.uid,d.data().data);}).catch(()=>{})));
-      Kartu.cetak(l.map(x=>{const r=m.get(x.uid);return {nama:x.nama,nisn:x.nisn,kelas:x.kelas,foto:foto.get(x.uid)||null,password:r?(r.pw||"limata"+r.ddmm):"",ttl:r&&(r.tempatLahir||r.tglLahir)?[r.tempatLahir,r.tglLahir].filter(Boolean).join(", "):""};}));
+      Kartu.cetak(l.map(x=>{const r=m.get(x.uid);return {...ruangKartu(x),nama:x.nama,nisn:x.nisn,kelas:x.kelas,foto:foto.get(x.uid)||null,password:r?(r.pw||"limata"+r.ddmm):"",ttl:r&&(r.tempatLahir||r.tglLahir)?[r.tempatLahir,r.tglLahir].filter(Boolean).join(", "):""};}));
     }catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
     b.disabled=false;
   };

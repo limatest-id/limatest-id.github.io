@@ -9,11 +9,12 @@
     try{const q=qrcode(0,"M");q.addData(URL_APP);q.make();qrSvg=q.createSvgTag({cellSize:2,margin:0,scalable:true});}catch(e){qrSvg="";}
     return qrSvg;
   }
-  // d: {nama,nisn,kelas,password,foto(url opsional),ttl(opsional)}
+  // d: {nama,nisn,kelas,password,foto,ttl,ruang,nomor} (semua kecuali nama/nisn/kelas opsional)
   function kartu(d){
     return `<div class="kp"><div class="kp-h"><img src="logo.png?v=2" alt=""><div><b>KARTU PESERTA UJIAN</b><span>SMP NEGERI 5 KOTA TANGERANG · ${esc(periode())}</span></div></div>
       <div class="kp-b"><div class="kp-f">${d.foto?`<img src="${esc(d.foto)}" alt="">`:"<span>Pas foto<br>3 × 4</span>"}</div>
         <table><tr><td>Nama</td><td><b>${esc(d.nama)}</b></td></tr><tr><td>NISN</td><td>${esc(d.nisn)}</td></tr><tr><td>Kelas</td><td>${esc(d.kelas)}</td></tr>
+        ${d.ruang?`<tr><td>Ruang</td><td class="rg"><b>${esc(d.ruang)}</b>${d.nomor?` · No. ${esc(d.nomor)}`:""}</td></tr>`:""}
         ${d.ttl?`<tr><td>TTL</td><td>${esc(d.ttl)}</td></tr>`:""}${d.password?`<tr><td>Password</td><td class="pw">${esc(d.password)}</td></tr>`:""}</table></div>
       <div class="kp-k"><div class="kp-q">${qr()}</div><div>Masuk di <b>limatest-id.github.io</b><br>Tab Peserta didik · NISN + password · Bawa kartu ini saat ujian</div></div></div>`;
   }

@@ -115,7 +115,7 @@ td.rata{font-weight:800;color:var(--blue-d);text-align:center}
     const b=$("kartuBtn");b.disabled=true;
     try{
       const foto=new Map();await Promise.all(siswa.map(x=>db.collection("fotoSiswa").doc(x.uid).get().then(d=>{if(d.exists)foto.set(x.uid,d.data().data);}).catch(()=>{})));
-      Kartu.cetak(siswa.map(x=>({nama:x.nama,nisn:x.nisn,kelas:x.kelas,foto:foto.get(x.uid)||null})));
+      Kartu.cetak(siswa.map(x=>({...(x.ruangUjian&&x.ruangUjian.periode===Kartu.periode()?{ruang:x.ruangUjian.ruang,nomor:x.ruangUjian.nomor}:{}),nama:x.nama,nisn:x.nisn,kelas:x.kelas,foto:foto.get(x.uid)||null})));
     }catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
     b.disabled=false;
   };

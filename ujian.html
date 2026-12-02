@@ -295,7 +295,8 @@ function mediaHtml(list){
   // ---------- profil & kartu ujian ----------
   let rahasiaSaya=null,fotoUrl=null,fotoDoc=null;
   const ttl=()=>rahasiaSaya&&(rahasiaSaya.tempatLahir||rahasiaSaya.tglLahir)?[rahasiaSaya.tempatLahir,rahasiaSaya.tglLahir].filter(Boolean).join(", "):"";
-  const dataKartu=()=>({nama:me.nama,nisn:me.nisn,kelas:me.kelas,ttl:ttl(),password:rahasiaSaya?.pw||(rahasiaSaya?.ddmm?"limata"+rahasiaSaya.ddmm:""),foto:fotoDoc?.data||null});
+  const ruangSaya=()=>me.ruangUjian&&me.ruangUjian.periode===Kartu.periode()?{ruang:me.ruangUjian.ruang,nomor:me.ruangUjian.nomor}:{};
+  const dataKartu=()=>({...ruangSaya(),nama:me.nama,nisn:me.nisn,kelas:me.kelas,ttl:ttl(),password:rahasiaSaya?.pw||(rahasiaSaya?.ddmm?"limata"+rahasiaSaya.ddmm:""),foto:fotoDoc?.data||null});
   const fotoRef=()=>db.collection("fotoSiswa").doc(user.uid);
   function infoFoto(){
     const n=fotoDoc?.jumlah||0,sisa=Math.max(0,2-n);
@@ -307,7 +308,7 @@ function mediaHtml(list){
     show("vProfil");scrollTo(0,0);
     if(!rahasiaSaya){try{rahasiaSaya=(await db.collection("rahasiaAkun").doc(user.uid).get()).data()||{};}catch(e){rahasiaSaya={};}}
     if(!fotoDoc){try{fotoDoc=(await fotoRef().get()).data()||{};}catch(e){fotoDoc={};}}
-    $("pData").innerHTML=[["Nama",me.nama],["NISN",me.nisn],["Tempat, tanggal lahir",ttl()||"- (belum diisi sekolah)"],["Jenis kelamin",me.jk==="L"?"Laki-laki":me.jk==="P"?"Perempuan":"-"],["Agama",me.agama||"-"],["Kelas sekarang",me.kelas]]
+    $("pData").innerHTML=[["Nama",me.nama],["NISN",me.nisn],["Tempat, tanggal lahir",ttl()||"- (belum diisi sekolah)"],["Jenis kelamin",me.jk==="L"?"Laki-laki":me.jk==="P"?"Perempuan":"-"],["Agama",me.agama||"-"],["Kelas sekarang",me.kelas],...(ruangSaya().ruang?[["Ruang ujian ("+Kartu.periode()+")",ruangSaya().ruang+(ruangSaya().nomor?" · No. "+ruangSaya().nomor:"")]]:[])]
       .map(([a,b])=>`<tr><td>${esc(a)}</td><td><b>${esc(b)}</b></td></tr>`).join("");
     const rw=Array.isArray(me.riwayatKelas)&&me.riwayatKelas.length?me.riwayatKelas:[{kelas:me.kelas,ta:""}];
     $("pKelas").innerHTML=rw.map((r,i)=>`<span class="${i===rw.length-1?"now":""}">${esc(r.kelas)}${r.ta?`<small>${esc(r.ta)}</small>`:""}</span>`).join("<i>→</i>");

@@ -61,6 +61,7 @@ a.latih:hover{filter:brightness(1.03)}a.latih:active{transform:translateY(1px)}
 .kp-f img{width:100%;height:100%;object-fit:cover}.kp-f span{font-size:6.5pt;color:#8792A2;text-align:center;line-height:1.3}
 .kp table{border-collapse:collapse;font-size:7.6pt;line-height:1.35;align-self:flex-start}
 .kp td{padding:0 1.5mm 0 0;vertical-align:top}.kp td:first-child{color:#5B6675;white-space:nowrap}
+.kp td.rg b{color:var(--blue-d);font-size:9pt}
 .kp td.pw{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;background:var(--butter-s);padding:0 1mm;border-radius:1mm}
 .kp-k{display:flex;align-items:center;gap:2mm;font-size:6.2pt;color:#4A5568;line-height:1.3;border-top:1px solid #E2E8F0;padding-top:1.3mm}
 .kp-q{width:10mm;height:10mm;flex:0 0 auto}.kp-q svg{width:100%;height:100%;display:block}
