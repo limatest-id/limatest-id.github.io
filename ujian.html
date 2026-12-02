@@ -462,29 +462,35 @@ function mediaHtml(list){
   let actx=null;
   const bukaSuara=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}};
   document.addEventListener("pointerdown",bukaSuara,{capture:true});document.addEventListener("keydown",bukaSuara,{capture:true});
-  function alarm(detik=3){
-    try{navigator.vibrate?.([400,150,400,150,800]);}catch(e){}
-    try{if(!actx)return;if(actx.state==="suspended")actx.resume();
-      const t0=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type="square";
-      for(let t=0;t<detik;t+=0.5){o.frequency.setValueAtTime(880,t0+t);o.frequency.linearRampToValueAtTime(1320,t0+t+0.25);o.frequency.linearRampToValueAtTime(880,t0+t+0.5);}
-      g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.35,t0+0.05);g.gain.setValueAtTime(0.35,t0+detik-0.1);g.gain.exponentialRampToValueAtTime(0.0001,t0+detik);
-      o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+detik+0.05);
+  // sirene kebakaran: bunyi naik-turun terus sampai siswa menekan tombol di peringatan
+  let sirene=null;
+  function alarm(){
+    try{navigator.vibrate?.([600,200,600,200,600,200,600]);}catch(e){}
+    try{if(!actx||sirene)return;if(actx.state==="suspended")actx.resume();
+      const o=actx.createOscillator(),o2=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime;
+      o.type="sawtooth";o2.type="square";o2.detune.value=12;
+      for(let t=0;t<60;t+=1.2){[o,o2].forEach(x=>{x.frequency.setValueAtTime(600,t0+t);x.frequency.linearRampToValueAtTime(1500,t0+t+0.9);x.frequency.setValueAtTime(600,t0+t+1.2);});}
+      g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.6,t0+0.05);
+      o.connect(g);o2.connect(g);g.connect(actx.destination);o.start(t0);o2.start(t0);o.stop(t0+60);o2.stop(t0+60);
+      sirene={stop(){try{g.gain.cancelScheduledValues(actx.currentTime);g.gain.setValueAtTime(g.gain.value,actx.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+0.1);o.stop(actx.currentTime+0.15);o2.stop(actx.currentTime+0.15);}catch(e){}sirene=null;}};
+      o.onended=()=>{sirene=null;};
     }catch(e){}
   }
+  const diamkan=()=>{sirene?.stop();try{navigator.vibrate?.(0);}catch(e){}};
   // bunyikan lagi saat siswa kembali ke halaman setelah melanggar
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("ovWarn").hidden)alarm(2);});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("ovWarn").hidden)alarm();});
 
   async function langgar(jenis){
-    if(!aktif||Date.now()-lastV<1500)return;lastV=Date.now();alarm(3);
+    if(!aktif||Date.now()-lastV<1500)return;lastV=Date.now();alarm();
     const n=(P.pelanggaran||0)+1;P.pelanggaran=n;
     try{
       await pRef.update({pelanggaran:FV.increment(1),terakhir:FV.serverTimestamp(),...(n>=S.batasPelanggaran?{status:"terkunci"}:{})});
       db.collection("logPelanggaran").add({uid:user.uid,sesi:S.id,nama:me.nama,kelas:me.kelas,jenis,ke:n,waktu:FV.serverTimestamp()}).catch(()=>{});
     }catch(e){}
-    if(n>=S.batasPelanggaran){aktif=false;keluarUjian();info("🔒","Ujian terkunci",`Kamu keluar dari halaman ujian ${n} kali. Hubungi pengawas untuk membukanya.`);return;}
+    if(n>=S.batasPelanggaran){aktif=false;setTimeout(diamkan,8000);keluarUjian();info("🔒","Ujian terkunci",`Kamu keluar dari halaman ujian ${n} kali. Hubungi pengawas untuk membukanya.`);return;}
     $("wInfo").textContent=`Pelanggaran ${n} dari ${S.batasPelanggaran}. Jika mencapai ${S.batasPelanggaran}, ujian terkunci.`;$("ovWarn").hidden=false;
   }
-  $("wOk").onclick=async()=>{$("ovWarn").hidden=true;lastV=Date.now();try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}};
+  $("wOk").onclick=async()=>{diamkan();$("ovWarn").hidden=true;lastV=Date.now();try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}};
   document.addEventListener("visibilitychange",()=>{if(document.hidden)langgar("keluar aplikasi/tab");});
   window.addEventListener("blur",()=>setTimeout(()=>{if(document.activeElement?.tagName==="IFRAME")return;langgar("pindah jendela");},50));
   document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&aktif&&document.fullscreenEnabled)langgar("keluar layar penuh");});
