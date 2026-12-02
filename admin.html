@@ -75,9 +75,9 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   <p class="sub">Unggah Excel template limatest.</p>
 
   <div class="tabs" role="group">
-    <button id="tabS" aria-pressed="true">Siswa</button>
-    <button id="tabG" aria-pressed="false">Guru</button>
-    <button id="tabD" aria-pressed="false">Daftar akun</button>
+    <button id="tabD" aria-pressed="true">Daftar akun</button>
+    <button id="tabS" aria-pressed="false">Unggah siswa</button>
+    <button id="tabG" aria-pressed="false">Unggah guru</button>
   </div>
 
   <section id="daftarView" hidden>
@@ -163,7 +163,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         $("remoteList").innerHTML=rows.map(v=>{const lama=Date.now()-v.t>10*60000&&!v.selesai;
           return `<div>${v.mode==="siswa"?"Siswa":"Guru"}: <b>${v.done}/${v.total}</b> ${v.selesai?"✅ selesai":lama?"⚠ tidak ada kabar sejak "+new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" (cek komputernya)":"⏳ berjalan"} · ${esc(v.pesan||"")} · ${new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}</div>`;}).join("");
       });
-      $("gate").hidden=true;$("app").hidden=false;
+      $("gate").hidden=true;$("app").hidden=false;setMode("daftar");
     }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);}
   });
 
