@@ -31,6 +31,8 @@ h2{font-size:20px;margin:0 0 4px}
 .btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:600}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);width:14em}
+#daftarView select,#daftarView input{font:inherit;font-size:15px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:42px}
+#daftarView .btn{min-height:42px;padding:8px 14px}
 label.file{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;font-weight:600}
 label.file input{display:none}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin:14px 0}
@@ -75,15 +77,35 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   <div class="tabs" role="group">
     <button id="tabS" aria-pressed="true">Siswa</button>
     <button id="tabG" aria-pressed="false">Guru</button>
+    <button id="tabD" aria-pressed="false">Daftar akun</button>
   </div>
 
-  <div class="card">
+  <section id="daftarView" hidden>
+    <div class="card">
+      <div class="row">
+        <select id="dPeran"><option value="siswa">Siswa</option><option value="guru">Guru</option></select>
+        <select id="dKelas"><option value="">Semua kelas</option></select>
+        <select id="dAktif"><option value="">Semua status</option><option value="1">Aktif</option><option value="0">Nonaktif</option></select>
+        <input id="dCari" placeholder="Cari nama / NISN / NIP" style="flex:1 1 180px">
+        <button class="btn ghost" id="dMuat" type="button">Muat ulang</button>
+        <button class="btn" id="dUnduh" type="button">Unduh Excel</button>
+      </div>
+      <p class="note" id="dInfo" style="margin-top:8px"></p>
+    </div>
+    <div class="scroll"><table><thead id="dHead"></thead><tbody id="dBody"></tbody></table></div>
+  </section>
+
+  <div class="card" id="unggahCard">
     <div class="row">
       <label class="file">📄 Pilih file Excel<input type="file" id="file" accept=".xlsx,.xls"></label>
       <span id="fname" class="note"></span>
     </div>
     <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:15px"><input type="checkbox" id="nonaktif" style="width:20px;height:20px;margin-top:2px">
       <span>Nonaktifkan akun yang tidak ada di file ini <span class="note">(hanya untuk data lengkap satu sekolah)</span></span></label>
+    <div id="pwSiswaRow" hidden style="margin-top:12px">
+      <p class="note">Password siswa: <code>limata</code> + tgl-bln lahir (cth. <code>limata0703</code>). Daftar dibuat dari file yang dipilih, tidak disimpan di server.</p>
+      <div class="row" style="margin-top:8px"><button class="btn ghost" id="dlPwS" type="button">Unduh password siswa per kelas (Excel)</button></div>
+    </div>
     <div id="pwGuruRow" hidden style="margin-top:12px">
       <p class="note">Password guru: panggilan + tgl-bln lahir (cth. <code>tuti1403</code>).</p>
       <div class="row" style="margin-top:8px"><button class="btn ghost" id="dlPw" type="button" disabled>Unduh daftar password guru (Excel)</button><button class="btn ghost" id="clrPw" type="button" disabled>Hapus daftar dari komputer ini</button><span class="note" id="pwCount"></span></div>
@@ -146,9 +168,11 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 
   // ---------- tab ----------
   let sibuk=false;
-  const setMode=m=>{if(sibuk)return;mode=m;$("tabS").setAttribute("aria-pressed",m==="siswa");$("tabG").setAttribute("aria-pressed",m==="guru");
+  const setMode=m=>{if(sibuk)return;$("tabS").setAttribute("aria-pressed",m==="siswa");$("tabG").setAttribute("aria-pressed",m==="guru");$("tabD").setAttribute("aria-pressed",m==="daftar");
+    $("daftarView").hidden=m!=="daftar";$("unggahCard").hidden=m==="daftar";if(m==="daftar"){$("preview").hidden=true;if(!daftar[$("dPeran").value])muatDaftar();return;}
+    mode=m;rows=[];$("pwSiswaRow").hidden=true;
     $("pwGuruRow").hidden=m!=="guru";$("preview").hidden=true;$("file").value="";$("fname").textContent="";$("err").textContent="";};
-  $("tabS").onclick=()=>setMode("siswa");$("tabG").onclick=()=>setMode("guru");
+  $("tabS").onclick=()=>setMode("siswa");$("tabG").onclick=()=>setMode("guru");$("tabD").onclick=()=>setMode("daftar");
 
   // ---------- normalisasi ----------
   const digits=v=>String(v??"").replace(/\D/g,"");
@@ -205,7 +229,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       $("log").textContent="Memeriksa data yang sudah ada…";
       const snap=await db.collection("users").where("peran","==",mode).get();
       existing=new Map(); snap.forEach(d=>{const x=d.data();existing.set(mode==="siswa"?x.nisn:x.nip,{uid:d.id,...x});});
-      classify(); render();
+      classify(); render();$("pwSiswaRow").hidden=mode!=="siswa";
     }catch(err){$("err").textContent="File tidak bisa dibaca: "+err.message;}
   };
 
@@ -327,6 +351,72 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   $("clrPw").onclick=async()=>{if(!await LT.konfirmasi("Hapus daftar password?","Pastikan sudah diunduh. Daftar di komputer ini dihapus.","Hapus",true))return;
     try{localStorage.removeItem(KEY);}catch(e){}tampilPw();LT.toast("Daftar dihapus dari komputer ini","ok");};
   tampilPw();
+
+  // ---------- password siswa per kelas (dari file Excel yang dipilih) ----------
+  const urutKelas=(a,b)=>String(a).localeCompare(String(b),"id",{numeric:true});
+  $("dlPwS").onclick=()=>{
+    const ok=rows.filter(o=>o.id&&o.nama&&!o.lewati);if(!ok.length)return LT.toast("Pilih file Excel siswa dulu","gagal");
+    const per={};ok.forEach(o=>(per[o.kelas||"Tanpa kelas"]=per[o.kelas||"Tanpa kelas"]||[]).push(o));
+    const wb=XLSX.utils.book_new();
+    Object.keys(per).sort(urutKelas).forEach(k=>{
+      const data=per[k].sort((a,b)=>a.nama.localeCompare(b.nama,"id")).map((o,i)=>({No:i+1,NISN:o.id,Nama:o.nama,Kelas:o.kelas,Password:o.pw}));
+      const ws=XLSX.utils.json_to_sheet(data);ws["!cols"]=[{wch:5},{wch:14},{wch:36},{wch:8},{wch:14}];
+      XLSX.utils.book_append_sheet(wb,ws,String(k).replace(/[\\/?*\[\]:]/g,"-").slice(0,31));
+    });
+    XLSX.writeFile(wb,"Password_Siswa_per_Kelas_limatest.xlsx");LT.toast("Daftar password diunduh","ok");
+  };
+
+  // ---------- daftar akun ----------
+  const daftar={};
+  async function muatDaftar(){
+    const p=$("dPeran").value;$("dInfo").textContent="Memuat…";$("dBody").innerHTML="";
+    try{const snap=await db.collection("users").where("peran","==",p).get();daftar[p]=snap.docs.map(d=>({uid:d.id,...d.data()}));isiKelas();gambarDaftar();}
+    catch(e){$("dInfo").textContent="Gagal memuat: "+(e.code||e.message);}
+  }
+  function isiKelas(){
+    const p=$("dPeran").value,l=daftar[p]||[],ks=[...new Set(l.flatMap(x=>p==="siswa"?[x.kelas]:(x.kelasDiajar||[])).filter(Boolean))].sort(urutKelas),v=$("dKelas").value;
+    $("dKelas").innerHTML='<option value="">Semua kelas</option>'+ks.map(k=>`<option ${k===v?"selected":""}>${esc(k)}</option>`).join("");
+  }
+  function saring(){
+    const p=$("dPeran").value,k=$("dKelas").value,a=$("dAktif").value,q=$("dCari").value.trim().toLowerCase();
+    return (daftar[p]||[]).filter(x=>(!k||(p==="siswa"?x.kelas===k:(x.kelasDiajar||[]).includes(k)))&&(!a||(a==="1")===(x.aktif!==false))
+      &&(!q||[x.nama,x.nisn,x.nip,x.panggilan].some(v=>String(v||"").toLowerCase().includes(q))))
+      .sort((x,y)=>p==="siswa"?urutKelas(x.kelas,y.kelas)||String(x.nama).localeCompare(y.nama,"id"):String(x.nama).localeCompare(y.nama,"id"));
+  }
+  function gambarDaftar(){
+    const p=$("dPeran").value,l=saring(),semua=daftar[p]||[];
+    $("dHead").innerHTML="<tr>"+(p==="siswa"?["No","NISN","Nama","JK","Kelas","Agama","Status",""]:["No","NIP","Nama","Panggilan","Mapel","Kelas diajar","Wali","Status",""]).map(h=>`<th>${h}</th>`).join("")+"</tr>";
+    const st=x=>x.aktif===false?'<span class="tag t-off">nonaktif</span>':'<span class="tag t-new">aktif</span>';
+    const tb=x=>`<button class="btn ghost" data-u="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">${x.aktif===false?"Aktifkan":"Nonaktifkan"}</button>`;
+    $("dBody").innerHTML=l.slice(0,600).map((x,i)=>p==="siswa"
+      ?`<tr><td>${i+1}</td><td>${esc(x.nisn)}</td><td>${esc(x.nama)}</td><td>${esc(x.jk)}</td><td>${esc(x.kelas)}</td><td>${esc(x.agama)}</td><td>${st(x)}</td><td>${tb(x)}</td></tr>`
+      :`<tr><td>${i+1}</td><td>${esc(x.nip)}</td><td>${esc(x.nama)}</td><td>${esc(x.panggilan)}</td><td>${esc((x.mapel||[]).join(", "))}</td><td>${esc((x.kelasDiajar||[]).join(", "))}</td><td>${esc(x.waliKelas)}</td><td>${st(x)}</td><td>${tb(x)}</td></tr>`).join("")
+      ||`<tr><td colspan="9" class="note" style="padding:14px">Tidak ada data.</td></tr>`;
+    $("dInfo").textContent=`${l.length} dari ${semua.length} ${p} · ${semua.filter(x=>x.aktif!==false).length} aktif`+(l.length>600?" · tabel menampilkan 600 baris pertama, pakai saringan kelas":"")+". Untuk mengubah data, unggah ulang Excel di tab Siswa/Guru.";
+  }
+  $("dPeran").onchange=()=>{$("dKelas").value="";daftar[$("dPeran").value]?(isiKelas(),gambarDaftar()):muatDaftar();};
+  ["dKelas","dAktif"].forEach(i=>$(i).onchange=gambarDaftar);$("dCari").oninput=gambarDaftar;$("dMuat").onclick=muatDaftar;
+  $("dBody").onclick=async e=>{
+    const b=e.target.closest("button[data-u]");if(!b)return;const x=(daftar[$("dPeran").value]||[]).find(y=>y.uid===b.dataset.u);if(!x)return;
+    const jadi=x.aktif===false;
+    if(!await LT.konfirmasi(jadi?"Aktifkan akun?":"Nonaktifkan akun?",x.nama+(jadi?" bisa masuk lagi.":" tidak bisa masuk sampai diaktifkan kembali."),jadi?"Aktifkan":"Nonaktifkan",!jadi))return;
+    b.disabled=true;
+    try{await db.collection("users").doc(x.uid).update({aktif:jadi,diperbarui:firebase.firestore.FieldValue.serverTimestamp()});x.aktif=jadi;gambarDaftar();LT.toast(jadi?"Akun diaktifkan":"Akun dinonaktifkan","ok");}
+    catch(err){b.disabled=false;LT.toast("Gagal: "+(err.code||err.message),"gagal");}
+  };
+  $("dUnduh").onclick=()=>{
+    const p=$("dPeran").value,l=saring();if(!l.length)return LT.toast("Tidak ada data untuk diunduh","gagal");
+    const wb=XLSX.utils.book_new();
+    if(p==="siswa"){
+      const per={};l.forEach(x=>(per[x.kelas||"Tanpa kelas"]=per[x.kelas||"Tanpa kelas"]||[]).push(x));
+      Object.keys(per).sort(urutKelas).forEach(k=>{const ws=XLSX.utils.json_to_sheet(per[k].map((x,i)=>({No:i+1,NISN:x.nisn,Nama:x.nama,JK:x.jk,Kelas:x.kelas,Agama:x.agama,Status:x.aktif===false?"nonaktif":"aktif"})));
+        ws["!cols"]=[{wch:5},{wch:14},{wch:36},{wch:5},{wch:8},{wch:12},{wch:10}];XLSX.utils.book_append_sheet(wb,ws,String(k).replace(/[\\/?*\[\]:]/g,"-").slice(0,31));});
+    }else{
+      const ws=XLSX.utils.json_to_sheet(l.map((x,i)=>({No:i+1,NIP:x.nip,Nama:x.nama,Panggilan:x.panggilan,Email:x.email,Mapel:(x.mapel||[]).join(", "),"Kelas diajar":(x.kelasDiajar||[]).join(", "),Wali:x.waliKelas||"",Status:x.aktif===false?"nonaktif":"aktif"})));
+      ws["!cols"]=[{wch:5},{wch:22},{wch:36},{wch:12},{wch:30},{wch:24},{wch:24},{wch:8},{wch:10}];XLSX.utils.book_append_sheet(wb,ws,"Guru");
+    }
+    XLSX.writeFile(wb,`Daftar_${p==="siswa"?"Siswa":"Guru"}_limatest.xlsx`);
+  };
   $("bersih").onclick=()=>{if(adminUid)db.collection("users").doc(adminUid).update({impor:firebase.firestore.FieldValue.delete()}).catch(()=>{});};
   $("nonaktif").onchange=()=>{if(rows.length&&!sibuk){classify();render();}};
   $("hitung").onclick=async()=>{
