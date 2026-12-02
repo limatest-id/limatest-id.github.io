@@ -65,6 +65,15 @@ a.latih:hover{filter:brightness(1.03)}a.latih:active{transform:translateY(1px)}
 .kp td.pw{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;background:var(--butter-s);padding:0 1mm;border-radius:1mm}
 .kp-k{display:flex;align-items:center;gap:2mm;font-size:6.2pt;color:#4A5568;line-height:1.3;border-top:1px solid #E2E8F0;padding-top:1.3mm}
 .kp-q{width:10mm;height:10mm;flex:0 0 auto}.kp-q svg{width:100%;height:100%;display:block}
+.ku{width:90mm;height:58mm;border:1.2px solid var(--blue-d);border-radius:3mm;padding:2mm 3mm 1.8mm;display:flex;flex-direction:column;gap:1mm;background:#fff;color:#1B2433;font-family:"Outfit",Arial,sans-serif;box-sizing:border-box;break-inside:avoid;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ku-h{display:flex;align-items:center;gap:2mm;border-bottom:1.5px solid var(--butter-d);padding-bottom:1mm}
+.ku-h img{width:8mm;height:8mm;object-fit:contain}.ku-h b{display:block;font-size:10pt;color:var(--blue-d);line-height:1.05}.ku-h span{display:block;font-size:6pt;color:#4A5568;line-height:1.25}
+.ku-b{display:flex;gap:2.6mm}.ku-b .kp-f{width:16mm;height:21mm}
+.ku table{border-collapse:collapse;font-size:7.2pt;line-height:1.22}.ku td{padding:0 1.6mm 0 0;vertical-align:top}.ku td:first-child{color:#5B6675;white-space:nowrap}
+.ku .no{color:var(--brick);font-size:8.4pt}.ku .rg{color:var(--blue-d);background:var(--butter-s);padding:0 1mm;border-radius:1mm;font-size:8.4pt}
+.ku-f{display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto;font-size:5.6pt;color:#4A5568;line-height:1.15}
+.ku-ttd{text-align:center;min-width:34mm}.ku-tt{position:relative;height:7mm}.ku-tt .tt{position:absolute;left:50%;top:0;height:7mm;transform:translateX(-50%)}
+.ku-tt .st{position:absolute;left:20%;top:-2.5mm;height:11.5mm;opacity:.85;transform:translateX(-50%)}.ku-nm{font-weight:700;color:#1B2433;text-decoration:underline}
 .kp-grid{display:grid;grid-template-columns:repeat(2,90mm);gap:4mm 6mm;justify-content:center}
 #cetakArea{display:none}
 @media print{
@@ -72,7 +81,7 @@ a.latih:hover{filter:brightness(1.03)}a.latih:active{transform:translateY(1px)}
   body.mencetak>*:not(#cetakArea){display:none!important}
   body.mencetak{background:#fff!important;padding:0!important;margin:0!important}
   body.mencetak #cetakArea{display:block}
-  .kp-grid .kp:nth-child(8n){break-after:page}
+  .kp-grid .kp:nth-child(8n),.kp-grid .ku:nth-child(8n){break-after:page}
 }
 
 /* kaki halaman */

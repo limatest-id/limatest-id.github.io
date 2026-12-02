@@ -55,6 +55,8 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 .log{font-size:14px;color:var(--muted);min-height:1.4em}
 .note{font-size:14px;color:var(--muted);margin:8px 0 0}
 .msg{color:var(--danger);font-size:15px;margin:10px 0}
+#ruangView select,#ruangView input:not([type=file]){font:inherit;font-size:15px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:42px}
+.ttdprev{margin-top:6px;min-height:40px}.ttdprev img{max-height:70px;max-width:180px;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px;border:1px solid var(--line);border-radius:6px}
 </style>
 </head>
 <body>
@@ -95,6 +97,43 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       <div class="stats" id="rStats" style="margin-top:12px"></div>
       <p class="note" id="rInfo"></p>
       <div class="row"><button class="btn" id="rSimpan" type="button" disabled>Simpan ruang ujian</button></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 4px;font-size:19px">🖨 Cetak kartu ujian</h2>
+      <p class="note">Untuk ujian online maupun kertas. 8 kartu per A4. Ruang dan nomor peserta diambil dari data ruang di atas.</p>
+      <div class="row" style="margin-top:10px">
+        <select id="kJenis"><option value="ASTS">ASTS (tengah semester)</option><option value="ASAS">ASAS (akhir semester)</option><option value="ASKA">ASKA (akhir kelas 9)</option></select>
+        <select id="kMode"><option value="kelas">Per kelas</option><option value="ruang">Per ruang</option></select>
+        <select id="kPilih"></select>
+        <input type="date" id="kTgl" title="Tanggal di kartu">
+        <button class="btn" id="kCetak" type="button">Cetak kartu</button>
+      </div>
+      <p class="note" id="kInfo"></p>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 4px;font-size:19px">Tanda tangan & data kepala sekolah</h2>
+      <p class="note">Disimpan khusus admin, tidak bisa dilihat guru atau peserta didik. Latar putih TTD dan stempel otomatis dibuat transparan.</p>
+      <div class="row" style="margin-top:10px">
+        <input id="kJab" placeholder="Jabatan" style="flex:1 1 140px"><input id="kNama" placeholder="Nama kepala sekolah + gelar" style="flex:2 1 220px">
+        <input id="kNip" placeholder="NIP" style="flex:1 1 170px"><input id="kKota" placeholder="Kota" style="flex:1 1 110px">
+      </div>
+      <div class="row" style="margin-top:10px;align-items:flex-start">
+        <div style="text-align:center"><label class="btn ghost" for="kTtdF">Unggah TTD</label><input type="file" id="kTtdF" accept="image/*" hidden><div class="ttdprev" id="kTtdV"></div></div>
+        <div style="text-align:center"><label class="btn ghost" for="kStF">Unggah stempel</label><input type="file" id="kStF" accept="image/*" hidden><div class="ttdprev" id="kStV"></div></div>
+        <button class="btn" id="kSimpan" type="button">Simpan pengaturan</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 4px;font-size:19px">Foto dari sekolah</h2>
+      <p class="note">Pilih banyak foto sekaligus. Nama file = <b>NISN</b> atau <b>NIS</b> peserta didik (cth. <code>0123456789.jpg</code>). Foto otomatis dipotong 3×4 dan dikompres ≤25 KB, berlaku untuk tahun ajaran ini.</p>
+      <div class="row" style="margin-top:10px">
+        <label class="btn ghost" for="fFiles">Pilih foto</label><input type="file" id="fFiles" accept="image/*" multiple hidden>
+        <label class="btn ghost" for="fDir">Pilih satu folder</label><input type="file" id="fDir" webkitdirectory multiple hidden>
+      </div>
+      <p class="note" id="fInfo"></p>
     </div>
   </section>
 
@@ -194,7 +233,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   // ---------- tab ----------
   let sibuk=false;
   const setMode=m=>{if(sibuk)return;$("tabS").setAttribute("aria-pressed",m==="siswa");$("tabG").setAttribute("aria-pressed",m==="guru");$("tabD").setAttribute("aria-pressed",m==="daftar");$("tabR").setAttribute("aria-pressed",m==="ruang");
-    $("daftarView").hidden=m!=="daftar";$("ruangView").hidden=m!=="ruang";$("unggahCard").hidden=m==="daftar"||m==="ruang";if(m==="ruang"){$("preview").hidden=true;$("rPeriode").textContent=Kartu.periode();return;}if(m==="daftar"){$("preview").hidden=true;if(!daftar[$("dPeran").value])muatDaftar();return;}
+    $("daftarView").hidden=m!=="daftar";$("ruangView").hidden=m!=="ruang";$("unggahCard").hidden=m==="daftar"||m==="ruang";if(m==="ruang"){$("preview").hidden=true;$("rPeriode").textContent=Kartu.periode();if(!$("kTgl").value)$("kTgl").valueAsDate=new Date();muatAtur();isiPilihan();return;}if(m==="daftar"){$("preview").hidden=true;if(!daftar[$("dPeran").value])muatDaftar();return;}
     mode=m;rows=[];$("pwSiswaRow").hidden=true;
     $("pwGuruRow").hidden=m!=="guru";$("preview").hidden=true;$("file").value="";$("fname").textContent="";$("err").textContent="";};
   $("tabS").onclick=()=>setMode("siswa");$("tabG").onclick=()=>setMode("guru");$("tabD").onclick=()=>setMode("daftar");$("tabR").onclick=()=>setMode("ruang");
@@ -222,7 +261,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     return raw.map(r=>{
       let nisn=digits(col(r,"NISN")); if(nisn.length===9)nisn="0"+nisn;
       const o={id:nisn,nama:clean(col(r,"Nama")),jk:clean(col(r,"Jenis Kelamin")).toUpperCase(),kelas:clean(col(r,"Kelas")).toUpperCase().replace(/\s/g,""),
-        agama:clean(col(r,"Agama")),tgl:ddmm(col(r,"Tanggal Lahir")),tglLahir:tglPenuh(col(r,"Tanggal Lahir")),tempatLahir:clean(col(r,"Tempat Lahir")),pwKhusus:clean(col(r,"Password")),masalah:[]};
+        agama:clean(col(r,"Agama")),tgl:ddmm(col(r,"Tanggal Lahir")),tglLahir:tglPenuh(col(r,"Tanggal Lahir")),tempatLahir:clean(col(r,"Tempat Lahir")),pwKhusus:clean(col(r,"Password")),nis:clean(col(r,"NIS")),masalah:[]};
       const a=AGAMA.find(x=>x.toLowerCase()===o.agama.toLowerCase()); if(a)o.agama=a; else o.masalah.push("agama?");
       if(nisn.length!==10)o.masalah.push("NISN bukan 10 digit");
       if(!o.nama)o.masalah.push("nama kosong");
@@ -266,7 +305,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     }catch(err){$("err").textContent="File tidak bisa dibaca: "+err.message;}
   };
 
-  const fields=()=>mode==="siswa"?["nama","jk","kelas","agama"]:["nama","jk","panggilan","email","mapel","jenjang","kelasDiajar","waliKelas"];
+  const fields=()=>mode==="siswa"?["nama","jk","kelas","agama","nis"]:["nama","jk","panggilan","email","mapel","jenjang","kelasDiajar","waliKelas"];
   const same=(a,b)=>JSON.stringify(a??"")===JSON.stringify(b??"");
   function classify(){
     const ids=new Set(rows.map(o=>o.id));
@@ -313,7 +352,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   const riwayat=(ex,o)=>{const ta=tahunAjaran();let r=Array.isArray(ex?.riwayatKelas)&&ex.riwayatKelas.length?[...ex.riwayatKelas]:(ex?.kelas?[{kelas:ex.kelas,ta:ex.taKelas||ta}]:[]);
     const akhir=r[r.length-1];if(!akhir||akhir.kelas!==o.kelas){if(akhir&&akhir.ta===ta)r[r.length-1]={kelas:o.kelas,ta};else r.push({kelas:o.kelas,ta});}return r;};
   const docData=(o,ex)=>mode==="siswa"
-    ?{peran:"siswa",nisn:o.id,nama:o.nama,jk:o.jk,kelas:o.kelas,agama:o.agama,riwayatKelas:riwayat(ex,o),aktif:true}
+    ?{peran:"siswa",nisn:o.id,nis:o.nis||"",nama:o.nama,jk:o.jk,kelas:o.kelas,agama:o.agama,riwayatKelas:riwayat(ex,o),aktif:true}
     :{peran:"guru",nip:o.id,nama:o.nama,jk:o.jk,panggilan:o.panggilan,email:o.email,mapel:o.mapel,jenjang:o.jenjang,kelasDiajar:o.kelasDiajar,waliKelas:o.waliKelas,aktif:true};
 
   async function buatAkun(o,pw){
@@ -499,6 +538,60 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       $("rInfo").textContent=`Tersimpan: ${ok.length} peserta didik.`;LT.toast("Ruang ujian tersimpan","ok");}
     catch(e){$("rSimpan").disabled=false;LT.toast("Gagal: "+(e.code||e.message),"gagal");}
   };
+  // ---------- cetak kartu ujian sekolah ----------
+  let atur={};
+  const tglId=v=>{const d=v?new Date(v+"T00:00:00"):new Date();return d.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});};
+  async function muatAtur(){try{atur=(await db.collection("pengaturan").doc("kartu").get()).data()||{};}catch(e){atur={};}
+    $("kJab").value=atur.jabatan||"Kepala Sekolah";$("kNama").value=atur.kepsek||"";$("kNip").value=atur.nip||"";$("kKota").value=atur.kota||"Tangerang";
+    $("kTtdV").innerHTML=atur.ttd?`<img src="${atur.ttd}">`:"";$("kStV").innerHTML=atur.stempel?`<img src="${atur.stempel}">`:"";}
+  async function isiPilihan(){
+    const l=await semuaSiswa(),m=$("kMode").value,j=$("kJenis").value;
+    const v=[...new Set(l.filter(x=>j!=="ASKA"||/^9/.test(x.kelas||"")).map(x=>m==="kelas"?x.kelas:(ruangKartu(x).ruang||"")).filter(Boolean))].sort(urutKelas);
+    $("kPilih").innerHTML=v.length?v.map(x=>`<option>${esc(x)}</option>`).join(""):`<option value="">${m==="ruang"?"Belum ada data ruang":"Tidak ada kelas"}</option>`;
+  }
+  ["kMode","kJenis"].forEach(i=>$(i).onchange=isiPilihan);
+  $("kCetak").onclick=async()=>{
+    const pil=$("kPilih").value;if(!pil)return LT.toast("Pilih kelas atau ruang dulu","gagal");
+    const b=$("kCetak");b.disabled=true;$("kInfo").textContent="Menyiapkan…";
+    try{
+      const m=$("kMode").value,j=$("kJenis").value;
+      const l=(await semuaSiswa()).filter(x=>(m==="kelas"?x.kelas===pil:ruangKartu(x).ruang===pil)&&(j!=="ASKA"||/^9/.test(x.kelas||"")))
+        .sort((a,b)=>m==="ruang"?String(ruangKartu(a).nomor).localeCompare(String(ruangKartu(b).nomor),"id",{numeric:true}):String(a.nama).localeCompare(b.nama,"id"));
+      const foto=new Map();await Promise.all(l.map(x=>db.collection("fotoSiswa").doc(x.uid).get().then(d=>{if(d.exists)foto.set(x.uid,d.data().data);}).catch(()=>{})));
+      const o={jenis:j,tanggal:tglId($("kTgl").value),kota:atur.kota,jabatan:atur.jabatan,kepsek:atur.kepsek,nip:atur.nip,ttd:atur.ttd,stempel:atur.stempel};
+      Kartu.cetak(l.map(x=>({...ruangKartu(x),nama:x.nama,nis:x.nis,nisn:x.nisn,kelas:x.kelas,foto:foto.get(x.uid)||null})),d=>Kartu.kartuUjian(d,o));
+      $("kInfo").textContent=`${l.length} kartu · ${foto.size} dengan foto`+(atur.ttd?"":" · TTD belum diunggah");
+    }catch(e){$("kInfo").textContent="Gagal: "+(e.code||e.message);}
+    b.disabled=false;
+  };
+  let ttdBaru=null,stBaru=null;
+  $("kTtdF").onchange=async()=>{const f=$("kTtdF").files[0];if(!f)return;ttdBaru=await Kartu.transparan(f);$("kTtdV").innerHTML=`<img src="${ttdBaru}">`;};
+  $("kStF").onchange=async()=>{const f=$("kStF").files[0];if(!f)return;stBaru=await Kartu.transparan(f);$("kStV").innerHTML=`<img src="${stBaru}">`;};
+  $("kSimpan").onclick=async()=>{
+    const v={jabatan:$("kJab").value.trim()||"Kepala Sekolah",kepsek:$("kNama").value.trim(),nip:$("kNip").value.replace(/\s/g,""),kota:$("kKota").value.trim()||"Tangerang",...(ttdBaru?{ttd:ttdBaru}:{}),...(stBaru?{stempel:stBaru}:{})};
+    try{await db.collection("pengaturan").doc("kartu").set(v,{merge:true});atur={...atur,...v};ttdBaru=stBaru=null;LT.toast("Pengaturan kartu tersimpan","ok");}
+    catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
+  };
+  // ---------- foto massal dari sekolah ----------
+  async function unggahFotoMassal(files){
+    files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic)$/i.test(f.name));if(!files.length)return;
+    const l=await semuaSiswa(),byNisn=new Map(l.map(x=>[x.nisn,x])),byNis=new Map(l.filter(x=>x.nis).map(x=>[String(x.nis).replace(/\D/g,""),x]));
+    const d=new Date(),y=d.getUTCFullYear(),ta=d.getUTCMonth()+1>=7?y+"/"+(y+1):(y-1)+"/"+y;
+    let ok=0,tak=[],gagal=0;
+    for(let i=0;i<files.length;i++){
+      const f=files[i],kode=f.name.replace(/\.[^.]+$/,"").replace(/\D/g,"");
+      const x=byNisn.get(kode)||byNisn.get(kode.padStart(10,"0"))||byNis.get(kode);
+      $("fInfo").textContent=`Memproses ${i+1}/${files.length}: ${f.name}`;
+      if(!x){tak.push(f.name);continue;}
+      try{const {data}=await Kartu.kompres(f);await db.collection("fotoSiswa").doc(x.uid).set({data,ta,diperbarui:firebase.firestore.FieldValue.serverTimestamp(),sumber:"sekolah"});ok++;}
+      catch(e){gagal++;}
+    }
+    $("fInfo").textContent=`Selesai: ${ok} foto tersimpan`+(gagal?`, ${gagal} gagal`:"")+(tak.length?`. Tidak cocok dengan NISN/NIS: ${tak.slice(0,10).join(", ")}${tak.length>10?"…":""}`:".");
+    LT.toast(ok+" foto tersimpan","ok");
+  }
+  $("fFiles").onchange=()=>{unggahFotoMassal($("fFiles").files);$("fFiles").value="";};
+  $("fDir").onchange=()=>{unggahFotoMassal($("fDir").files);$("fDir").value="";};
+
   const ruangKartu=x=>x.ruangUjian&&x.ruangUjian.periode===Kartu.periode()?{ruang:x.ruangUjian.ruang,nomor:x.ruangUjian.nomor}:{};
 
   // ---------- bersihkan foto ----------

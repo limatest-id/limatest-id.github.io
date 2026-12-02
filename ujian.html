@@ -316,16 +316,7 @@ function mediaHtml(list){
     $("pKartu").innerHTML=Kartu.kartu(dataKartu());infoFoto();
   }
   // potong 3:4 di tengah, kecilkan, kompres JPEG sampai ≤ 25 KB
-  async function kompresFoto(file){
-    const img=await new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i);};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error("Gambar tidak bisa dibaca"));};i.src=u;});
-    const sw=img.naturalWidth,sh=img.naturalHeight,r=3/4;let cw=sw,ch=sh;if(sw/sh>r)cw=sh*r;else ch=sw/r;
-    for(const [W,H] of [[300,400],[240,320],[180,240]]){
-      const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);
-      x.drawImage(img,(sw-cw)/2,(sh-ch)/2,cw,ch,0,0,W,H);
-      for(let q=0.85;q>=0.3;q-=0.1){const d=c.toDataURL("image/jpeg",q);const kb=Math.round((d.length-23)*3/4/1024);if(kb<=25)return {data:d,kb};}
-    }
-    throw new Error("Foto terlalu rumit untuk dikecilkan, coba foto lain");
-  }
+  const kompresFoto=f=>Kartu.kompres(f);
   $("bProfil").onclick=bukaProfil;
   $("bProfilTutup").onclick=()=>{$("pFoto").value="";show("vPilih");};
   $("pFoto").onchange=async()=>{

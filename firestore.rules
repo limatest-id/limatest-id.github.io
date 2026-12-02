@@ -69,6 +69,11 @@ service cloud.firestore {
             && (resource == null || resource.data.get('ta', '') != taSekarang()));
     }
 
+    // Pengaturan kartu ujian (TTD, stempel, data kepala sekolah). Hanya admin.
+    match /pengaturan/{id} {
+      allow read, write: if admin();
+    }
+
     match /guruEmail/{email} {
       allow read: if masuk() && request.auth.token.email == email
                   && request.auth.token.email_verified == true;
