@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>limatest – Beranda</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1D5FBF">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="stylesheet" href="gaya.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font-size:15px;line-height:1.5;padding:20px max(4vw,16px) 48px}
+main{max-width:1000px;margin:0 auto}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 18px}
+.hero h1{margin:0;font-size:30px;letter-spacing:-.02em}
+.hero p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.chip{display:inline-block;background:var(--butter);color:#4D3C0C;font-size:12px;font-weight:800;padding:3px 11px;border-radius:99px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.step{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;position:relative;transition:border-color .15s,transform .15s}
+.step:hover{border-color:var(--brick);transform:translateY(-2px)}
+.step .no{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--brick),var(--sky));margin-bottom:12px}
+.step b{display:block;font-size:17px;color:var(--blue-d)}
+.step span{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
+.step .n{position:absolute;top:16px;right:16px;font-size:26px;font-weight:800;color:var(--blue-d);font-variant-numeric:tabular-nums}
+.step.live{border-color:var(--butter-d);background:var(--butter-s)}
+.step.adm .no{background:var(--blue-d)}
+h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
+.list{display:grid;gap:10px}
+.item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.item .tm{font-weight:800;color:var(--blue-d);font-variant-numeric:tabular-nums;min-width:96px}
+.item .tx{flex:1}.item .tx small{display:block;color:var(--muted);font-size:13px}
+.st{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.st.berjalan{background:var(--butter);color:#4D3C0C}.st.terjadwal{background:var(--field);color:var(--blue-d)}.st.selesai{background:#EEF0F3;color:var(--muted)}
+.mini{display:inline-flex;align-items:center;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--blue-d);font-weight:700;font-size:13.5px;text-decoration:none}
+.empty{color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:14px;padding:16px;font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+</style>
+</head>
+<body>
+<main>
+<header class="appbar"></header>
+<script src="umum.js"></script>
+<div id="gate" class="card"><p style="margin:0;color:var(--muted)" id="gateMsg">Memeriksa akun…</p></div>
+
+<section id="app" hidden>
+  <div class="hero"><div><h1 id="halo"></h1><p id="tgl"></p></div><span class="chip" id="peran"></span></div>
+  <div class="steps" id="steps"></div>
+  <h2>Ujian hari ini</h2>
+  <div class="list" id="hari"><div class="empty">Memuat…</div></div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+  firebase.initializeApp({apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"});
+  const auth=firebase.auth(),db=firebase.firestore();
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const JM=x=>x.jadwalMulai?.toMillis?.()??0,JS=x=>x.jadwalSelesai?.toMillis?.()??0;
+  const jam=ms=>new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+  const keadaan=r=>r.status==="selesai"||Date.now()>JS(r)?"selesai":Date.now()>=JM(r)?"berjalan":"terjadwal";
+
+  auth.onAuthStateChanged(async u=>{
+    if(!u){location.replace("./");return;}
+    try{
+      let snap=await db.collection("users").doc(u.uid).get(),uid=u.uid;
+      if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){uid=m.data().uid;snap=await db.collection("users").doc(uid).get();}}
+      const me=snap.data();
+      if(!me){$("gateMsg").textContent="Akun belum terdaftar. Hubungi admin.";return;}
+      if(me.peran==="siswa"){location.replace("ujian.html");return;}
+      LT.setWho(LT.sapaan(me));
+      $("halo").textContent="Halo, "+LT.sapaan(me);
+      $("tgl").textContent=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+      $("peran").textContent=me.peran==="admin"?"Admin":"Guru"+(me.mapel?.length?" · "+me.mapel.join(", "):"");
+      $("gate").hidden=true;$("app").hidden=false;
+      const milik=x=>me.peran==="admin"||x.pembuat===uid||x.dibuatOleh===uid||me.mapel?.includes(x.mapel);
+      const [bs,ss]=await Promise.all([db.collection("bankSoal").orderBy("dibuat","desc").limit(200).get(),db.collection("sesi").orderBy("dibuat","desc").limit(80).get()]);
+      const banks=bs.docs.map(d=>d.data()).filter(milik);
+      const sesi=ss.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.jadwalMulai&&milik(x));
+      const hariIni=sesi.filter(x=>new Date(JM(x)).toDateString()===new Date().toDateString()).sort((a,b)=>JM(a)-JM(b));
+      const jalan=sesi.filter(x=>keadaan(x)==="berjalan");
+      const step=(no,judul,ket,n,href,kls="")=>`<a class="step ${kls}" href="${href}"><div class="no">${no}</div>${n!==""?`<div class="n">${n}</div>`:""}<b>${judul}</b><span>${ket}</span></a>`;
+      $("steps").innerHTML=
+        step(1,"Bank soal",banks.length?"bank soal tersimpan":"Unggah atau tulis soal",banks.length||"", "guru.html")+
+        step(2,"Jadwal ujian",hariIni.length?"jadwal hari ini":"Atur tanggal, jam & token",hariIni.length||"","sesi.html")+
+        step(3,"Monitor & nilai",jalan.length?"ujian sedang berlangsung":"Pantau, nilai, unduh rekap",jalan.length||"",jalan.length===1?"monitor.html?id="+jalan[0].id:"sesi.html",jalan.length?"live":"")+
+        (me.peran==="admin"?step(4,"Data siswa & guru","Unggah & kelola akun","","admin.html","adm"):"");
+      $("hari").innerHTML=hariIni.length?hariIni.map(x=>{const k=keadaan(x);return `<div class="item"><div class="tm">${jam(JM(x))}–${jam(JS(x))}</div>
+        <div class="tx"><b>${esc(x.mapel)}</b><small>Kelas ${esc(x.kelas.join(", "))}</small></div><span class="st ${k}">${k}</span>
+        ${k!=="terjadwal"?`<a class="mini" href="monitor.html?id=${esc(x.id)}">Monitor</a>`:""}</div>`;}).join("")
+        :'<div class="empty">Tidak ada ujian hari ini.</div>';
+    }catch(e){$("gateMsg").textContent="Gagal memuat: "+(e.code||e.message);$("gate").hidden=false;}
+  });
+}
+</script>
+</body>
+</html>

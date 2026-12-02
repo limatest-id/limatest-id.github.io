@@ -1,8 +1,8 @@
 // limatest service worker: menyimpan tampilan aplikasi agar cepat dibuka.
 // Halaman HTML selalu dicek ke internet dulu (agar pembaruan langsung terasa);
 // data ujian (Firebase) tidak pernah disimpan di sini.
-const CACHE="limatest-v2";
-const FILES=["./","index.html","ujian.html","gaya.css","logo.png","ikon-192.png","ikon-512.png","manifest.webmanifest"];
+const CACHE="limatest-v3";
+const FILES=["./","index.html","ujian.html","gaya.css","umum.js","beranda.html","logo.png","ikon-192.png","ikon-512.png","manifest.webmanifest"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 self.addEventListener("fetch",e=>{

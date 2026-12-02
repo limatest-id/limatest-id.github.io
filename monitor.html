@@ -51,7 +51,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 </head>
 <body>
 <main>
-<header><img class="logo" src="logo.png" alt="Logo SMP Negeri 5"><div><b>limatest · Monitor</b><span>SMP Negeri 5 Kota Tangerang</span></div><div class="sp"></div><a href="sesi.html">Jadwal ujian</a></header>
+<header class="appbar" data-judul="Monitor" data-kembali="sesi.html" data-kembali-teks="Jadwal ujian"></header>
+<script src="umum.js"></script>
 <div id="gate" class="card"><p class="sub" id="gateMsg">Memeriksa akun…</p></div>
 
 <section id="app" hidden>
@@ -154,7 +155,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   // ---------- penilaian ----------
   $("nilai").onclick=async()=>{
     const b=$("nilai");
-    if(b.dataset.sure!=="1"){b.dataset.sure="1";const o=b.textContent;b.textContent="Klik lagi: sesi ditutup & dinilai";setTimeout(()=>{b.dataset.sure="";b.textContent=o;},5000);return;}
+    if(!await LT.konfirmasi("Nilai & tutup sesi?","Siswa yang masih mengerjakan langsung dihentikan. Nilai PG dihitung dan ditampilkan ke siswa.","Nilai sekarang"))return;
     b.disabled=true;$("nMsg").textContent="Menilai…";
     try{
       const kunci=(await db.collection("kunciJawaban").doc(S.bankSoal).get()).data()?.kunci;
@@ -202,6 +203,5 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   };
 }
 </script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>

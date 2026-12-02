@@ -204,6 +204,7 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
       if(d.aktif===false){$("msg").textContent="Akun ini sudah tidak aktif. Hubungi admin.";await auth.signOut();return;}
       if(d.gantiPassword){$("formView").hidden=true;$("homeView").hidden=true;$("pwView").hidden=false;return;}
       $("pwView").hidden=true;
+      location.replace(d.peran==="siswa"?"ujian.html":"beranda.html");return;
       const rapi=w=>w===w.toUpperCase()?w.charAt(0)+w.slice(1).toLowerCase():w;
       const depan=rapi(String(d.panggilan||nama.split(/\s+/).find(w=>!/\.$/.test(w))||nama));
       const inggris=(d.mapel||[]).some(m=>/bahasa\s+inggris/i.test(m));

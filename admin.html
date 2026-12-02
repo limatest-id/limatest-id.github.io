@@ -56,13 +56,8 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 </head>
 <body>
 <main>
-<header>
-  <img class="logo" src="logo.png" alt="Logo SMP Negeri 5">
-  <div><b>limatest · Admin</b><span>SMP Negeri 5 Kota Tangerang</span></div>
-  <div class="sp"></div>
-  <span id="who"></span>
-  <a href="./">Beranda</a>
-</header>
+<header class="appbar" data-judul="Data siswa & guru" data-kembali="beranda.html" data-kembali-teks="Beranda"></header>
+<script src="umum.js"></script>
 
 <div id="gate" class="card"><p class="sub" id="gateMsg">Memeriksa akun…</p></div>
 
@@ -138,7 +133,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     try{
       const d=(await db.collection("users").doc(u.uid).get()).data();
       if(!d||d.peran!=="admin"){$("gateMsg").textContent="Halaman ini khusus admin.";return;}
-      $("who").textContent=d.nama||"Admin";adminUid=u.uid;
+      LT.setWho(LT.sapaan(d));adminUid=u.uid;
       db.collection("users").doc(u.uid).onSnapshot(x=>{
         const im=x.data()?.impor||{},rows=Object.values(im).filter(v=>v&&v.t).sort((a,b)=>b.t-a.t);
         $("remote").hidden=!rows.length;
@@ -329,8 +324,8 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Password Guru");
     XLSX.writeFile(wb,"Password_Guru_limatest.xlsx");
   };
-  $("clrPw").onclick=()=>{const b=$("clrPw");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Sudah diunduh? Klik lagi untuk hapus";setTimeout(()=>{b.dataset.sure="";b.textContent="Hapus daftar dari komputer ini";},5000);return;}
-    try{localStorage.removeItem(KEY);}catch(e){}b.dataset.sure="";b.textContent="Hapus daftar dari komputer ini";tampilPw();};
+  $("clrPw").onclick=async()=>{if(!await LT.konfirmasi("Hapus daftar password?","Pastikan sudah diunduh. Daftar di komputer ini dihapus.","Hapus",true))return;
+    try{localStorage.removeItem(KEY);}catch(e){}tampilPw();LT.toast("Daftar dihapus dari komputer ini","ok");};
   tampilPw();
   $("bersih").onclick=()=>{if(adminUid)db.collection("users").doc(adminUid).update({impor:firebase.firestore.FieldValue.delete()}).catch(()=>{});};
   $("nonaktif").onchange=()=>{if(rows.length&&!sibuk){classify();render();}};
@@ -343,6 +338,5 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   $("stop").onclick=()=>{stopFlag=true;$("log").textContent="Menjeda…";};
 }
 </script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>

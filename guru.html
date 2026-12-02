@@ -74,13 +74,8 @@ code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 5px;
 </head>
 <body>
 <main>
-<header>
-  <img class="logo" src="logo.png" alt="Logo SMP Negeri 5">
-  <div><b>limatest · Bank Soal</b><span>SMP Negeri 5 Kota Tangerang</span></div>
-  <div class="sp"></div>
-  <span id="who"></span>
-  <a href="./">Beranda</a>
-</header>
+<header class="appbar" data-judul="Bank soal" data-kembali="beranda.html" data-kembali-teks="Beranda"></header>
+<script src="umum.js"></script>
 
 <div id="gate" class="card"><p class="sub" id="gateMsg">Memeriksa akun…</p></div>
 
@@ -241,7 +236,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){uidSaya=m.data().uid;snap=await db.collection("users").doc(uidSaya).get();}}
       me=snap.data();
       if(!me||!["guru","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
-      $("who").textContent=me.nama||"";
+      LT.setWho(LT.sapaan(me));
       const daftar=me.peran==="admin"||!me.mapel?.length?MAPEL:[...new Set([...me.mapel])];
       $("mapel").innerHTML=daftar.map(x=>`<option>${esc(x)}</option>`).join("");
       if(me.jenjang?.length===1)$("jenjang").value=me.jenjang[0];
@@ -316,13 +311,13 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
   $("cancel").onclick=()=>{$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;editId=null;};
   $("manual").onclick=()=>{editId=null;hasil={pg:[],essay:[]};$("err").textContent="";$("saveMsg").textContent="";tampil();bukaEditor("pg",-1);};
 
-  $("qs").onclick=e=>{
+  $("qs").onclick=async e=>{
     const b=e.target.closest("button[data-q]");if(!b)return;const j=b.dataset.j,i=+b.dataset.i,a=hasil[j];
     if(b.dataset.q==="add")return bukaEditor(j,-1);
     if(b.dataset.q==="edit")return bukaEditor(j,i);
     if(b.dataset.q==="up"&&i>0)[a[i-1],a[i]]=[a[i],a[i-1]];
     if(b.dataset.q==="down"&&i<a.length-1)[a[i+1],a[i]]=[a[i],a[i+1]];
-    if(b.dataset.q==="del"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Yakin?";setTimeout(()=>{b.dataset.sure="";b.textContent="Hapus";},3000);return;}a.splice(i,1);}
+    if(b.dataset.q==="del"){if(!await LT.konfirmasi("Hapus soal ini?","Soal dihapus dari pratinjau.","Hapus",true))return;a.splice(i,1);}
     tampil();
   };
 
@@ -383,7 +378,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       else b.set(ref,{...meta,pembuat:uidSaya,namaPembuat:me.nama||"",dibuat:ts});
       b.set(db.collection("kunciJawaban").doc(ref.id),{kunci:hasil.pg.map(x=>x.kunci),dibuat:ts});
       await b.commit();
-      $("saveMsg").innerHTML='<span class="ok">Tersimpan ✓</span>';$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;editId=null;muatDaftar();
+      $("saveMsg").innerHTML='<span class="ok">Tersimpan ✓</span>';LT.toast("Bank soal tersimpan","ok");$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;editId=null;muatDaftar();
     }catch(e){$("saveMsg").textContent="Gagal menyimpan: "+(e.code||e.message);$("save").disabled=false;}
   };
 
@@ -416,15 +411,14 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
   $("list").onclick=async e=>{
     if(e.target.dataset?.edit)return bukaBank(e.target.dataset.edit);
     const id=e.target.dataset?.del;if(!id)return;
-    if(e.target.dataset.sure!=="1"){e.target.dataset.sure="1";e.target.textContent="Yakin hapus?";setTimeout(()=>{e.target.dataset.sure="";e.target.textContent="Hapus";},4000);return;}
+    if(!await LT.konfirmasi("Hapus bank soal?","Soal, gambar dan kunci jawabannya dihapus permanen.","Hapus",true))return;
     e.target.disabled=true;
     try{
       const g=await db.collection("bankSoal").doc(id).collection("gambar").get();
-      const b=db.batch();g.forEach(d=>b.delete(d.ref));b.delete(db.collection("bankSoal").doc(id));b.delete(db.collection("kunciJawaban").doc(id));await b.commit();muatDaftar();
-    }catch(err){e.target.textContent="Gagal";}
+      const b=db.batch();g.forEach(d=>b.delete(d.ref));b.delete(db.collection("bankSoal").doc(id));b.delete(db.collection("kunciJawaban").doc(id));await b.commit();muatDaftar();LT.toast("Bank soal dihapus","ok");
+    }catch(err){e.target.disabled=false;LT.toast("Gagal menghapus","gagal");}
   };
 }
 </script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>

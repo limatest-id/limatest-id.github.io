@@ -50,11 +50,8 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
 </head>
 <body>
 <main>
-<header>
-  <img class="logo" src="logo.png" alt="Logo SMP Negeri 5">
-  <div><b>limatest · Sesi Ujian</b><span>SMP Negeri 5 Kota Tangerang</span></div>
-  <div class="sp"></div><span id="who"></span><a href="./">Beranda</a>
-</header>
+<header class="appbar" data-judul="Jadwal ujian" data-kembali="beranda.html" data-kembali-teks="Beranda"></header>
+<script src="umum.js"></script>
 <div id="gate" class="card"><p class="sub" id="gateMsg">Memeriksa akun…</p></div>
 
 <section id="app" hidden>
@@ -105,7 +102,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
       if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){uidSaya=m.data().uid;snap=await db.collection("users").doc(uidSaya).get();}}
       me=snap.data();
       if(!me||!["guru","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
-      $("who").textContent=me.nama||"";$("gate").hidden=true;$("app").hidden=false;
+      LT.setWho(LT.sapaan(me));$("gate").hidden=true;$("app").hidden=false;
       await muatBank();dengarSesi();
     }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);}
   });
@@ -176,17 +173,17 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
   $("list").onclick=async e=>{
     const t=e.target.closest("button[data-a]");if(!t)return;
     const id=t.dataset.id,a=t.dataset.a,ref=db.collection("sesi").doc(id);
-    const yakin={selesai:"Yakin akhiri? Siswa tidak bisa menjawab lagi.",hapus:"Yakin hapus jadwal ini?"}[a];
-    if(yakin&&t.dataset.sure!=="1"){const o=t.textContent;t.dataset.sure="1";t.textContent="Klik lagi untuk konfirmasi";t.title=yakin;setTimeout(()=>{t.dataset.sure="";t.textContent=o;},4000);return;}
+    const tanya={selesai:["Akhiri ujian sekarang?","Siswa tidak bisa menjawab lagi.","Ya, akhiri",true],hapus:["Hapus jadwal ini?","Jadwal dan tokennya dihapus.","Hapus",true],token:["Ganti token?","Token lama tidak berlaku untuk siswa yang belum masuk.","Ganti"]}[a];
+    if(tanya&&!await LT.konfirmasi(...tanya))return;
     t.disabled=true;
     try{
       if(a==="selesai")await ref.update({status:"selesai",selesai:FV.serverTimestamp()});
       if(a==="token"){const tk=token();await ref.collection("rahasia").doc("token").set({token:tk});tokens[id]=tk;await ref.update({tokenDiganti:FV.serverTimestamp()});}
       if(a==="hapus"){const p=await ref.collection("paket").get();const b=db.batch();p.forEach(d=>b.delete(d.ref));b.delete(ref.collection("rahasia").doc("token"));b.delete(ref);await b.commit();}
-    }catch(err){t.textContent="Gagal: "+(err.code||err.message);}
+      LT.toast({selesai:"Ujian diakhiri",token:"Token diganti",hapus:"Jadwal dihapus"}[a],"ok");gambarDaftar();
+    }catch(err){t.disabled=false;LT.toast("Gagal: "+(err.code||err.message),"gagal");}
   };
 }
 </script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
