@@ -34,10 +34,11 @@
     const inggris=(d?.mapel||[]).some(m=>/bahasa\s+inggris/i.test(m));
     return (inggris?(d.jk==="L"?"Mr. ":d.jk==="P"?"Miss ":""):(d?.jk==="L"?"Pak ":d?.jk==="P"?"Bu ":""))+depan;
   }
-  // hapus permanen: tanya 2 kali
+  // hapus permanen: tanya 3 kali
   async function yakinHapus(nama,akibat){
     return await konfirmasi("Hapus "+nama+"?",akibat,"Hapus",true)
-      && await konfirmasi("Yakin hapus?","Data yang dihapus tidak bisa dikembalikan.","Ya, hapus",true);
+      && await konfirmasi("Yakin hapus?","Data yang dihapus tidak bisa dikembalikan.","Ya, hapus",true)
+      && await konfirmasi("Konfirmasi hapus permanen","Tekan Hapus permanen untuk menghapus "+nama+" sekarang.","Hapus permanen",true);
   }
   window.LT={konfirmasi,yakinHapus,toast,sapaan,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bilah);else bilah();
