@@ -43,6 +43,10 @@ h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
 .rkls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.rkls span{background:var(--field);border-radius:10px;padding:6px 12px;font-weight:700;color:var(--blue-d)}.rkls span small{display:block;font-weight:500;font-size:11.5px;color:var(--muted)}.rkls i{color:var(--muted);font-style:normal}
 .rkls span.now{background:var(--butter);color:#4D3C0C}
 .kp-wrap{overflow-x:auto;display:flex;justify-content:center;padding:4px 0}
+.tesbunyi{background:var(--butter-s);border:1px solid #EFDDA0;border-radius:14px;padding:12px 14px;margin:0 0 14px}.tesbunyi p{margin:4px 0 10px;font-size:14px;color:#5C4A10}
+.tesbunyi.lolos{background:#E8F6EE;border-color:#BFE3CF}.tesbunyi.lolos p,.tesbunyi.lolos .btn,.tesbunyi.lolos .tbPilih{display:none}
+.tbPilih{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.tbPilih button{font:inherit;font-weight:800;font-size:18px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.tbMsg{font-size:13.5px!important;margin:8px 0 0!important}
 .rules{margin:0 0 16px;padding-left:20px;color:var(--muted);font-size:15px}
 input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:14px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);-webkit-user-select:text;user-select:text}
 .wait{display:grid;place-items:center;text-align:center;min-height:50vh}
@@ -134,9 +138,16 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
     <ul class="rules">
       <li>Jangan keluar dari halaman ujian atau membuka aplikasi lain. Setiap kali keluar tercatat sebagai pelanggaran.</li>
       <li id="tBatas"></li>
-      <li>Jawaban tersimpan otomatis. Kalau sinyal putus, lanjutkan saja; jawaban dikirim saat sinyal kembali.</li>
+      <li>Jawaban tersimpan di HP dan dikirim saat kamu menekan kirim. Jangan ganti HP di tengah ujian, jawaban akan mulai dari awal.</li>
       <li id="tEssay">Soal essay dikerjakan di lembar jawaban kertas.</li>
     </ul>
+    <div class="tesbunyi" id="tesBunyi">
+      <b>🔊 Tes suara dulu</b>
+      <p>Matikan mode senyap dan besarkan volume HP. Ketuk <b>Putar bunyi</b>, hitung berapa kali bunyi "tit" terdengar, lalu pilih jawabannya.</p>
+      <button class="btn ghost" id="tbPutar" type="button">▶ Putar bunyi</button>
+      <div class="tbPilih" id="tbPilih" hidden><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button></div>
+      <p class="tbMsg" id="tbMsg"></p>
+    </div>
     <label for="tok" style="font-weight:600;display:block;margin-bottom:6px">Token dari pengawas</label>
     <input class="tok" id="tok" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
     <div style="display:grid;gap:10px;margin-top:14px"><button class="btn" id="masuk">Masuk ujian</button><button class="btn ghost" id="kembali">Kembali</button></div>
@@ -363,7 +374,24 @@ function mediaHtml(list){
   function tolak(i,j,t){info(i,j,t);$("iBtn").onclick=e=>{e.preventDefault();show("vPilih");};}
 
   // ---------- token & ruang tunggu ----------
+  // ---------- tes suara: pastikan sirene terdengar (mode senyap/volume kecil tidak lolos) ----------
+  let tbJumlah=0,tbLolos=false;
+  try{tbLolos=sessionStorage.getItem("limatest_tesbunyi")==="1";}catch(e){}
+  const tbTampil=()=>{$("tesBunyi").classList.toggle("lolos",tbLolos);if(tbLolos)$("tesBunyi").querySelector("b").textContent="✓ Suara HP terdengar";};
+  tbTampil();
+  $("tbPutar").onclick=()=>{
+    bukaSuara();if(!actx){$("tbMsg").textContent="HP ini tidak bisa memutar suara. Lapor ke pengawas.";return;}
+    tbJumlah=2+Math.floor(Math.random()*4);const t0=actx.currentTime+0.15;
+    for(let i=0;i<tbJumlah;i++){const o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=1000;
+      g.gain.setValueAtTime(0.0001,t0+i*0.55);g.gain.exponentialRampToValueAtTime(0.5,t0+i*0.55+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+i*0.55+0.3);
+      o.connect(g).connect(actx.destination);o.start(t0+i*0.55);o.stop(t0+i*0.55+0.32);}
+    $("tbPilih").hidden=false;$("tbMsg").textContent="Berapa kali bunyi \"tit\" terdengar?";$("tbPutar").textContent="↻ Putar ulang (jumlahnya bisa berubah)";
+  };
+  $("tbPilih").onclick=e=>{const b=e.target.closest("button[data-n]");if(!b||!tbJumlah)return;
+    if(+b.dataset.n===tbJumlah){tbLolos=true;try{sessionStorage.setItem("limatest_tesbunyi","1");}catch(e){}tbTampil();$("tbMsg").textContent="";}
+    else{tbJumlah=0;$("tbPilih").hidden=true;$("tbMsg").textContent="Belum tepat. Pastikan mode senyap mati dan volume besar, lalu putar ulang.";}};
   $("masuk").onclick=()=>{
+    if(!tbLolos){$("tMsg").textContent="Lakukan tes suara dulu di atas.";$("tesBunyi").scrollIntoView({behavior:"smooth",block:"center"});return;}
     tokenInput=$("tok").value.trim().toUpperCase();
     if(tokenInput.length!==6){$("tMsg").textContent="Token terdiri dari 6 karakter.";return;}
     $("masuk").disabled=true;$("tMsg").textContent="";
