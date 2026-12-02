@@ -49,6 +49,11 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
 @media(max-width:820px){body{background:linear-gradient(180deg,rgba(22,62,122,.55),rgba(22,62,122,.75)),url("sekolah.jpg") center top/cover no-repeat,#163E7A;padding:16px}
   .shell{grid-template-columns:1fr;border-radius:22px}.left{border-right:0;border-bottom:1px solid var(--line);padding:24px 18px}
   .left img{width:96px;margin-bottom:10px}.brand-name{font-size:48px}.tag{font-size:13.5px}.right{padding:18px 14px}.box{padding:20px 16px;border:0}}
+.pasang{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:10px;margin:0 0 10px;font-size:14.5px;font-weight:700;text-decoration:none}
+.pasang.unduh{background:linear-gradient(90deg,var(--brick),var(--sky));color:#fff!important;cursor:pointer}
+.pasang.ada{background:#E8F6EE;color:#1E7A50;border:1px solid #BFE3CF;font-weight:600}
+.pasang small{font-weight:500;opacity:.9;font-size:12.5px}.pasang .pn{margin-left:auto}
+.pasang-ios{font-size:13px;color:var(--muted);margin:-4px 0 10px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -61,6 +66,7 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
   </div>
   <div class="right">
     <section class="box" id="formView">
+      <div class="pasang" id="pasang" hidden></div>
       <a class="latih" href="latihan.html"><span class="ik">📝</span><span>Coba latihan ujian<small>Tanpa login</small></span><span class="pn">›</span></a>
       <h1>LOGIN AKUN</h1>
       <div class="tabs" role="tablist">
@@ -233,5 +239,21 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 <footer class="lt-kaki" style="color:#fff;opacity:.85">© Tim IT &amp; Kurikulum SMPN 5 Tangerang</footer>
+<script>
+// tombol pasang aplikasi: tampil hanya bila belum memakai aplikasi
+(async()=>{
+  const el=document.getElementById("pasang");if(!el)return;
+  const ua=navigator.userAgent,android=/Android/i.test(ua),ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const diAplikasi=matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||navigator.standalone===true||document.referrer.startsWith("android-app://");
+  const ada=t=>{el.className="pasang ada";el.innerHTML="✓ "+t;el.hidden=false;};
+  if(diAplikasi)return ada("Kamu sudah memakai aplikasi Limatest");
+  if(android){
+    try{const r=await navigator.getInstalledRelatedApps?.();if(r&&r.length)return ada("Aplikasi Limatest sudah terpasang di HP ini. Buka lewat ikon Limatest.");}catch(e){}
+    el.outerHTML='<a class="pasang unduh" id="pasang" href="unduh/Limatest.apk" download>📲 <span>Unduh aplikasi Android<br><small>Sekali pasang, lebih aman saat ujian</small></span><span class="pn">⬇</span></a>';return;
+  }
+  if(ios){el.className="pasang unduh";el.innerHTML='📲 <span>Pasang Limatest di iPhone<br><small>Ketuk untuk melihat caranya</small></span><span class="pn">›</span>';el.hidden=false;
+    el.onclick=()=>{if(document.querySelector(".pasang-ios"))return;el.insertAdjacentHTML("afterend",'<p class="pasang-ios">Buka halaman ini di <b>Safari</b> → ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas) → pilih <b>Tambahkan ke Layar Utama</b> → <b>Tambah</b>. Ikon Limatest akan muncul di layar HP.</p>');};}
+})();
+</script>
 </body>
 </html>

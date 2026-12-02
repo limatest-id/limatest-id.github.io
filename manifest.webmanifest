@@ -11,10 +11,35 @@
   "orientation": "portrait",
   "background_color": "#ffffff",
   "theme_color": "#1D5FBF",
-  "categories": ["education"],
+  "categories": [
+    "education"
+  ],
   "icons": [
-    {"src": "ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
-  ]
+    {
+      "src": "ikon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "related_applications": [
+    {
+      "platform": "play",
+      "id": "io.github.limatest_id.twa",
+      "url": "https://limatest-id.github.io/unduh/Limatest.apk"
+    }
+  ],
+  "prefer_related_applications": false
 }
