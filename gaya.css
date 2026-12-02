@@ -75,5 +75,5 @@ a.latih:hover{filter:brightness(1.03)}a.latih:active{transform:translateY(1px)}
 }
 
 /* kaki halaman */
-.lt-kaki{text-align:center;font-size:11px;color:var(--muted);opacity:.8;padding:18px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+.lt-kaki{text-align:center;font-size:10.5px;color:var(--muted);opacity:.8;padding:18px 16px calc(14px + env(safe-area-inset-bottom,0px))}
 body.mencetak .lt-kaki{display:none}
