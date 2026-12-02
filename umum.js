@@ -5,9 +5,9 @@
     const h=document.querySelector("header.appbar");if(!h)return;
     const kembali=h.dataset.kembali,teks=h.dataset.kembaliTeks||"Beranda";
     h.innerHTML=`<img class="logo" src="logo.png?v=2" alt="Logo SMP Negeri 5"><div class="tt"><b><span class="lt-merk">Lima<em>test</em></span>${h.dataset.judul?" · "+esc(h.dataset.judul):""}</b><span>SMP Negeri 5 Kota Tangerang</span></div>
-      <div class="sp"></div><span class="who" id="who"></span>${kembali?`<a href="${esc(kembali)}">${esc(teks)}</a>`:""}<button class="keluar" type="button">Keluar</button>`;
+      <div class="sp"></div><span class="who" id="who"></span>${kembali?`<a href="${esc(kembali)}">${esc(teks)}</a>`:""}<button class="keluar" type="button">Logout</button>`;
     h.querySelector(".keluar").onclick=async()=>{
-      if(!await konfirmasi("Keluar dari limatest?","Kamu perlu masuk lagi untuk melanjutkan.","Keluar",true))return;
+      if(!await konfirmasi("Logout dari limatest?","Kamu perlu login lagi untuk melanjutkan.","Logout",true))return;
       try{await window.firebase?.auth?.().signOut();}catch(e){}location.href="./";
     };
   }

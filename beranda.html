@@ -87,7 +87,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
       $("aktifList").innerHTML=baru.length?baru.slice(0,30).map(x=>`<div class="item"><div class="tx"><b>${esc(x.nama)}</b><small>${esc(peran(x))}</small></div><span class="st ${Date.now()-x.t<3*60000?"berjalan":"terjadwal"}">${esc(LT.lalu(x.t))}</span></div>`).join("")+(baru.length>30?`<div class="empty">+${baru.length-30} lainnya</div>`:"")
         :'<div class="empty">Belum ada yang aktif dalam 15 menit terakhir.</div>';
       const g=semua.filter(x=>x.peran!=="siswa").length,s=semua.length-g;
-      $("aktifNote").textContent=`Hari ini: ${g} guru/admin dan ${s} peserta didik sudah masuk. Daftar lengkap ada di Data peserta didik & guru → Daftar akun.`;
+      $("aktifNote").textContent=`Hari ini: ${g} guru/admin dan ${s} peserta didik sudah login. Daftar lengkap ada di Data peserta didik & guru → Daftar akun.`;
     }catch(e){$("aktifNote").textContent="Gagal memuat: "+(e.code||e.message);}
   }
 

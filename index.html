@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>limatest - Masuk</title>
+<title>limatest - Login</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="logo.png?v=2">
 <meta name="theme-color" content="#1D5FBF">
@@ -74,10 +74,10 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
         <input id="pw" type="password" autocomplete="current-password" placeholder="Password">
         <div class="row"><label><input type="checkbox" id="eye"> Lihat password</label><a id="lupa">Lupa password?</a></div>
         <div class="help" id="lupaInfo" hidden></div>
-        <button class="go" id="go" type="submit">MASUK</button>
+        <button class="go" id="go" type="submit">LOGIN</button>
       </form>
       <div class="or">atau</div>
-      <button class="ghost" id="google" type="button">Masuk dengan belajar.id</button>
+      <button class="ghost" id="google" type="button">Login dengan belajar.id</button>
       <div class="msg" id="msg" role="alert"></div>
 
     </section>
@@ -141,7 +141,7 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
     if(["auth/invalid-credential","auth/wrong-password","auth/user-not-found","auth/invalid-email","auth/invalid-login-credentials"].includes(c))return"NISN/NIP atau password salah.";
     if(c==="auth/too-many-requests")return"Terlalu banyak percobaan. Tunggu beberapa menit.";
     if(c==="auth/network-request-failed")return"Tidak ada koneksi internet.";
-    return"Gagal masuk ("+(c||e.message)+").";
+    return"Gagal login ("+(c||e.message)+").";
   };
 
   $("f").addEventListener("submit",async ev=>{
@@ -175,7 +175,7 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
       if(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request")return;
       $("msg").textContent=e.code==="auth/popup-blocked"?"Jendela login diblokir browser. Izinkan pop-up lalu coba lagi.":
         e.code==="auth/unauthorized-domain"?"Domain ini belum diizinkan di Firebase (hubungi admin).":
-        e.code==="auth/operation-not-allowed"?"Login Google belum diaktifkan di Firebase (hubungi admin).":"Gagal masuk ("+(e.code||e.message)+").";
+        e.code==="auth/operation-not-allowed"?"Login Google belum diaktifkan di Firebase (hubungi admin).":"Gagal login ("+(e.code||e.message)+").";
     }
   };
 
@@ -190,7 +190,7 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
       await u.updatePassword(a);
       await db.collection("users").doc(u.uid).update({gantiPassword:false});
       location.reload();
-    }catch(e){$("msgPw").textContent=e.code==="auth/requires-recent-login"?"Sesi terlalu lama. Keluar lalu masuk lagi, kemudian ganti password.":"Gagal menyimpan ("+(e.code||e.message)+").";}
+    }catch(e){$("msgPw").textContent=e.code==="auth/requires-recent-login"?"Sesi terlalu lama. Logout lalu login lagi, kemudian ganti password.":"Gagal menyimpan ("+(e.code||e.message)+").";}
     $("goPw").disabled=false;
   });
 
@@ -221,7 +221,7 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
       const g=u.providerData.find(p=>p.providerId==="google.com");
       $("linkBox").hidden=d.peran!=="siswa";
       $("linkBtn").hidden=!!g;
-      $("linkInfo").textContent=g?"Terhubung: "+g.email:"Agar bisa masuk tanpa mengetik NISN dan password.";
+      $("linkInfo").textContent=g?"Terhubung: "+g.email:"Agar bisa login tanpa mengetik NISN dan password.";
       $("rl").textContent=label[d.peran]||("Peran tidak dikenal: "+d.peran);
       $("info").textContent=d.peran==="siswa"
         ?"Kelas "+(d.kelas||"-")

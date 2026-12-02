@@ -104,7 +104,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
     <h2 style="font-size:18px;margin:22px 0 2px">Nilai ujian</h2>
     <p class="sub" style="font-size:13.5px;margin:0 0 8px">Nilai pilihan ganda. Keluar paling lambat 3 minggu setelah ujian.</p>
     <div class="sesi" id="riwayat"><p class="sub">Belum ada nilai.</p></div>
-    <div class="link" id="linkBox" hidden><span id="linkInfo" style="flex:1">Hubungkan akun belajar.id agar bisa masuk tanpa mengetik NISN.</span><button class="btn ghost" id="linkBtn" type="button" style="width:auto;padding:9px 14px;font-size:14px">Hubungkan belajar.id</button></div>
+    <div class="link" id="linkBox" hidden><span id="linkInfo" style="flex:1">Hubungkan akun belajar.id agar bisa login tanpa mengetik NISN.</span><button class="btn ghost" id="linkBtn" type="button" style="width:auto;padding:9px 14px;font-size:14px">Hubungkan belajar.id</button></div>
   </section>
 
   <section id="vProfil" hidden>
@@ -268,7 +268,7 @@ function mediaHtml(list){
 
   // ---------- akun ----------
   auth.onAuthStateChanged(async u=>{
-    if(!u){$("gateMsg").innerHTML='Silakan <a href="./">masuk</a> dulu.';show("vGate");return;}
+    if(!u){$("gateMsg").innerHTML='Silakan <a href="./">login</a> dulu.';show("vGate");return;}
     try{
       const s=await db.collection("users").doc(u.uid).get();me=s.data();user=u;
       if(!me||me.peran!=="siswa"){$("gateMsg").textContent="Halaman ini khusus peserta didik.";show("vGate");return;}

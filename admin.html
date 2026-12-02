@@ -128,7 +128,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       <div class="row">
         <select id="dPeran"><option value="siswa">Peserta didik</option><option value="guru">Guru</option></select>
         <select id="dKelas"><option value="">Semua kelas</option></select>
-        <select id="dAktif"><option value="">Semua status</option><option value="1">Aktif</option><option value="0">Nonaktif</option><option value="hari">Aktif hari ini</option><option value="belum">Belum pernah masuk</option></select>
+        <select id="dAktif"><option value="">Semua status</option><option value="1">Aktif</option><option value="0">Nonaktif</option><option value="hari">Aktif hari ini</option><option value="belum">Belum pernah login</option></select>
         <input id="dCari" placeholder="Cari nama / NISN / NIP" style="flex:1 1 180px">
         <button class="btn ghost" id="dMuat" type="button">Muat ulang</button>
         <button class="btn" id="dUnduh" type="button">Unduh Excel</button>
@@ -202,7 +202,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 
   // ---------- akses ----------
   auth.onAuthStateChanged(async u=>{
-    if(!u){$("gateMsg").innerHTML='Silakan <a href="./">masuk</a> dulu dengan akun admin.';return;}
+    if(!u){$("gateMsg").innerHTML='Silakan <a href="./">login</a> dulu dengan akun admin.';return;}
     try{
       let uidAkun=u.uid,d=(await db.collection("users").doc(u.uid).get()).data();
       if(!d&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){uidAkun=m.data().uid;d=(await db.collection("users").doc(uidAkun).get()).data();}}
@@ -421,7 +421,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     try{
       const snap=await db.collection("users").where("peran","in",["guru","admin"]).get();
       const data=snap.docs.map(d=>d.data()).filter(x=>x.nip&&x.aktif!==false).sort((a,b)=>String(a.nama).localeCompare(b.nama,"id"))
-        .map((x,i)=>({No:i+1,Nama:x.nama,NIP:x.nip,"Masuk dengan":"NIP atau belajar.id",Password:pwGuru({id:String(x.nip),nama:String(x.nama||""),panggilan:x.panggilan||""}),"Email belajar.id":x.email||""}));
+        .map((x,i)=>({No:i+1,Nama:x.nama,NIP:x.nip,"Login dengan":"NIP atau belajar.id",Password:pwGuru({id:String(x.nip),nama:String(x.nama||""),panggilan:x.panggilan||""}),"Email belajar.id":x.email||""}));
       if(!data.length)throw new Error("belum ada akun guru");
       const ws=XLSX.utils.json_to_sheet(data);ws["!cols"]=[{wch:5},{wch:36},{wch:22},{wch:20},{wch:16},{wch:36}];
       const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Password Guru");
@@ -622,7 +622,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   $("dBody").onclick=async e=>{
     const b=e.target.closest("button[data-u]");if(!b)return;const x=(daftar[$("dPeran").value]||[]).find(y=>y.uid===b.dataset.u);if(!x)return;
     const jadi=x.aktif===false;
-    if(!await LT.konfirmasi(jadi?"Aktifkan akun?":"Nonaktifkan akun?",x.nama+(jadi?" bisa masuk lagi.":" tidak bisa masuk sampai diaktifkan kembali."),jadi?"Aktifkan":"Nonaktifkan",!jadi))return;
+    if(!await LT.konfirmasi(jadi?"Aktifkan akun?":"Nonaktifkan akun?",x.nama+(jadi?" bisa login lagi.":" tidak bisa login sampai diaktifkan kembali."),jadi?"Aktifkan":"Nonaktifkan",!jadi))return;
     b.disabled=true;
     try{await db.collection("users").doc(x.uid).update({aktif:jadi,diperbarui:firebase.firestore.FieldValue.serverTimestamp()});x.aktif=jadi;gambarDaftar();LT.toast(jadi?"Akun diaktifkan":"Akun dinonaktifkan","ok");}
     catch(err){b.disabled=false;LT.toast("Gagal: "+(err.code||err.message),"gagal");}

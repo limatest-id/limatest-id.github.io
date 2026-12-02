@@ -16,7 +16,7 @@
         <table><tr><td>Nama</td><td><b>${esc(d.nama)}</b></td></tr><tr><td>NISN</td><td>${esc(d.nisn)}</td></tr><tr><td>Kelas</td><td>${esc(d.kelas)}</td></tr>
         ${d.ruang?`<tr><td>Ruang</td><td class="rg"><b>${esc(d.ruang)}</b>${d.nomor?` · No. ${esc(d.nomor)}`:""}</td></tr>`:""}
         ${d.ttl?`<tr><td>TTL</td><td>${esc(d.ttl)}</td></tr>`:""}${d.password?`<tr><td>Password</td><td class="pw">${esc(d.password)}</td></tr>`:""}</table></div>
-      <div class="kp-k"><div class="kp-q">${qr()}</div><div>Masuk di <b>limatest-id.github.io</b><br>Tab Peserta didik · NISN + password · Bawa kartu ini saat ujian</div></div></div>`;
+      <div class="kp-k"><div class="kp-q">${qr()}</div><div>Login di <b>limatest-id.github.io</b><br>Tab Peserta didik · NISN + password · Bawa kartu ini saat ujian</div></div></div>`;
   }
   // ---------- kartu ujian sekolah (ASTS / ASAS / ASKA), desain A ----------
   const JENIS={
