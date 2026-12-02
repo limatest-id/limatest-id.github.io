@@ -47,7 +47,7 @@ header.appbar button.keluar:hover{border-color:var(--danger)}
 .lt-toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:60;background:var(--blue-d);color:#fff;padding:11px 18px;border-radius:12px;font-weight:600;font-size:14.5px;box-shadow:0 10px 30px rgba(15,30,60,.25);max-width:calc(100vw - 32px)}
 .lt-toast.ok{background:#1E7A50}.lt-toast.gagal{background:var(--danger)}
 /* tombol latihan */
-a.latih{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:var(--butter);border:2px solid var(--butter-d);color:#4D3C0C!important;text-decoration:none!important;font-weight:800;font-size:15.5px;line-height:1.25;box-shadow:0 3px 0 var(--butter-d);margin:0 0 16px}
-a.latih .ik{font-size:24px;flex:0 0 auto}a.latih small{display:block;font-weight:600;font-size:12.5px;opacity:.85}
-a.latih .pn{margin-left:auto;font-size:20px}
-a.latih:hover{filter:brightness(1.03)}a.latih:active{transform:translateY(2px);box-shadow:0 1px 0 var(--butter-d)}
+a.latih{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;background:var(--butter);border:1px solid var(--butter-d);color:#4D3C0C!important;text-decoration:none!important;font-weight:700;font-size:15px;line-height:1.25;margin:0 0 14px}
+a.latih .ik{font-size:17px;flex:0 0 auto}a.latih small{font-weight:500;font-size:13px;opacity:.85}a.latih small::before{content:" · "}
+a.latih .pn{margin-left:auto;font-size:18px;font-weight:700}
+a.latih:hover{filter:brightness(1.03)}a.latih:active{transform:translateY(1px)}
