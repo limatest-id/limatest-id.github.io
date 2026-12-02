@@ -415,7 +415,7 @@ function mediaHtml(list){
     }catch(e){return info("⚠️","Soal belum bisa dibuka",e.code==="permission-denied"?"Ujian belum dimulai atau sudah berakhir.":(e.code||e.message));}
     order=p.urutanSoal;optOrder=p.urutanOpsi.map(s=>s.split(",").map(Number));jaw={...(p.jawaban||{})};ragu=new Set(p.ragu||[]);cur=0;
     // gabungkan jawaban yang tersimpan di HP tapi belum terkirim
-    try{const l=JSON.parse(localStorage.getItem(kunciLokal())||"null");if(l&&p.status!=="essay"){jaw={...jaw,...l.jaw};ragu=new Set(l.ragu||[...ragu]);kotor=1;}}catch(e){}
+    try{const l=JSON.parse(localStorage.getItem(kunciLokal())||"null");if(l&&p.status!=="essay"){jaw={...jaw,...l.jaw};ragu=new Set(l.ragu||[...ragu]);}}catch(e){}
     dengarPeserta();
     $("ovMulai").hidden=false;
   }
@@ -462,18 +462,17 @@ function mediaHtml(list){
     jaw[qi]=oi;for(const x of $("ops").children)x.setAttribute("aria-pressed",x===b);prog();
     tandai();
   };
-  // ---------- hemat kuota: jawaban disimpan di HP dulu, dikirim ke server per 10 perubahan / 3 menit ----------
+  // ---------- hemat kuota: jawaban PG disimpan di HP, baru dikirim ke server saat PG dikirim (atau waktu habis / terkunci) ----------
   let kotor=0,syncT=null;
   const kunciLokal=()=>"limatest_jaw_"+(S?.id||"")+"_"+(user?.uid||"");
   const simpanLokal=()=>{try{localStorage.setItem(kunciLokal(),JSON.stringify({jaw,ragu:[...ragu],t:Date.now()}));}catch(e){}};
   const hapusLokal=()=>{try{localStorage.removeItem(kunciLokal());}catch(e){}};
-  function tandai(){kotor++;simpanLokal();if(kotor>=10)sinkron();else if(!syncT)syncT=setTimeout(sinkron,3*60000);}
+  function tandai(){simpanLokal();}
   async function sinkron(){
     clearTimeout(syncT);syncT=null;if(!kotor||!pRef||tahap!=="pg"||!aktif)return;const n=kotor;kotor=0;
     try{await pRef.update({jawaban:{...jaw},ragu:[...ragu],terakhir:FV.serverTimestamp()});}catch(e){kotor+=n;if(!syncT)syncT=setTimeout(sinkron,60000);}
   }
-  addEventListener("pagehide",()=>{if(kotor)sinkron();});
-  document.addEventListener("visibilitychange",()=>{if(document.hidden&&kotor)sinkron();});
+
   $("prev").onclick=()=>{if(cur>0){cur--;render();scrollTo(0,0);}};
   $("next").onclick=()=>{if(cur<order.length-1){cur++;render();scrollTo(0,0);}else bukaKirim();};
   $("ragu").onclick=()=>{const qi=order[cur];ragu.has(qi)?ragu.delete(qi):ragu.add(qi);$("ragu").setAttribute("aria-pressed",ragu.has(qi));tandai();};
@@ -493,7 +492,9 @@ function mediaHtml(list){
 
   function bukaKirim(){
     const belum=order.length-Object.keys(jaw).length,rg=[...ragu].length;
-    $("kInfo").textContent=(belum?`Masih ada ${belum} soal belum dijawab. `:"Semua soal sudah dijawab. ")+(rg?`${rg} soal ditandai ragu. `:"")+"Jawaban PG tidak bisa diubah lagi."+(soal?.essay?.length?` Setelah ini kamu lanjut ke tahap essay (${soal.essay.length} soal).`:"");
+    $("kYa").hidden=!!belum;$("kTidak").textContent=belum?"Kembali mengerjakan":"Periksa lagi";
+    $("kInfo").textContent=belum?`Masih ada ${belum} soal belum dijawab. Jawab semua soal dulu, baru jawaban PG bisa dikirim. Buka ☰ No. untuk melihat nomor yang masih kosong.`
+      :"Semua soal sudah dijawab. "+(rg?`${rg} soal masih ditandai ragu. `:"")+"Setelah dikirim, jawaban PG tidak bisa diubah lagi."+(soal?.essay?.length?` Setelah ini kamu lanjut ke tahap essay (${soal.essay.length} soal).`:"");
     $("ovKirim").hidden=false;
   }
   $("kTidak").onclick=()=>$("ovKirim").hidden=true;
@@ -573,7 +574,7 @@ function mediaHtml(list){
     if(!aktif||Date.now()-lastV<1500)return;lastV=Date.now();alarm();
     const n=(P.pelanggaran||0)+1;P.pelanggaran=n;
     try{
-      await pRef.update({pelanggaran:FV.increment(1),terakhir:FV.serverTimestamp(),...(n>=S.batasPelanggaran?{status:"terkunci"}:{})});
+      await pRef.update({pelanggaran:FV.increment(1),terakhir:FV.serverTimestamp(),...(n>=S.batasPelanggaran?{status:"terkunci",...(tahap==="pg"?{jawaban:{...jaw},ragu:[...ragu]}:{})}:{})});
       db.collection("logPelanggaran").add({uid:user.uid,sesi:S.id,nama:me.nama,kelas:me.kelas,jenis,ke:n,waktu:FV.serverTimestamp()}).catch(()=>{});
     }catch(e){}
     if(n>=S.batasPelanggaran){aktif=false;setTimeout(diamkan,8000);keluarUjian();info("🔒","Ujian terkunci",`Kamu keluar dari halaman ujian ${n} kali. Hubungi pengawas untuk membukanya.`);return;}
