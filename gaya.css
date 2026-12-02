@@ -72,8 +72,7 @@ a.latih:hover{filter:brightness(1.03)}a.latih:active{transform:translateY(1px)}
 .ku table{border-collapse:collapse;font-size:7.2pt;line-height:1.22}.ku td{padding:0 1.6mm 0 0;vertical-align:top}.ku td:first-child{color:#5B6675;white-space:nowrap}
 .ku .no{color:var(--brick);font-size:8.4pt}.ku .rg{color:var(--blue-d);background:var(--butter-s);padding:0 1mm;border-radius:1mm;font-size:8.4pt}
 .ku-f{display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto;font-size:5.6pt;color:#4A5568;line-height:1.15}
-.ku-ttd{text-align:center;min-width:34mm}.ku-tt{position:relative;height:7mm}.ku-tt .tt{position:absolute;left:50%;top:0;height:7mm;transform:translateX(-50%)}
-.ku-tt .st{position:absolute;left:20%;top:-2.5mm;height:11.5mm;opacity:.85;transform:translateX(-50%)}.ku-nm{font-weight:700;color:#1B2433;text-decoration:underline}
+.ku-bc svg{display:block;height:9.5mm;width:auto;max-width:40mm;overflow:visible}.ku-bc{padding-bottom:.6mm}
 .kp-grid{display:grid;grid-template-columns:repeat(2,90mm);gap:4mm 6mm;justify-content:center}
 #cetakArea{display:none}
 @media print{

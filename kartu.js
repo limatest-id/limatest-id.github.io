@@ -25,7 +25,7 @@
     ASKA:{judul:"KARTU PESERTA ASKA",sub:s=>`Asesmen Sumatif Akhir Kelas IX · ${s.replace(/^(Ganjil|Genap) /,"")}`},
   };
   const semester=()=>{const d=new Date(),y=d.getFullYear(),m=d.getMonth()+1;return `${m>=7?"Ganjil":"Genap"} ${m>=7?y+"/"+(y+1):(y-1)+"/"+y}`;};
-  // d: {nama,nis,nisn,kelas,ruang,nomor,foto}; o: {jenis,tanggal,kota,jabatan,kepsek,nip,ttd,stempel}
+  // d: {nama,nis,nisn,kelas,ruang,nomor,foto}; o: {jenis,tanggal,kota}
   function kartuUjian(d,o){
     const j=JENIS[o.jenis]||JENIS.ASTS;
     return `<div class="ku"><div class="ku-h"><img src="logo.png?v=2" alt=""><div><b>${esc(j.judul)}</b><span>${esc(j.sub(semester()))}</span><span>SMP NEGERI 5 KOTA TANGERANG</span></div></div>
@@ -33,10 +33,13 @@
         <table><tr><td>No. Peserta</td><td><b class="no">${esc(d.nomor||"-")}</b></td></tr><tr><td>Nama</td><td><b>${esc(d.nama)}</b></td></tr>
         <tr><td>NIS / NISN</td><td>${esc(d.nis||"-")} / ${esc(d.nisn||"-")}</td></tr><tr><td>Kelas</td><td>${esc(d.kelas)}</td></tr>
         <tr><td>Ruang</td><td><b class="rg">${esc(d.ruang||"-")}</b></td></tr></table></div>
-      <div class="ku-f"><span>Kartu wajib dibawa selama ujian.</span>
-        <div class="ku-ttd"><div>${esc(o.kota||"Tangerang")}, ${esc(o.tanggal||"")}</div><div>${esc(o.jabatan||"Kepala Sekolah")},</div>
-          <div class="ku-tt">${o.stempel?`<img class="st" src="${esc(o.stempel)}" alt="">`:""}${o.ttd?`<img class="tt" src="${esc(o.ttd)}" alt="">`:""}</div>
-          <div class="ku-nm">${esc(o.kepsek||"..............................")}</div><div>NIP. ${esc(o.nip||"..............................")}</div></div></div></div>`;
+      <div class="ku-f"><span>Kartu wajib dibawa selama ujian.<br>${esc(o.kota||"Tangerang")}, ${esc(o.tanggal||"")}</span>
+        <div class="ku-bc">${barcode(d.nisn||d.nis||"")}</div></div></div>`;
+  }
+  // barcode CODE128 (NISN), butuh JsBarcode
+  function barcode(v){
+    if(!v||typeof JsBarcode==="undefined")return "";
+    try{const el=document.createElementNS("http://www.w3.org/2000/svg","svg");JsBarcode(el,String(v),{format:"CODE128",width:1.4,height:34,displayValue:true,fontSize:12,textMargin:1,margin:0,background:"transparent"});return el.outerHTML;}catch(e){return "";}
   }
   // gambar → kompres JPEG 3×4 ≤ 25 KB
   async function kompres(file){

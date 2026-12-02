@@ -113,20 +113,6 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     </div>
 
     <div class="card">
-      <h2 style="margin:0 0 4px;font-size:19px">Tanda tangan & data kepala sekolah</h2>
-      <p class="note">Disimpan khusus admin, tidak bisa dilihat guru atau peserta didik. Latar putih TTD dan stempel otomatis dibuat transparan.</p>
-      <div class="row" style="margin-top:10px">
-        <input id="kJab" placeholder="Jabatan" style="flex:1 1 140px"><input id="kNama" placeholder="Nama kepala sekolah + gelar" style="flex:2 1 220px">
-        <input id="kNip" placeholder="NIP" style="flex:1 1 170px"><input id="kKota" placeholder="Kota" style="flex:1 1 110px">
-      </div>
-      <div class="row" style="margin-top:10px;align-items:flex-start">
-        <div style="text-align:center"><label class="btn ghost" for="kTtdF">Unggah TTD</label><input type="file" id="kTtdF" accept="image/*" hidden><div class="ttdprev" id="kTtdV"></div></div>
-        <div style="text-align:center"><label class="btn ghost" for="kStF">Unggah stempel</label><input type="file" id="kStF" accept="image/*" hidden><div class="ttdprev" id="kStV"></div></div>
-        <button class="btn" id="kSimpan" type="button">Simpan pengaturan</button>
-      </div>
-    </div>
-
-    <div class="card">
       <h2 style="margin:0 0 4px;font-size:19px">Foto dari sekolah</h2>
       <p class="note">Pilih banyak foto sekaligus. Nama file = <b>NISN</b> atau <b>NIS</b> peserta didik (cth. <code>0123456789.jpg</code>). Foto otomatis dipotong 3×4 dan dikompres ≤25 KB, berlaku untuk tahun ajaran ini.</p>
       <div class="row" style="margin-top:10px">
@@ -196,6 +182,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <script src="kartu.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
@@ -541,9 +528,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   // ---------- cetak kartu ujian sekolah ----------
   let atur={};
   const tglId=v=>{const d=v?new Date(v+"T00:00:00"):new Date();return d.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});};
-  async function muatAtur(){try{atur=(await db.collection("pengaturan").doc("kartu").get()).data()||{};}catch(e){atur={};}
-    $("kJab").value=atur.jabatan||"Kepala Sekolah";$("kNama").value=atur.kepsek||"";$("kNip").value=atur.nip||"";$("kKota").value=atur.kota||"Tangerang";
-    $("kTtdV").innerHTML=atur.ttd?`<img src="${atur.ttd}">`:"";$("kStV").innerHTML=atur.stempel?`<img src="${atur.stempel}">`:"";}
+  function muatAtur(){}
   async function isiPilihan(){
     const l=await semuaSiswa(),m=$("kMode").value,j=$("kJenis").value;
     const v=[...new Set(l.filter(x=>j!=="ASKA"||/^9/.test(x.kelas||"")).map(x=>m==="kelas"?x.kelas:(ruangKartu(x).ruang||"")).filter(Boolean))].sort(urutKelas);
@@ -558,19 +543,11 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       const l=(await semuaSiswa()).filter(x=>(m==="kelas"?x.kelas===pil:ruangKartu(x).ruang===pil)&&(j!=="ASKA"||/^9/.test(x.kelas||"")))
         .sort((a,b)=>m==="ruang"?String(ruangKartu(a).nomor).localeCompare(String(ruangKartu(b).nomor),"id",{numeric:true}):String(a.nama).localeCompare(b.nama,"id"));
       const foto=new Map();await Promise.all(l.map(x=>db.collection("fotoSiswa").doc(x.uid).get().then(d=>{if(d.exists)foto.set(x.uid,d.data().data);}).catch(()=>{})));
-      const o={jenis:j,tanggal:tglId($("kTgl").value),kota:atur.kota,jabatan:atur.jabatan,kepsek:atur.kepsek,nip:atur.nip,ttd:atur.ttd,stempel:atur.stempel};
+      const o={jenis:j,tanggal:tglId($("kTgl").value),kota:"Tangerang"};
       Kartu.cetak(l.map(x=>({...ruangKartu(x),nama:x.nama,nis:x.nis,nisn:x.nisn,kelas:x.kelas,foto:foto.get(x.uid)||null})),d=>Kartu.kartuUjian(d,o));
-      $("kInfo").textContent=`${l.length} kartu · ${foto.size} dengan foto`+(atur.ttd?"":" · TTD belum diunggah");
+      $("kInfo").textContent=`${l.length} kartu · ${foto.size} dengan foto`;
     }catch(e){$("kInfo").textContent="Gagal: "+(e.code||e.message);}
     b.disabled=false;
-  };
-  let ttdBaru=null,stBaru=null;
-  $("kTtdF").onchange=async()=>{const f=$("kTtdF").files[0];if(!f)return;ttdBaru=await Kartu.transparan(f);$("kTtdV").innerHTML=`<img src="${ttdBaru}">`;};
-  $("kStF").onchange=async()=>{const f=$("kStF").files[0];if(!f)return;stBaru=await Kartu.transparan(f);$("kStV").innerHTML=`<img src="${stBaru}">`;};
-  $("kSimpan").onclick=async()=>{
-    const v={jabatan:$("kJab").value.trim()||"Kepala Sekolah",kepsek:$("kNama").value.trim(),nip:$("kNip").value.replace(/\s/g,""),kota:$("kKota").value.trim()||"Tangerang",...(ttdBaru?{ttd:ttdBaru}:{}),...(stBaru?{stempel:stBaru}:{})};
-    try{await db.collection("pengaturan").doc("kartu").set(v,{merge:true});atur={...atur,...v};ttdBaru=stBaru=null;LT.toast("Pengaturan kartu tersimpan","ok");}
-    catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
   };
   // ---------- foto massal dari sekolah ----------
   async function unggahFotoMassal(files){
