@@ -72,6 +72,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <select id="fStatus"><option value="">Semua status</option><option value="mengerjakan">Mengerjakan PG</option><option value="essay">Tahap essay</option><option value="selesai">Selesai</option><option value="terkunci">Terkunci</option><option value="belum">Belum masuk</option></select>
       <input type="search" id="cari" placeholder="Cari nama / NISN">
       <div style="flex:1"></div>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer"><input type="checkbox" id="bunyiOn" checked style="width:18px;height:18px"> 🔔 Bunyi saat ada pelanggaran</label>
       <button class="btn ok" id="nilai">Nilai &amp; tutup sesi</button>
       <button class="btn" id="terbit" hidden>Terbitkan nilai ke siswa</button>
       <button class="btn ghost" id="unduh" disabled>Unduh rekap Excel</button>
@@ -106,6 +107,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const sid=new URLSearchParams(location.search).get("id");
   const sesiRef=db.collection("sesi").doc(sid);
+  let actx=null;
+  document.addEventListener("pointerdown",()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}},{capture:true});
+  function bip(kunci){if(!$("bunyiOn").checked||!actx)return;try{const t=actx.currentTime;[0,0.25,...(kunci?[0.5,0.75]:[])].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=kunci?1046:784;
+    g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.3,t+d+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.2);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+0.22);});}catch(e){}}
   let S=null,siswa=new Map(),peserta=new Map(),sortK="kelas",sortDir=1,UHE=false,soalE=[],essDigambar=false;
   const jam=t=>t?.toDate?t.toDate().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"";
 
@@ -133,7 +138,9 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       if(UHE){$("essCard").hidden=false;
         try{soalE=(await sesiRef.collection("paket").doc("soal").get()).data()?.essay||[];}catch(e){soalE=[];}
         $("essSoal").innerHTML=soalE.map((q,i)=>`<div style="margin-bottom:8px"><b>${i+1}.</b> <span style="white-space:pre-wrap">${esc(q.q)}</span></div>`).join("");LT.rumus($("essSoal"));}
-      sesiRef.collection("peserta").onSnapshot(s=>{peserta=new Map();s.forEach(d=>peserta.set(d.id,d.data()));gambar();if(UHE&&!essDigambar){essDigambar=true;gambarEssay();}else if(UHE)infoEssay();},e=>{$("nMsg").textContent="Gagal memuat peserta: "+(e.code||e.message);});
+      sesiRef.collection("peserta").onSnapshot(s=>{const lama=peserta;peserta=new Map();s.forEach(d=>peserta.set(d.id,d.data()));
+        if(lama.size){const baru=[...peserta.entries()].filter(([u,p])=>(p.pelanggaran||0)>(lama.get(u)?.pelanggaran||0));
+          if(baru.length){bip(baru.some(([,p])=>p.status==="terkunci"));LT.toast("⚠ Pelanggaran: "+baru.map(([,p])=>p.nama+" ("+p.kelas+") ke-"+p.pelanggaran+(p.status==="terkunci"?", TERKUNCI":"")).join(" · "),"gagal");}}gambar();if(UHE&&!essDigambar){essDigambar=true;gambarEssay();}else if(UHE)infoEssay();},e=>{$("nMsg").textContent="Gagal memuat peserta: "+(e.code||e.message);});
       setInterval(gambar,30000);
     }catch(e){$("gateMsg").textContent="Gagal: "+(e.code||e.message);}
   });

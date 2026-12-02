@@ -458,8 +458,24 @@ function mediaHtml(list){
   }
 
   // ---------- proteksi ----------
+  // ---------- alarm pelanggaran (suara sirene + getar) ----------
+  let actx=null;
+  const bukaSuara=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}};
+  document.addEventListener("pointerdown",bukaSuara,{capture:true});document.addEventListener("keydown",bukaSuara,{capture:true});
+  function alarm(detik=3){
+    try{navigator.vibrate?.([400,150,400,150,800]);}catch(e){}
+    try{if(!actx)return;if(actx.state==="suspended")actx.resume();
+      const t0=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type="square";
+      for(let t=0;t<detik;t+=0.5){o.frequency.setValueAtTime(880,t0+t);o.frequency.linearRampToValueAtTime(1320,t0+t+0.25);o.frequency.linearRampToValueAtTime(880,t0+t+0.5);}
+      g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.35,t0+0.05);g.gain.setValueAtTime(0.35,t0+detik-0.1);g.gain.exponentialRampToValueAtTime(0.0001,t0+detik);
+      o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+detik+0.05);
+    }catch(e){}
+  }
+  // bunyikan lagi saat siswa kembali ke halaman setelah melanggar
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("ovWarn").hidden)alarm(2);});
+
   async function langgar(jenis){
-    if(!aktif||Date.now()-lastV<1500)return;lastV=Date.now();
+    if(!aktif||Date.now()-lastV<1500)return;lastV=Date.now();alarm(3);
     const n=(P.pelanggaran||0)+1;P.pelanggaran=n;
     try{
       await pRef.update({pelanggaran:FV.increment(1),terakhir:FV.serverTimestamp(),...(n>=S.batasPelanggaran?{status:"terkunci"}:{})});
