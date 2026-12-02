@@ -90,6 +90,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         <button class="btn ghost" id="dMuat" type="button">Muat ulang</button>
         <button class="btn" id="dUnduh" type="button">Unduh Excel</button>
         <button class="btn ghost" id="dPw" type="button">Unduh password guru</button>
+        <button class="btn ghost" id="dPwS" type="button">Unduh password siswa per kelas</button>
       </div>
       <p class="note" id="dInfo" style="margin-top:8px"></p>
     </div>
@@ -148,7 +149,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   const AGAMA=["Islam","Kristen","Katolik","Hindu","Buddha","Konghucu"];
   const $=id=>document.getElementById(id);
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  let mode="siswa", rows=[], existing=new Map(), stopFlag=false, wake=null, adminUid=null, laporFn=null, tabId=Math.random().toString(36).slice(2,8);
+  let rahasia=new Map(), mode="siswa", rows=[], existing=new Map(), stopFlag=false, wake=null, adminUid=null, laporFn=null, tabId=Math.random().toString(36).slice(2,8);
 
   // ---------- akses ----------
   auth.onAuthStateChanged(async u=>{
@@ -230,6 +231,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       $("log").textContent="Memeriksa data yang sudah ada…";
       const snap=await db.collection("users").where("peran","==",mode).get();
       existing=new Map(); snap.forEach(d=>{const x=d.data();existing.set(mode==="siswa"?x.nisn:x.nip,{uid:d.id,...x});});
+      rahasia=new Map();if(mode==="siswa"){const rs=await db.collection("rahasiaAkun").get();rs.forEach(d=>rahasia.set(d.id,d.data().ddmm));}
       classify(); render();$("pwSiswaRow").hidden=mode!=="siswa";
     }catch(err){$("err").textContent="File tidak bisa dibaca: "+err.message;}
   };
@@ -243,6 +245,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       const ex=existing.get(o.id);
       if(!ex)o.status="new";
       else o.status=(ex.aktif===false||fields().some(k=>!same(ex[k],o[k])))?"upd":"same";
+      o.perluPw=mode==="siswa"&&o.status!=="bad"&&(!ex||rahasia.get(ex.uid)!==(o.tgl||"0000"));
     });
     rows.hilang=$("nonaktif").checked?[...existing.values()].filter(x=>x.aktif!==false&&!ids.has(mode==="siswa"?x.nisn:x.nip)):[];
   }
@@ -250,7 +253,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   function render(){
     const c=s=>rows.filter(o=>o.status===s).length;
     $("stats").innerHTML=[["Total",rows.length,""],["Akun baru",c("new"),"new"],["Diperbarui",c("upd"),"upd"],["Tetap",c("same"),""],
-      ["Bermasalah",c("bad"),"bad"],["Dinonaktifkan",rows.hilang.length,""]].map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
+      ["Bermasalah",c("bad"),"bad"],["Dinonaktifkan",rows.hilang.length,""],...(mode==="siswa"?[["Simpan data password",rows.filter(o=>o.perluPw).length,""]]:[])].map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
     const head=mode==="siswa"?["Status","NISN","Nama","JK","Kelas","Agama","Catatan"]:["Status","NIP","Nama","JK","Panggilan","Mapel","Kelas diajar","Wali","Catatan"];
     $("thead").innerHTML="<tr>"+head.map(h=>`<th>${h}</th>`).join("")+"</tr>";
     const tag={new:'<span class="tag t-new">baru</span>',upd:'<span class="tag t-upd">ubah</span>',same:'<span class="tag t-off">tetap</span>',bad:'<span class="tag t-bad">cek</span>'};
@@ -265,7 +268,9 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     $("pvNote").textContent=(rows.length>400?"Tabel menampilkan 400 baris pertama (yang bermasalah di atas). ":"")+"Baris berstatus \"cek\" tidak diproses sampai diperbaiki di Excel.";
     const n=c("new"), jam=n*JEDA_MS/36e5;
     $("procInfo").textContent=`${n} akun baru akan dibuat${n?` (perkiraan ${jam<1?Math.ceil(jam*60)+" menit":jam.toFixed(1)+" jam"})`:""}, ${c("upd")} data diperbarui, ${rows.hilang.length} dinonaktifkan.`;
-    $("go").disabled=!(n||c("upd")||rows.hilang.length||(mode==="guru"&&c("same")));
+    const nPw=rows.filter(o=>o.perluPw&&o.status!=="new").length;
+    if(nPw)$("procInfo").textContent+=` Data password ${nPw} siswa disimpan.`;
+    $("go").disabled=!(n||c("upd")||rows.hilang.length||nPw||(mode==="guru"&&c("same")));
     $("preview").hidden=false;$("log").textContent="";$("barFill").style.width="0";
   }
 
@@ -301,6 +306,12 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         const b=db.batch(); tugas.slice(i,i+400).forEach(([uid,d])=>b.set(db.collection("users").doc(uid),d,{merge:true}));
         await b.commit(); done+=Math.min(400,tugas.length-i); prog(); $("log").textContent=`Memperbarui data… ${done}/${tugas.length}`;
       }
+      // 1b. simpan tgl-bln lahir siswa (khusus admin) untuk daftar password
+      if(mode==="siswa"){
+        const pw=rows.filter(o=>o.perluPw&&o.status!=="new"&&existing.get(o.id)).map(o=>[existing.get(o.id).uid,o.tgl||"0000"]);
+        for(let i=0;i<pw.length&&!stopFlag;i+=400){const b=db.batch();pw.slice(i,i+400).forEach(([uid,d])=>b.set(db.collection("rahasiaAkun").doc(uid),{ddmm:d}));await b.commit();
+          pw.slice(i,i+400).forEach(([uid,d])=>rahasia.set(uid,d));$("log").textContent=`Menyimpan data password… ${Math.min(i+400,pw.length)}/${pw.length}`;}
+      }
       // 2. akun baru (dibatasi kecepatannya)
       for(let i=0;i<baru.length&&!stopFlag;i++){
         const o=baru[i];
@@ -310,6 +321,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
           const r=await buatAkun(o,pw);
           if(mode==="guru"&&r.baru)simpanPw(o,pw);
           await db.collection("users").doc(r.uid).set({...docData(o),dibuat:ts,diperbarui:ts},{merge:true});
+          if(mode==="siswa"){await db.collection("rahasiaAkun").doc(r.uid).set({ddmm:o.tgl||"0000"});rahasia.set(r.uid,o.tgl||"0000");}
           o.uid=r.uid; o.status="same"; done++; prog();
           if(r.baru&&i<baru.length-1)await wait(JEDA_MS,`Akun ${i+1}/${baru.length} jadi. Lanjut dalam`);
         }catch(e){
@@ -402,7 +414,24 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     $("dInfo").textContent=`${l.length} dari ${semua.length} ${p} · ${semua.filter(x=>x.aktif!==false).length} aktif`+(l.length>600?" · tabel menampilkan 600 baris pertama, pakai saringan kelas":"")+". Untuk mengubah data, unggah ulang Excel di tab Siswa/Guru.";
   }
   $("dPw").onclick=()=>unduhPwGuru($("dPw"));
-  $("dPeran").onchange=()=>{$("dPw").hidden=$("dPeran").value!=="guru";$("dKelas").value="";daftar[$("dPeran").value]?(isiKelas(),gambarDaftar()):muatDaftar();};
+  $("dPwS").onclick=async()=>{
+    const b=$("dPwS"),o=b.textContent;b.disabled=true;b.textContent="Menyiapkan…";
+    try{
+      if(!daftar.siswa){$("dPeran").value="siswa";await muatDaftar();}
+      const rs=await db.collection("rahasiaAkun").get();const m=new Map();rs.forEach(d=>m.set(d.id,d.data().ddmm));
+      const k=$("dKelas").value,l=(daftar.siswa||[]).filter(x=>x.aktif!==false&&(!k||x.kelas===k));
+      if(!l.length)throw new Error("tidak ada siswa");
+      let kosong=0;const per={};
+      l.forEach(x=>{const d=m.get(x.uid);if(!d)kosong++;(per[x.kelas||"Tanpa kelas"]=per[x.kelas||"Tanpa kelas"]||[]).push({x,pw:d?"limata"+d:"(belum tersimpan)"});});
+      const wb=XLSX.utils.book_new();
+      Object.keys(per).sort(urutKelas).forEach(kl=>{const ws=XLSX.utils.json_to_sheet(per[kl].sort((a,b)=>String(a.x.nama).localeCompare(b.x.nama,"id")).map((r,i)=>({No:i+1,NISN:r.x.nisn,Nama:r.x.nama,Kelas:r.x.kelas,Password:r.pw})));
+        ws["!cols"]=[{wch:5},{wch:14},{wch:36},{wch:8},{wch:18}];XLSX.utils.book_append_sheet(wb,ws,String(kl).replace(/[\\/?*\[\]:]/g,"-").slice(0,31));});
+      XLSX.writeFile(wb,k?`Password_Siswa_${k}_limatest.xlsx`:"Password_Siswa_per_Kelas_limatest.xlsx");
+      LT.toast(kosong?`Diunduh. ${kosong} siswa belum tersimpan: unggah ulang Excel siswa sekali.`:"Password siswa diunduh",kosong?"gagal":"ok");
+    }catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
+    b.disabled=false;b.textContent=o;
+  };
+  $("dPeran").onchange=()=>{$("dPw").hidden=$("dPeran").value!=="guru";$("dPwS").hidden=$("dPeran").value!=="siswa";$("dKelas").value="";daftar[$("dPeran").value]?(isiKelas(),gambarDaftar()):muatDaftar();};
   ["dKelas","dAktif"].forEach(i=>$(i).onchange=gambarDaftar);$("dCari").oninput=gambarDaftar;$("dMuat").onclick=muatDaftar;
   $("dBody").onclick=async e=>{
     const b=e.target.closest("button[data-u]");if(!b)return;const x=(daftar[$("dPeran").value]||[]).find(y=>y.uid===b.dataset.u);if(!x)return;
