@@ -274,7 +274,7 @@ function mediaHtml(list){
     try{
       const s=await db.collection("users").doc(u.uid).get();me=s.data();user=u;
       if(!me||me.peran!=="siswa"){$("gateMsg").textContent="Halaman ini khusus peserta didik.";show("vGate");return;}
-      LT.catatAktif(db,u.uid);
+      LT.catatAktif(db,u.uid,12*3600e3);
       const depan=String(me.nama||"").split(/\s+/)[0]||"";
       $("halo").textContent="Halo, "+(depan.charAt(0)+depan.slice(1).toLowerCase())+" 👋";
       $("tglIni").textContent=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"});
@@ -414,6 +414,8 @@ function mediaHtml(list){
       const sd=await sesiRef.get();if(sd.exists)S={id:sd.id,...sd.data()};
     }catch(e){return info("⚠️","Soal belum bisa dibuka",e.code==="permission-denied"?"Ujian belum dimulai atau sudah berakhir.":(e.code||e.message));}
     order=p.urutanSoal;optOrder=p.urutanOpsi.map(s=>s.split(",").map(Number));jaw={...(p.jawaban||{})};ragu=new Set(p.ragu||[]);cur=0;
+    // gabungkan jawaban yang tersimpan di HP tapi belum terkirim
+    try{const l=JSON.parse(localStorage.getItem(kunciLokal())||"null");if(l&&p.status!=="essay"){jaw={...jaw,...l.jaw};ragu=new Set(l.ragu||[...ragu]);kotor=1;}}catch(e){}
     dengarPeserta();
     $("ovMulai").hidden=false;
   }
@@ -458,11 +460,23 @@ function mediaHtml(list){
   $("ops").onclick=e=>{
     const b=e.target.closest(".op");if(!b||!aktif)return;const qi=order[cur],oi=+b.dataset.o;
     jaw[qi]=oi;for(const x of $("ops").children)x.setAttribute("aria-pressed",x===b);prog();
-    pRef.update({["jawaban."+qi]:oi,terakhir:FV.serverTimestamp()}).catch(()=>{});
+    tandai();
   };
+  // ---------- hemat kuota: jawaban disimpan di HP dulu, dikirim ke server per 10 perubahan / 3 menit ----------
+  let kotor=0,syncT=null;
+  const kunciLokal=()=>"limatest_jaw_"+(S?.id||"")+"_"+(user?.uid||"");
+  const simpanLokal=()=>{try{localStorage.setItem(kunciLokal(),JSON.stringify({jaw,ragu:[...ragu],t:Date.now()}));}catch(e){}};
+  const hapusLokal=()=>{try{localStorage.removeItem(kunciLokal());}catch(e){}};
+  function tandai(){kotor++;simpanLokal();if(kotor>=10)sinkron();else if(!syncT)syncT=setTimeout(sinkron,3*60000);}
+  async function sinkron(){
+    clearTimeout(syncT);syncT=null;if(!kotor||!pRef||tahap!=="pg"||!aktif)return;const n=kotor;kotor=0;
+    try{await pRef.update({jawaban:{...jaw},ragu:[...ragu],terakhir:FV.serverTimestamp()});}catch(e){kotor+=n;if(!syncT)syncT=setTimeout(sinkron,60000);}
+  }
+  addEventListener("pagehide",()=>{if(kotor)sinkron();});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&kotor)sinkron();});
   $("prev").onclick=()=>{if(cur>0){cur--;render();scrollTo(0,0);}};
   $("next").onclick=()=>{if(cur<order.length-1){cur++;render();scrollTo(0,0);}else bukaKirim();};
-  $("ragu").onclick=()=>{const qi=order[cur];ragu.has(qi)?ragu.delete(qi):ragu.add(qi);$("ragu").setAttribute("aria-pressed",ragu.has(qi));pRef.update({ragu:[...ragu]}).catch(()=>{});};
+  $("ragu").onclick=()=>{const qi=order[cur];ragu.has(qi)?ragu.delete(qi):ragu.add(qi);$("ragu").setAttribute("aria-pressed",ragu.has(qi));tandai();};
   $("bGrid").onclick=()=>{
     $("grid").innerHTML=order.map((qi,i)=>`<button data-n="${i}" class="${ragu.has(qi)?"r":jaw[qi]!==undefined?"j":""} ${i===cur?"c":""}">${i+1}</button>`).join("");
     $("bEssay").hidden=!soal.essay?.length;$("ovGrid").hidden=false;
@@ -490,12 +504,14 @@ function mediaHtml(list){
     const ts=FV.serverTimestamp();
     // Kirim pertama (PG): lanjut ke tahap essay bila ada essay dan waktu masih ada.
     if(!otomatis&&tahap==="pg"&&soal?.essay?.length){
-      try{await pRef.update({jawaban:jaw,status:"essay",kirimPG:ts,terakhir:ts});P.status="essay";}catch(e){}
+      clearTimeout(syncT);syncT=null;kotor=0;
+      try{await pRef.update({jawaban:{...jaw},ragu:[...ragu],status:"essay",kirimPG:ts,terakhir:ts});P.status="essay";hapusLokal();}catch(e){}
       return masukEssay();
     }
     if(tahap==="essay"&&isUH())await simpanSemuaEssay();
     aktif=false;
-    try{await pRef.update({...(tahap==="pg"?{jawaban:jaw}:{}),status:"selesai",kirim:ts,terakhir:ts});}catch(e){}
+    clearTimeout(syncT);syncT=null;kotor=0;
+    try{await pRef.update({...(tahap==="pg"?{jawaban:{...jaw},ragu:[...ragu]}:{}),status:"selesai",kirim:ts,terakhir:ts});hapusLokal();}catch(e){}
     keluarUjian();info("✅",otomatis?"Waktu habis, ujian selesai":"Ujian selesai",(soal?.essay?.length?(isUH()?"":"Kumpulkan lembar essay ke pengawas. "):"")+(isUH()&&soal?.essay?.length?"Nilai muncul setelah guru memeriksa essay.":"Nilai muncul setelah guru menutup sesi."),false,ringkasan());
   }
   async function selesaiAkhir(){
@@ -515,7 +531,8 @@ function mediaHtml(list){
   const essTimer={};
   const simpanEssay=async i=>{const t=$("essay2").querySelector(`textarea[data-e="${i}"]`);if(!t)return;clearTimeout(essTimer[i]);delete essTimer[i];
     try{await pRef.update({["jawabanEssay."+i]:t.value.slice(0,5000),terakhir:FV.serverTimestamp()});$("sv"+i).textContent="Tersimpan "+jam(Date.now());}catch(e){$("sv"+i).textContent="Belum tersimpan, coba lagi saat sinyal ada";}};
-  $("essay2").addEventListener("input",e=>{const i=e.target.dataset?.e;if(i==null||!aktif)return;$("sv"+i).textContent="Menyimpan…";clearTimeout(essTimer[i]);essTimer[i]=setTimeout(()=>simpanEssay(i),1200);});
+  $("essay2").addEventListener("focusout",e=>{const i=e.target.dataset?.e;if(i!=null&&essTimer[i])simpanEssay(i);});
+  $("essay2").addEventListener("input",e=>{const i=e.target.dataset?.e;if(i==null||!aktif)return;$("sv"+i).textContent="Menyimpan…";clearTimeout(essTimer[i]);essTimer[i]=setTimeout(()=>simpanEssay(i),20000);});
   const simpanSemuaEssay=()=>Promise.all([...$("essay2").querySelectorAll("textarea[data-e]")].map(t=>simpanEssay(t.dataset.e)));
   $("selesaiEssay").onclick=async e=>{
     if(await LT.konfirmasi("Selesai mengerjakan essay?","Ujian ditutup dan kamu tidak bisa kembali ke halaman ini.","Ya, selesai"))selesaiAkhir();

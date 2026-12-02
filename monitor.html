@@ -109,6 +109,15 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const sid=new URLSearchParams(location.search).get("id");
   const sesiRef=db.collection("sesi").doc(sid);
+  let unsub=null,awal=true;
+  function dengar(){
+    unsub?.();awal=true;const k=$("fKelas")?.value;
+    const q=k?sesiRef.collection("peserta").where("kelas","==",k):sesiRef.collection("peserta");
+    unsub=q.onSnapshot(s=>{const lama=peserta;peserta=new Map();s.forEach(d=>peserta.set(d.id,d.data()));
+      if(!awal){const baru=[...peserta.entries()].filter(([u,p])=>(p.pelanggaran||0)>(lama.get(u)?.pelanggaran||0));
+        if(baru.length){bip(baru.some(([,p])=>p.status==="terkunci"));LT.toast("⚠ Pelanggaran: "+baru.map(([,p])=>p.nama+" ("+p.kelas+") ke-"+p.pelanggaran+(p.status==="terkunci"?", TERKUNCI":"")).join(" · "),"gagal");}}
+      awal=false;gambar();if(UHE&&!essDigambar){essDigambar=true;gambarEssay();}else if(UHE){gambarEssay();}},e=>{$("nMsg").textContent="Gagal memuat peserta: "+(e.code||e.message);});
+  }
   let actx=null;
   document.addEventListener("pointerdown",()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}},{capture:true});
   function bip(kunci){if(!$("bunyiOn").checked||!actx)return;try{const t=actx.currentTime;[0,0.25,...(kunci?[0.5,0.75]:[])].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=kunci?1046:784;
@@ -141,9 +150,9 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       if(UHE){$("essCard").hidden=false;
         try{soalE=(await sesiRef.collection("paket").doc("soal").get()).data()?.essay||[];}catch(e){soalE=[];}
         $("essSoal").innerHTML=soalE.map((q,i)=>`<div style="margin-bottom:8px"><b>${i+1}.</b> <span style="white-space:pre-wrap">${esc(q.q)}</span></div>`).join("");LT.rumus($("essSoal"));}
-      sesiRef.collection("peserta").onSnapshot(s=>{const lama=peserta;peserta=new Map();s.forEach(d=>peserta.set(d.id,d.data()));
-        if(lama.size){const baru=[...peserta.entries()].filter(([u,p])=>(p.pelanggaran||0)>(lama.get(u)?.pelanggaran||0));
-          if(baru.length){bip(baru.some(([,p])=>p.status==="terkunci"));LT.toast("⚠ Pelanggaran: "+baru.map(([,p])=>p.nama+" ("+p.kelas+") ke-"+p.pelanggaran+(p.status==="terkunci"?", TERKUNCI":"")).join(" · "),"gagal");}}gambar();if(UHE&&!essDigambar){essDigambar=true;gambarEssay();}else if(UHE)infoEssay();},e=>{$("nMsg").textContent="Gagal memuat peserta: "+(e.code||e.message);});
+      dengar();
+      // hemat kuota: berhenti mendengarkan saat tab tidak dilihat, dan hanya kelas yang dipilih
+      document.addEventListener("visibilitychange",()=>{if(document.hidden){unsub?.();unsub=null;}else if(!unsub)dengar();});
       setInterval(gambar,30000);
     }catch(e){$("gateMsg").textContent="Gagal: "+(e.code||e.message);}
   });
@@ -172,7 +181,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <td>${r.status==="terkunci"?`<button class="btn sm" data-a="buka" data-id="${r.id}">Buka kunci</button> `:""}${r.p&&r.status!=="selesai"?`<button class="btn ghost sm" data-a="reset" data-id="${r.id}">Reset HP</button>`:""}</td></tr>`).join("")
       ||'<tr><td colspan="9" class="sub" style="padding:16px">Tidak ada data.</td></tr>';
   }
-  ["fKelas","fStatus"].forEach(i=>$(i).onchange=()=>{gambar();if(UHE)gambarEssay();});$("cari").oninput=()=>{gambar();if(UHE)gambarEssay();};
+  $("fKelas").onchange=()=>{dengar();};$("fStatus").onchange=()=>{gambar();if(UHE)gambarEssay();};$("cari").oninput=()=>{gambar();if(UHE)gambarEssay();};
 
   // ---------- nilai essay (Ulangan Harian) ----------
   const maks=()=>Math.max(1,+S.maksEssay||10);
