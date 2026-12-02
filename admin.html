@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>limatest – Admin</title>
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1D5FBF">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="stylesheet" href="gaya.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--card:light-dark(#fff,#221f1c);--ink:light-dark(#141414,#f1eee9);--muted:light-dark(#5c5853,#aaa49c);--line:light-dark(#cfcac3,#3a3632);--brick:#c8371e;--ok:#2e7d4f;--warn:#b26a00}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;padding:20px max(4vw,16px) 48px}
@@ -35,7 +37,7 @@ label.file input{display:none}
 .stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .stat b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
 .stat span{color:var(--muted);font-size:13px}
-.stat.new b{color:var(--ok)}.stat.upd b{color:var(--warn)}.stat.bad b{color:var(--brick)}
+.stat.new b{color:var(--ok)}.stat.upd b{color:var(--warn)}.stat.bad b{color:var(--danger)}
 .scroll{overflow-x:auto;max-height:340px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
@@ -43,13 +45,13 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600}
 .t-new{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
 .t-upd{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
-.t-bad{background:color-mix(in srgb,var(--brick) 15%,transparent);color:var(--brick)}
+.t-bad{background:color-mix(in srgb,var(--danger) 15%,transparent);color:var(--danger)}
 .t-off{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
 .bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 6px}
 .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
 .log{font-size:14px;color:var(--muted);min-height:1.4em}
 .note{font-size:14px;color:var(--muted);margin:8px 0 0}
-.msg{color:var(--brick);font-size:15px;margin:10px 0}
+.msg{color:var(--danger);font-size:15px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -73,7 +75,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     <div id="remoteList" class="note" style="margin-top:6px"></div>
   </div>
   <h1>Data siswa dan guru</h1>
-  <p class="sub">Unggah file Excel dari template limatest. Akun baru dibuat otomatis, data yang berubah (misalnya naik kelas) diperbarui.</p>
+  <p class="sub">Unggah Excel template limatest.</p>
 
   <div class="tabs" role="group">
     <button id="tabS" aria-pressed="true">Siswa</button>
@@ -86,9 +88,9 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       <span id="fname" class="note"></span>
     </div>
     <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:15px"><input type="checkbox" id="nonaktif" style="width:20px;height:20px;margin-top:2px">
-      <span>Nonaktifkan akun yang <b>tidak ada</b> di file ini <span class="note">(centang hanya saat mengunggah data lengkap satu sekolah, misalnya awal tahun ajaran)</span></span></label>
+      <span>Nonaktifkan akun yang tidak ada di file ini <span class="note">(hanya untuk data lengkap satu sekolah)</span></span></label>
     <div id="pwGuruRow" hidden style="margin-top:12px">
-      <p class="note">Password guru: <b>nama panggilan + tanggal &amp; bulan lahir</b> (diambil dari NIP), huruf kecil tanpa spasi. Contoh: Tuti, NIP 19850314… → <code>tuti1403</code>. Daftarnya bisa diunduh setelah proses.</p>
+      <p class="note">Password guru: panggilan + tgl-bln lahir (cth. <code>tuti1403</code>).</p>
       <div class="row" style="margin-top:8px"><button class="btn ghost" id="dlPw" type="button" disabled>Unduh daftar password guru (Excel)</button><button class="btn ghost" id="clrPw" type="button" disabled>Hapus daftar dari komputer ini</button><span class="note" id="pwCount"></span></div>
     </div>
     <div class="msg" id="err"></div>
@@ -107,7 +109,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       </div>
       <div class="bar"><i id="barFill"></i></div>
       <div class="log" id="log"></div>
-      <p class="note">Firebase membatasi pembuatan akun baru sekitar 100 akun per jam dari satu jaringan. Halaman ini otomatis mengatur kecepatannya. Biarkan halaman tetap terbuka (laptop jangan tidur). Kalau terputus, cukup unggah file yang sama lagi: akun yang sudah jadi dilewati.</p>
+      <p class="note">±100 akun/jam. Biarkan halaman terbuka; jika terputus, unggah ulang file yang sama.</p>
     </div>
   </div>
 </section>
@@ -341,5 +343,6 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   $("stop").onclick=()=>{stopFlag=true;$("log").textContent="Menjeda…";};
 }
 </script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>

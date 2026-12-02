@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>limatest – Sesi Ujian</title>
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1D5FBF">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="stylesheet" href="gaya.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--card:light-dark(#fff,#221f1c);--ink:light-dark(#141414,#f1eee9);--muted:light-dark(#5c5853,#aaa49c);--line:light-dark(#cfcac3,#3a3632);--brick:#c8371e;--ok:#2e7d4f;--warn:#b26a00}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;padding:20px max(4vw,16px) 48px}
@@ -33,7 +35,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
 .btn.ok{background:var(--ok)}
 .btn.sm{padding:7px 12px;min-height:38px;font-size:14px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.msg{color:var(--brick);font-size:15px;margin:10px 0 0}
+.msg{color:var(--danger);font-size:15px;margin:10px 0 0}
 .list{display:grid;gap:10px}
 .s{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
 .s small{display:block;color:var(--muted);font-size:14px}
@@ -57,7 +59,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
 
 <section id="app" hidden>
   <h1>Sesi ujian</h1>
-  <p class="sub">Atur jadwal tiap mapel. Siswa hanya bisa masuk pada jam yang dijadwalkan (ruang tunggu dibuka 15 menit sebelumnya), lalu memasukkan token dari pengawas.</p>
+  <p class="sub">Siswa hanya bisa masuk pada jam jadwal (ruang tunggu 15 menit sebelumnya).</p>
 
   <div class="card">
     <h2>Jadwalkan ujian</h2>
@@ -185,5 +187,6 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
   };
 }
 </script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>

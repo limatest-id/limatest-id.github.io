@@ -1,0 +1,20 @@
+/* limatest – gaya bersama: putih bersih, biru resmi, aksen kuning butter */
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+:root{
+  color-scheme:light;
+  --bg:#F3F6FB;--card:#fff;--ink:#1B2433;--muted:#6B7587;--line:#DCE3ED;
+  --brick:#1D5FBF;          /* warna utama (biru) – nama lama dipertahankan */
+  --blue-d:#163E7A;--sky:#2FA8E0;--field:#EEF3FA;
+  --ok:#1E8A5A;--warn:#B98A12;--danger:#B4443A;
+  --butter:#F5E2A0;--butter-d:#E3C766;--butter-s:#FDF7E2;--sel:#FDF7E2;
+}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif!important;background:var(--bg)}
+/* tombol navigasi di pojok (Beranda / Jadwal / Keluar) */
+header a,.brand>a,.navbtn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--blue-d)!important;font-weight:700;font-size:14px;text-decoration:none!important;box-shadow:0 1px 2px rgba(22,62,122,.06);min-height:40px;white-space:nowrap}
+header a:hover,.brand>a:hover,.navbtn:hover{border-color:var(--brick);background:var(--field)}
+header a::before,.brand>a::before{content:"←";font-weight:800}
+/* tombol utama */
+.btn:not(.ghost),.go{background:linear-gradient(90deg,var(--brick),var(--sky))!important;color:#fff}
+.btn.ok{background:linear-gradient(90deg,#1E8A5A,#2FA87A)!important}
+.card{border-color:var(--line)}
+h1{color:var(--blue-d)}

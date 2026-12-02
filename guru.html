@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>limatest – Bank Soal</title>
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1D5FBF">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="stylesheet" href="gaya.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--card:light-dark(#fff,#221f1c);--ink:light-dark(#141414,#f1eee9);--muted:light-dark(#5c5853,#aaa49c);--line:light-dark(#cfcac3,#3a3632);--brick:#c8371e;--ok:#2e7d4f;--warn:#b26a00}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;padding:20px max(4vw,16px) 48px}
@@ -31,23 +33,23 @@ select,input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px
 .btn:disabled{opacity:.5;cursor:not-allowed}
 label.file{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;font-weight:600}
 label.file input{display:none}
-.msg{color:var(--brick);font-size:15px;margin:10px 0 0}
+.msg{color:var(--danger);font-size:15px;margin:10px 0 0}
 .ok{color:var(--ok)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin:0 0 14px}
 .stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .stat b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
 .stat span{color:var(--muted);font-size:13px}
-.stat.bad b{color:var(--brick)}
+.stat.bad b{color:var(--danger)}
 .q{border-top:1px solid var(--line);padding:14px 0}
 .q:first-child{border-top:0}
 .q .no{font-weight:700;margin-right:6px}
-.q.bad{background:color-mix(in srgb,var(--brick) 7%,transparent);border-radius:10px;padding:14px 12px}
+.q.bad{background:color-mix(in srgb,var(--danger) 7%,transparent);border-radius:10px;padding:14px 12px}
 .q img{display:block;max-width:min(100%,420px);border-radius:8px;margin:8px 0;border:1px solid var(--line)}
 .opsi{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
 .opsi li{padding:8px 12px;border:1px solid var(--line);border-radius:10px}
 .opsi li.key{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);font-weight:600}
 .opsi li small{color:var(--muted);font-weight:400}
-.warn{color:var(--brick);font-size:14px;margin-top:6px}
+.warn{color:var(--danger);font-size:14px;margin-top:6px}
 .list{display:grid;gap:8px}
 .item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .item div{flex:1}
@@ -64,7 +66,7 @@ textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px sol
 .orow input[type=radio]{width:22px;height:22px;margin-top:12px;accent-color:var(--ok)}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .thumbs span{position:relative}.thumbs img{height:64px;border-radius:6px;border:1px solid var(--line);display:block}
-.thumbs button{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:0;background:var(--brick);color:#fff;cursor:pointer;font-weight:700;line-height:1}
+.thumbs button{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:0;background:var(--danger);color:#fff;cursor:pointer;font-weight:700;line-height:1}
 label.mini{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px dashed var(--line);border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap}
 label.mini input{display:none}
 code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 5px;border-radius:5px}
@@ -84,14 +86,14 @@ code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 5px;
 
 <section id="app" hidden>
   <h1>Bank soal</h1>
-  <p class="sub">Unggah soal dari file Word, atau tulis satu per satu. Setiap soal bisa diedit, dihapus, dan diurutkan sebelum disimpan.</p>
+  <p class="sub">Unggah Word atau tulis satu per satu.</p>
 
   <div class="card">
     <h2>Tambah soal baru</h2>
     <div class="grid">
       <div><label class="f" for="mapel">Mata pelajaran</label><select id="mapel"></select></div>
       <div><label class="f" for="jenjang">Kelas</label><select id="jenjang"><option value="7">Kelas 7</option><option value="8">Kelas 8</option><option value="9">Kelas 9</option></select></div>
-      <div><label class="f" for="periode">Periode ujian</label><input type="text" id="periode"></div>
+      <div><label class="f" for="periode">Periode ujian</label><select id="periode"></select></div>
     </div>
     <div class="row" style="margin-top:14px">
       <label class="file">📄 Pilih file Word (.docx)<input type="file" id="file" accept=".docx"></label>
@@ -122,7 +124,7 @@ ESSAY
         <button class="btn ghost" id="cancel">Batal</button>
         <span id="saveMsg" class="sub" style="margin:0"></span>
       </div>
-      <p class="sub" style="margin:10px 0 0">Opsi berwarna hijau adalah kunci. Opsi seperti "semua benar" atau "A dan B" otomatis tidak ikut diacak (tetap di bawah). Soal bertanda merah perlu diperbaiki: klik Edit pada soal itu.</p>
+      <p class="sub" style="margin:10px 0 0">Hijau = kunci · merah = perlu diperbaiki (klik Edit).</p>
     </div>
     <div class="card" id="qs"></div>
   </div>
@@ -227,7 +229,10 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
   let me=null,uidSaya=null,hasil=null;
 
   // periode bawaan: semester dari tanggal hari ini
-  {const d=new Date(),y=d.getFullYear(),m=d.getMonth()+1;const ta=m>=7?`${y}/${y+1}`:`${y-1}/${y}`;$("periode").value=`PTS ${m>=7?"Ganjil":"Genap"} ${ta}`;}
+  // Periode: PTS sekarang + 6 PTS berikutnya (sekitar 3 tahun), otomatis bergeser tiap semester.
+  {const d=new Date();let y=d.getFullYear(),ganjil=d.getMonth()+1>=7;if(!ganjil)y--;const o=[];
+   for(let i=0;i<7;i++){o.push(`PTS ${ganjil?"Ganjil":"Genap"} ${y}/${y+1}`);if(!ganjil)y++;ganjil=!ganjil;}
+   $("periode").innerHTML=o.map(x=>`<option>${x}</option>`).join("");}
 
   auth.onAuthStateChanged(async u=>{
     if(!u){$("gateMsg").innerHTML='Silakan <a href="./">masuk</a> dulu.';return;}
@@ -393,7 +398,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       hasil={pg:x.pg.map((q,i)=>({q:q.q,img:ambil(q.img),media:q.media||[],opsi:q.opsi.map(o=>({teks:o.teks,img:ambil(o.img)})),kunci:kunci[i]??null})),
              essay:(x.essay||[]).map(q=>({q:q.q,img:ambil(q.img),media:q.media||[]}))};
       if(![...$("mapel").options].some(o=>o.value===x.mapel))$("mapel").insertAdjacentHTML("beforeend",`<option>${esc(x.mapel)}</option>`);
-      $("mapel").value=x.mapel;$("jenjang").value=x.jenjang;$("periode").value=x.periode;editId=id;$("err").textContent="";
+      $("mapel").value=x.mapel;$("jenjang").value=x.jenjang;if(![...$("periode").options].some(o=>o.value===x.periode))$("periode").insertAdjacentHTML("afterbegin",`<option>${esc(x.periode)}</option>`);$("periode").value=x.periode;editId=id;$("err").textContent="";
       tampil();$("preview").scrollIntoView({behavior:"smooth"});
     }catch(e){$("err").textContent="Gagal membuka: "+(e.code||e.message);}
   }
@@ -420,5 +425,6 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
   };
 }
 </script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>

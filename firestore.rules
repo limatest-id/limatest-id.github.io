@@ -81,6 +81,10 @@ service cloud.firestore {
         allow update: if guru()
           || (siswa() && request.auth.uid == uid && sesiBerjalanUntukSaya(sid)
               && !(resource.data.status in ['selesai', 'terkunci'])
+              // Setelah PG dikirim (tahap essay), jawaban PG terkunci dan tidak bisa kembali ke tahap PG.
+              && (resource.data.status != 'essay'
+                  || (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['jawaban', 'ragu'])
+                      && request.resource.data.status != 'mengerjakan'))
               && request.resource.data.pelanggaran >= resource.data.pelanggaran
               && !request.resource.data.diff(resource.data).affectedKeys()
                    .hasAny(['nilai', 'jumlahBenar', 'urutanSoal', 'urutanOpsi', 'token', 'mulai']));

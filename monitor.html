@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>limatest – Monitor</title>
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1D5FBF">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="stylesheet" href="gaya.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--card:light-dark(#fff,#221f1c);--ink:light-dark(#141414,#f1eee9);--muted:light-dark(#5c5853,#aaa49c);--line:light-dark(#cfcac3,#3a3632);--brick:#c8371e;--ok:#2e7d4f;--warn:#b26a00}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;padding:20px max(4vw,16px) 48px}
@@ -22,7 +24,7 @@ h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:0 0 4px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .stat b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
 .stat span{color:var(--muted);font-size:13px}
-.stat.ok b{color:var(--ok)}.stat.warn b{color:var(--warn)}.stat.bad b{color:var(--brick)}
+.stat.ok b{color:var(--ok)}.stat.warn b{color:var(--warn)}.stat.bad b{color:var(--danger)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 select,input[type=search]{font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .btn{padding:11px 16px;border:0;border-radius:10px;background:var(--brick);color:#fff;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
@@ -37,13 +39,14 @@ th{font-size:13px;color:var(--muted);position:sticky;top:0;background:var(--card
 td.n{text-align:right;font-variant-numeric:tabular-nums}
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700}
 .t-mengerjakan{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.t-essay{background:var(--butter-s);color:#6A5414;border:1px solid #EFDDA0}
 .t-selesai{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
-.t-terkunci{background:color-mix(in srgb,var(--brick) 16%,transparent);color:var(--brick)}
+.t-terkunci{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
 .t-belum{background:color-mix(in srgb,var(--muted) 16%,transparent);color:var(--muted)}
 .mini{display:inline-block;width:70px;height:6px;border-radius:99px;background:var(--line);vertical-align:middle;margin-right:6px;overflow:hidden}
 .mini i{display:block;height:100%;background:var(--ok)}
-.pel{color:var(--brick);font-weight:700}
-.msg{color:var(--brick);font-size:15px}
+.pel{color:var(--danger);font-weight:700}
+.msg{color:var(--danger);font-size:15px}
 </style>
 </head>
 <body>
@@ -59,7 +62,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   <div class="card">
     <div class="row">
       <select id="fKelas"><option value="">Semua kelas</option></select>
-      <select id="fStatus"><option value="">Semua status</option><option value="mengerjakan">Mengerjakan</option><option value="selesai">Selesai</option><option value="terkunci">Terkunci</option><option value="belum">Belum masuk</option></select>
+      <select id="fStatus"><option value="">Semua status</option><option value="mengerjakan">Mengerjakan PG</option><option value="essay">Tahap essay</option><option value="selesai">Selesai</option><option value="terkunci">Terkunci</option><option value="belum">Belum masuk</option></select>
       <input type="search" id="cari" placeholder="Cari nama / NISN">
       <div style="flex:1"></div>
       <button class="btn ok" id="nilai">Nilai &amp; tutup sesi</button>
@@ -121,14 +124,14 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   }
   function gambar(){
     const all=baris(),c=k=>all.filter(r=>r.status===k).length;
-    $("stats").innerHTML=[["Peserta",all.length,""],["Belum masuk",c("belum"),""],["Mengerjakan",c("mengerjakan"),"warn"],["Selesai",c("selesai"),"ok"],["Terkunci",c("terkunci"),"bad"],
+    $("stats").innerHTML=[["Peserta",all.length,""],["Belum masuk",c("belum"),""],["Mengerjakan PG",c("mengerjakan"),"warn"],["Tahap essay",c("essay"),""],["Selesai",c("selesai"),"ok"],["Terkunci",c("terkunci"),"bad"],
       ["Pelanggaran",all.reduce((n,r)=>n+r.pelanggaran,0),"bad"]].map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
     const fk=$("fKelas").value,fs=$("fStatus").value,q=$("cari").value.trim().toLowerCase();
     let rows=all.filter(r=>(!fk||r.kelas===fk)&&(!fs||r.status===fs)&&(!q||r.nama.toLowerCase().includes(q)||r.nisn.includes(q)));
     rows.sort((a,b)=>{const x=a[sortK],y=b[sortK];return (x>y?1:x<y?-1:a.nama.localeCompare(b.nama))*sortDir;});
     const now=Date.now();
     $("tb").innerHTML=rows.map((r,i)=>`<tr><td class="n">${i+1}</td><td>${esc(r.nama)}<br><small style="color:var(--muted)">${esc(r.nisn)}</small></td><td>${esc(r.kelas)}</td>
-      <td><span class="tag t-${r.status}">${r.status==="belum"?"belum masuk":r.status}</span></td>
+      <td><span class="tag t-${r.status}">${({belum:"belum masuk",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[r.status]||r.status}</span></td>
       <td><span class="mini"><i style="width:${S.jumlahPG?r.dijawab/S.jumlahPG*100:0}%"></i></span>${r.dijawab}/${S.jumlahPG}</td>
       <td class="n ${r.pelanggaran?"pel":""}">${r.pelanggaran}</td><td class="n">${r.nilai??"–"}</td>
       <td>${r.aktif?(now-r.aktif<120000?"baru saja":jam(r.p.terakhir)):""}</td>
@@ -142,7 +145,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const b=e.target.closest("button[data-a]");if(!b)return;b.disabled=true;
     const ref=sesiRef.collection("peserta").doc(b.dataset.id);
     try{
-      if(b.dataset.a==="buka")await ref.update({status:"mengerjakan",dibukaGuru:FV.increment(1)});
+      if(b.dataset.a==="buka"){const p=peserta.get(b.dataset.id);await ref.update({status:p?.kirimPG?"essay":"mengerjakan",dibukaGuru:FV.increment(1)});}
       if(b.dataset.a==="reset")await ref.update({perangkat:null});
       b.textContent="✓";
     }catch(err){b.textContent="Gagal";}
@@ -181,7 +184,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const ikut=all.filter(r=>r.p).sort((a,b)=>(b.nilai??-1)-(a.nilai??-1)||(a.kirim||9e15)-(b.kirim||9e15));
     const rank=new Map(ikut.map((r,i)=>[r.id,i+1]));
     const rekap=all.sort((a,b)=>a.kelas.localeCompare(b.kelas)||a.nama.localeCompare(b.nama)).map((r,i)=>({No:i+1,NISN:r.nisn,Nama:r.nama,Kelas:r.kelas,
-      Status:r.status==="belum"?"tidak ikut":r.status,"Jumlah benar":r.benar??"","Nilai PG":r.nilai??"",Pelanggaran:r.pelanggaran,
+      Status:({belum:"tidak ikut",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[r.status]||r.status,"Jumlah benar":r.benar??"","Nilai PG":r.nilai??"",Pelanggaran:r.pelanggaran,
       "Waktu kirim":r.kirim?new Date(r.kirim).toLocaleTimeString("id-ID"):"",Peringkat:rank.get(r.id)||""}));
     const butir=kunci.map((k,qi)=>{const jw=ikut.map(r=>r.p.jawaban?.[qi]);const isi=jw.filter(v=>v!==undefined);const b=isi.filter(v=>v===k).length;
       const row={"Soal ke-":qi+1,"Kunci":String.fromCharCode(65+k),"Menjawab":isi.length,"Benar":b,"% benar":isi.length?Math.round(b/isi.length*100):0};
@@ -199,5 +202,6 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   };
 }
 </script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
