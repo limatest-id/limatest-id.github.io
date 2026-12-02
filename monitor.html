@@ -54,6 +54,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .ej .jw{white-space:pre-wrap;font-size:14.5px}.ej .jw i{color:var(--muted)}.ej small{display:block;color:var(--muted);font-size:12px;font-weight:700}
 .ej input{width:78px;font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;text-align:center}
 .ej input.isi{border-color:var(--ok);background:#F1FAF5}
+.nm{display:flex;gap:10px;align-items:center}
+.ft{width:36px;height:48px;border-radius:6px;object-fit:cover;flex:none;background:var(--field);display:grid;place-items:center;font-weight:800;color:var(--blue-d)}
 </style>
 </head>
 <body>
@@ -165,6 +167,14 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         aktif:p?.terakhir?.toMillis?.()||0,kirim:p?.kirim?.toMillis?.()||0,p});}
     return out;
   }
+  // foto peserta didik: hanya untuk baris yang tampil (maks. 60) supaya hemat kuota baca
+  const foto=new Map();
+  function muatFoto(rows){
+    if(rows.length>60)return;
+    rows.filter(r=>!foto.has(r.id)).forEach(r=>{foto.set(r.id,"");
+      db.collection("fotoSiswa").doc(r.id).get().then(d=>{const u=d.data()?.data||"";if(u&&/^data:image\//.test(u)){foto.set(r.id,u);const el=document.querySelector(`img.ft[data-u="${r.id}"]`);if(el){el.src=u;el.hidden=false;el.nextElementSibling.hidden=true;}}}).catch(()=>{});});
+  }
+  const ftHtml=r=>{const u=foto.get(r.id);return `<img class="ft" data-u="${esc(r.id)}" alt="" ${u?`src="${u}"`:"hidden"}><span class="ft ftk"${u?" hidden":""}>${esc((r.nama||"?").trim().charAt(0))}</span>`;};
   function gambar(){
     const all=baris(),c=k=>all.filter(r=>r.status===k).length;
     $("stats").innerHTML=[["Peserta",all.length,""],["Belum masuk",c("belum"),""],["Mengerjakan PG",c("mengerjakan"),"warn"],["Tahap essay",c("essay"),""],["Selesai",c("selesai"),"ok"],["Terkunci",c("terkunci"),"bad"],
@@ -173,13 +183,14 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     let rows=all.filter(r=>(!fk||r.kelas===fk)&&(!fs||r.status===fs)&&(!q||r.nama.toLowerCase().includes(q)||r.nisn.includes(q)));
     rows.sort((a,b)=>{const x=a[sortK],y=b[sortK];return (x>y?1:x<y?-1:a.nama.localeCompare(b.nama))*sortDir;});
     const now=Date.now();
-    $("tb").innerHTML=rows.map((r,i)=>`<tr><td class="n">${i+1}</td><td>${esc(r.nama)}<br><small style="color:var(--muted)">${esc(r.nisn)}</small></td><td>${esc(r.kelas)}</td>
+    $("tb").innerHTML=rows.map((r,i)=>`<tr><td class="n">${i+1}</td><td><div class="nm">${ftHtml(r)}<div>${esc(r.nama)}<br><small style="color:var(--muted)">${esc(r.nisn)}</small></div></div></td><td>${esc(r.kelas)}</td>
       <td><span class="tag t-${r.status}">${({belum:"belum masuk",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[r.status]||r.status}</span></td>
       <td><span class="mini"><i style="width:${S.jumlahPG?r.dijawab/S.jumlahPG*100:0}%"></i></span>${r.dijawab}/${S.jumlahPG}</td>
       <td class="n ${r.pelanggaran?"pel":""}">${r.pelanggaran}</td><td class="n">${r.nilai??"-"}</td>
       <td>${r.aktif?(now-r.aktif<120000?"baru saja":jam(r.p.terakhir)):""}</td>
       <td>${r.status==="terkunci"?`<button class="btn sm" data-a="buka" data-id="${r.id}">Buka kunci</button> `:""}${r.p&&r.status!=="selesai"?`<button class="btn ghost sm" data-a="reset" data-id="${r.id}">Reset HP</button>`:""}</td></tr>`).join("")
       ||'<tr><td colspan="9" class="sub" style="padding:16px">Tidak ada data.</td></tr>';
+    muatFoto(rows);
   }
   $("fKelas").onchange=()=>{dengar();};$("fStatus").onchange=()=>{gambar();if(UHE)gambarEssay();};$("cari").oninput=()=>{gambar();if(UHE)gambarEssay();};
 

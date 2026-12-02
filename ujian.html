@@ -47,6 +47,8 @@ h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
 .tesbunyi.lolos{background:#E8F6EE;border-color:#BFE3CF}.tesbunyi.lolos p,.tesbunyi.lolos .btn,.tesbunyi.lolos .tbPilih{display:none}
 .tbPilih{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.tbPilih button{font:inherit;font-weight:800;font-size:18px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
 .tbMsg{font-size:13.5px!important;margin:8px 0 0!important}
+.pin{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px}.pin summary{font-weight:700;cursor:pointer;color:var(--blue-d)}.pin ol{margin:8px 0 0;padding-left:20px;color:var(--muted)}
+.wmUjian{position:fixed;inset:0;pointer-events:none;z-index:4;background-repeat:repeat;opacity:1}
 .rules{margin:0 0 16px;padding-left:20px;color:var(--muted);font-size:15px}
 input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:14px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);-webkit-user-select:text;user-select:text}
 .wait{display:grid;place-items:center;text-align:center;min-height:50vh}
@@ -148,6 +150,15 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
       <div class="tbPilih" id="tbPilih" hidden><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button></div>
       <p class="tbMsg" id="tbMsg"></p>
     </div>
+    <details class="pin" id="pinAndroid" hidden><summary>📌 Kunci HP di Limatest (disarankan)</summary>
+      <ol><li>Buka <b>Setelan</b> → cari <b>"Sematkan aplikasi"</b> atau <b>"Penyematan layar"</b> → aktifkan.</li>
+      <li>Buka Limatest, lalu buka daftar aplikasi terbaru (tombol ▢ atau geser dari bawah lalu tahan).</li>
+      <li>Ketuk ikon Limatest di atas jendelanya → pilih <b>Sematkan</b>.</li>
+      <li>Setelah ujian selesai, lepas sematan: tekan dan tahan tombol <b>Kembali + ▢</b> (atau geser dari bawah lalu tahan).</li></ol></details>
+    <details class="pin" id="pinIos" hidden><summary>📌 Kunci iPhone/iPad di Limatest (disarankan)</summary>
+      <ol><li>Buka <b>Pengaturan</b> → <b>Aksesibilitas</b> → <b>Akses Terpandu</b> → aktifkan dan buat kode sandi.</li>
+      <li>Buka Limatest, lalu tekan tombol samping (atau tombol Home) <b>3 kali</b> → <b>Mulai</b>.</li>
+      <li>Setelah ujian selesai, tekan tombol samping 3 kali lagi dan masukkan kode sandi.</li></ol></details>
     <label for="tok" style="font-weight:600;display:block;margin-bottom:6px">Token dari pengawas</label>
     <input class="tok" id="tok" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
     <div style="display:grid;gap:10px;margin-top:14px"><button class="btn" id="masuk">Masuk ujian</button><button class="btn ghost" id="kembali">Kembali</button></div>
@@ -197,6 +208,13 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
    </div>
   </div>
 </div>
+
+<div class="ov" id="ovCek" hidden><div class="card" style="text-align:center">
+  <div class="big">🔊</div><h1 style="font-size:22px">Cek suara</h1>
+  <p class="sub" id="cekInfo">Hitung bunyi "tit", lalu pilih jumlahnya. Sisa waktu <b id="cekDetik">20</b> detik.</p>
+  <div class="tbPilih" id="cekPilih"><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button></div>
+</div></div>
+<div class="wmUjian" id="wmUjian" hidden></div>
 
 <div class="ov" id="ovGrid" hidden><div class="card">
   <h1 style="font-size:22px">Daftar soal</h1>
@@ -263,10 +281,14 @@ function mediaHtml(list){
   const NAMA_LK=["Token","Pilihan ganda","Essay","Selesai"];
   document.querySelectorAll(".langkah[data-n]").forEach(el=>{const n=+el.dataset.n;el.innerHTML=NAMA_LK.map((t,i)=>`<span class="${i+1===n?"on":i+1<n?"ok":""}"><i>${i+1<n?"✓":i+1}</i>${t}</span>`).join("");});
   const VIEWS=["vGate","vPilih","vProfil","vToken","vTunggu","vInfo"];
+  {const ua=navigator.userAgent,sentuh=navigator.maxTouchPoints>1;
+   const android=/Android/i.test(ua)||(navigator.userAgentData?.platform==="Android")||(/Linux/.test(ua)&&sentuh&&!/CrOS/.test(ua));
+   const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&sentuh);
+   $("pinAndroid").hidden=!android;$("pinIos").hidden=!ios;}
   const show=v=>{VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;};
   const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").textContent=icon;$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
     $("iLk").hidden=$("iRing").hidden=!ringkas;
-    if(ringkas)$("iRing").innerHTML=`<div><small>Dikirim pukul</small><b>${jam(Date.now())}</b></div><div><small>Soal PG dijawab</small><b>${ringkas.dijawab} / ${ringkas.total}</b></div>`;
+    if(ringkas)$("iRing").innerHTML=`<div><small>Dikirim pukul</small><b>${jam(sekarang())}</b></div><div><small>Soal PG dijawab</small><b>${ringkas.dijawab} / ${ringkas.total}</b></div>`;
     show("vInfo");};
   const isUH=()=>S?.jenis==="UH";
   const namaUjian=x=>(x.jenis==="UH"?(x.judul||"Ulangan Harian")+" · ":"")+x.mapel;
@@ -276,6 +298,10 @@ function mediaHtml(list){
   const jadwalTeks=x=>new Date(JM(x)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+", "+jam(JM(x))+"-"+jam(JS(x));
   let dev;try{dev=localStorage.getItem("limatest_dev");if(!dev){dev=crypto.randomUUID?.()||String(Math.random()).slice(2);localStorage.setItem("limatest_dev",dev);}}catch(e){dev="x"+Math.random();}
 
+  // jam server (dari header Date situs), supaya mengubah jam HP tidak berpengaruh
+  let selisihJam=0;const sekarang=()=>Date.now()+selisihJam;
+  (async()=>{try{const t0=Date.now(),r=await fetch(location.pathname+"?jam="+t0,{method:"HEAD",cache:"no-store"}),t1=Date.now(),d=r.headers.get("date");
+    if(d){const srv=new Date(d).getTime()+(t1-t0)/2;if(!isNaN(srv)&&Math.abs(srv-t1)>5000)selisihJam=srv-t1;}}catch(e){}})();
   let user=null,me=null,sesiList=[],S=null,sesiRef=null,pRef=null,P=null,soal=null,order=[],optOrder=[],cur=0,ragu=new Set(),jaw={},
       unsubS=null,unsubP=null,tick=null,joining=false,tahap="pg",aktif=false,lastV=0,imgCache={},wake=null,tokenInput="";
 
@@ -299,8 +325,8 @@ function mediaHtml(list){
   function muatSesi(){
     show("vPilih");$("daftar").innerHTML='<p class="sub">Memuat…</p>';
     db.collection("sesi").where("kelas","array-contains",me.kelas).onSnapshot(snap=>{
-      sesiList=[];snap.forEach(d=>{const x=d.data();if(x.status!=="selesai"&&JS(x)>Date.now()&&(!x.agama||x.agama===me.agama))sesiList.push({id:d.id,...x});});sesiList.sort((a,b)=>JM(a)-JM(b));
-      const st=x=>Date.now()>=JM(x)?["on","Berlangsung"]:["","Terjadwal"];
+      sesiList=[];snap.forEach(d=>{const x=d.data();if(x.status!=="selesai"&&JS(x)>sekarang()&&(!x.agama||x.agama===me.agama))sesiList.push({id:d.id,...x});});sesiList.sort((a,b)=>JM(a)-JM(b));
+      const st=x=>sekarang()>=JM(x)?["on","Berlangsung"]:["","Terjadwal"];
       $("daftar").innerHTML=sesiList.length?sesiList.map((x,i)=>{const [k,t]=st(x);return `<div class="uj ${k}"><div class="tx"><b>${esc(namaUjian(x))}</b><small>${esc(jadwalTeks(x))} · ${x.jumlahPG} soal PG${x.jumlahEssay?" + "+x.jumlahEssay+" essay":""}</small><br><span class="stt">${t}</span></div><button class="btn masuk" data-i="${i}">Masuk</button></div>`;}).join("")
         :'<div class="card"><p class="sub" style="margin:0">Belum ada ujian untuk kelas '+esc(me.kelas)+'. Tunggu arahan pengawas.</p></div>';
     },e=>{$("daftar").innerHTML='<p class="msg">Gagal memuat: '+esc(e.code||e.message)+'</p>';});
@@ -355,8 +381,8 @@ function mediaHtml(list){
   $("daftar").onclick=async e=>{
     const b=e.target.closest("button[data-i]");if(!b)return;
     S=sesiList[b.dataset.i];sesiRef=db.collection("sesi").doc(S.id);pRef=sesiRef.collection("peserta").doc(user.uid);
-    if(Date.now()<JM(S)-AWAL)return tolak("⏰","Belum waktunya","Ujian "+S.mapel+" dijadwalkan "+jadwalTeks(S)+". Kamu bisa masuk mulai 15 menit sebelumnya.");
-    if(Date.now()>JS(S))return tolak("🏁","Waktu ujian sudah lewat","Jadwal ujian "+S.mapel+": "+jadwalTeks(S)+".");
+    if(sekarang()<JM(S)-AWAL)return tolak("⏰","Belum waktunya","Ujian "+S.mapel+" dijadwalkan "+jadwalTeks(S)+". Kamu bisa masuk mulai 15 menit sebelumnya.");
+    if(sekarang()>JS(S))return tolak("🏁","Waktu ujian sudah lewat","Jadwal ujian "+S.mapel+": "+jadwalTeks(S)+".");
     try{const p=await pRef.get();if(p.exists)return lanjut(p.data());}catch(err){}
     $("tMapel").textContent=namaUjian(S);$("tEssay").hidden=!S.jumlahEssay;$("tEssay").textContent=S.jenis==="UH"?"Soal essay dijawab dengan mengetik di aplikasi setelah PG dikirim.":"Soal essay dikerjakan di lembar jawaban kertas.";$("tInfo").textContent=`${jadwalTeks(S)} · ${S.jumlahPG?S.jumlahPG+" soal pilihan ganda":""}${S.jumlahPG&&S.jumlahEssay?" + ":""}${S.jumlahEssay?S.jumlahEssay+" essay":""}`;
     $("tBatas").textContent=`Batas pelanggaran ${S.batasPelanggaran} kali. Setelah itu ujian terkunci dan harus dibuka pengawas.`;
@@ -406,8 +432,8 @@ function mediaHtml(list){
   let tunggu=null;
   function cekMulai(){
     if(P||joining||S.status==="selesai")return;
-    if(Date.now()>JS(S)){clearInterval(tunggu);return info("🏁","Waktu ujian sudah lewat","");}
-    if(Date.now()<JM(S)){show("vTunggu");$("tungguInfo").textContent="Ujian dimulai pukul "+jam(JM(S))+". Halaman ini otomatis lanjut saat jam ujian tiba.";
+    if(sekarang()>JS(S)){clearInterval(tunggu);return info("🏁","Waktu ujian sudah lewat","");}
+    if(sekarang()<JM(S)){show("vTunggu");$("tungguInfo").textContent="Ujian dimulai pukul "+jam(JM(S))+". Halaman ini otomatis lanjut saat jam ujian tiba.";
       if(!tunggu)tunggu=setInterval(cekMulai,1000);return;}
     clearInterval(tunggu);tunggu=null;gabung();
   }
@@ -461,12 +487,41 @@ function mediaHtml(list){
     try{wake=await navigator.wakeLock?.request("screen");}catch(e){}
     try{await pRef.update({perangkat:dev,terakhir:FV.serverTimestamp()});}catch(e){}
     $("pre").hidden=true;$("vUjian").hidden=false;$("uMapel").textContent=S.mapel;$("bEss").hidden=!soal?.essay?.length;
-    history.pushState({u:1},"");aktif=true;lastV=Date.now();
+    history.pushState({u:1},"");aktif=true;lastV=sekarang();
     $("uMapel").textContent=namaUjian(S);$("essNote").textContent=isUH()?"Ketik jawaban di kotak bawah tiap soal. Jawaban tersimpan otomatis.":"Tulis jawaban di lembar kertas. Tetap di halaman ini sampai selesai.";
     $("ovEssNote").textContent=isUH()?"Essay dijawab setelah jawaban PG dikirim.":"Tulis jawabannya di lembar jawaban kertas.";
     if(P?.status==="essay"||!order.length)masukEssay();else{tahap="pg";$("tahapPG").hidden=false;$("tahapEssay").hidden=true;render();}
     clearInterval(tick);tick=setInterval(waktu,1000);waktu();
+    pasangWatermark();jadwalkanCekSuara();
   };
+  // ---------- watermark nama & NISN di belakang soal (jejak bila soal di-screenshot) ----------
+  function pasangWatermark(){
+    const t=(String(me?.nama||"").replace(/\s*\(.*\)\s*/,"")+" · "+(me?.nisn||"")).replace(/[&<>"']/g,"");
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="140"><text x="150" y="75" text-anchor="middle" transform="rotate(-24 150 70)" font-family="Arial" font-size="15" font-weight="700" fill="#1B2433" fill-opacity="0.06">${t}</text></svg>`;
+    $("wmUjian").style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(svg)}")`;$("wmUjian").hidden=false;
+  }
+  // ---------- cek suara acak 3 kali, waktunya beda-beda tiap peserta didik ----------
+  let cekT=[],cekJumlah=0,cekHitung=null;
+  const kunciCek=()=>"lt-cek-"+(S?.id||"")+"-"+(user?.uid||"");
+  const cekSelesai=()=>{try{return +localStorage.getItem(kunciCek())||0;}catch(e){return 0;}};
+  function jadwalkanCekSuara(){
+    cekT.forEach(clearTimeout);cekT=[];
+    const sisaCek=3-cekSelesai();if(sisaCek<=0)return;
+    const awal=60000,akhir=JS(S)-sekarang()-2*60000;if(akhir-awal<sisaCek*90000)return;
+    // bagi sisa waktu jadi beberapa bagian, ambil satu titik acak di tiap bagian
+    const pjg=(akhir-awal)/sisaCek;
+    for(let i=0;i<sisaCek;i++)cekT.push(setTimeout(cekSuara,awal+pjg*i+Math.random()*pjg*0.85));
+  }
+  function cekSuara(){
+    if(!aktif)return;if(!$("ovWarn").hidden||!$("ovCek").hidden||document.hidden){cekT.push(setTimeout(cekSuara,30000));return;}
+    try{localStorage.setItem(kunciCek(),cekSelesai()+1);}catch(e){}bukaSuara();cekJumlah=2+Math.floor(Math.random()*4);
+    if(actx){const t0=actx.currentTime+0.2;for(let i=0;i<cekJumlah;i++){const o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=1000;
+      g.gain.setValueAtTime(0.0001,t0+i*0.55);g.gain.exponentialRampToValueAtTime(0.5,t0+i*0.55+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+i*0.55+0.3);o.connect(g).connect(actx.destination);o.start(t0+i*0.55);o.stop(t0+i*0.55+0.32);}}
+    $("ovCek").hidden=false;let d=20;$("cekDetik").textContent=d;
+    cekHitung=setInterval(()=>{d--;$("cekDetik").textContent=d;if(d<=0)selesaiCek(false);},1000);
+  }
+  function selesaiCek(benar){clearInterval(cekHitung);$("ovCek").hidden=true;lastV=0;if(!benar)langgar("cek suara gagal (volume kecil / mode senyap)");}
+  $("cekPilih").onclick=e=>{const b=e.target.closest("button[data-n]");if(!b||$("ovCek").hidden)return;selesaiCek(+b.dataset.n===cekJumlah);};
 
   // ---------- tampilan soal ----------
   async function gambar(ids){
@@ -493,7 +548,7 @@ function mediaHtml(list){
   // ---------- hemat kuota: jawaban PG disimpan di HP, baru dikirim ke server saat PG dikirim (atau waktu habis / terkunci) ----------
   let kotor=0,syncT=null;
   const kunciLokal=()=>"limatest_jaw_"+(S?.id||"")+"_"+(user?.uid||"");
-  const simpanLokal=()=>{try{localStorage.setItem(kunciLokal(),JSON.stringify({jaw,ragu:[...ragu],t:Date.now()}));}catch(e){}};
+  const simpanLokal=()=>{try{localStorage.setItem(kunciLokal(),JSON.stringify({jaw,ragu:[...ragu],t:sekarang()}));}catch(e){}};
   const hapusLokal=()=>{try{localStorage.removeItem(kunciLokal());}catch(e){}};
   function tandai(){simpanLokal();}
   async function sinkron(){
@@ -559,18 +614,18 @@ function mediaHtml(list){
   // jawaban essay UH: disimpan otomatis 1,2 detik setelah berhenti mengetik
   const essTimer={};
   const simpanEssay=async i=>{const t=$("essay2").querySelector(`textarea[data-e="${i}"]`);if(!t)return;clearTimeout(essTimer[i]);delete essTimer[i];
-    try{await pRef.update({["jawabanEssay."+i]:t.value.slice(0,5000),terakhir:FV.serverTimestamp()});$("sv"+i).textContent="Tersimpan "+jam(Date.now());}catch(e){$("sv"+i).textContent="Belum tersimpan, coba lagi saat sinyal ada";}};
+    try{await pRef.update({["jawabanEssay."+i]:t.value.slice(0,5000),terakhir:FV.serverTimestamp()});$("sv"+i).textContent="Tersimpan "+jam(sekarang());}catch(e){$("sv"+i).textContent="Belum tersimpan, coba lagi saat sinyal ada";}};
   $("essay2").addEventListener("focusout",e=>{const i=e.target.dataset?.e;if(i!=null&&essTimer[i])simpanEssay(i);});
   $("essay2").addEventListener("input",e=>{const i=e.target.dataset?.e;if(i==null||!aktif)return;$("sv"+i).textContent="Menyimpan…";clearTimeout(essTimer[i]);essTimer[i]=setTimeout(()=>simpanEssay(i),20000);});
   const simpanSemuaEssay=()=>Promise.all([...$("essay2").querySelectorAll("textarea[data-e]")].map(t=>simpanEssay(t.dataset.e)));
   $("selesaiEssay").onclick=async e=>{
     if(await LT.konfirmasi("Selesai mengerjakan essay?","Ujian ditutup dan kamu tidak bisa kembali ke halaman ini.","Ya, selesai"))selesaiAkhir();
   };
-  function keluarUjian(){clearInterval(tick);try{wake?.release();}catch(e){}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});document.querySelectorAll(".ov").forEach(o=>o.hidden=true);}
+  function keluarUjian(){clearInterval(tick);cekT.forEach(clearTimeout);cekT=[];clearInterval(cekHitung);$("ovCek").hidden=true;$("wmUjian").hidden=true;try{wake?.release();}catch(e){}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});document.querySelectorAll(".ov").forEach(o=>o.hidden=true);}
 
   function waktu(){
     if(!JS(S))return;
-    const sisa=Math.max(0,JS(S)-Date.now()),m=Math.floor(sisa/60000),s=Math.floor(sisa%60000/1000);
+    const sisa=Math.max(0,JS(S)-sekarang()),m=Math.floor(sisa/60000),s=Math.floor(sisa%60000/1000);
     $("timer").textContent=`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("low",sisa<5*60000);
     if(sisa<=0&&aktif)kirim(true);
   }
@@ -599,7 +654,7 @@ function mediaHtml(list){
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("ovWarn").hidden)alarm();});
 
   async function langgar(jenis){
-    if(!aktif||Date.now()-lastV<1500)return;lastV=Date.now();alarm();
+    if(!aktif||sekarang()-lastV<1500)return;lastV=sekarang();alarm();
     const n=(P.pelanggaran||0)+1;P.pelanggaran=n;
     try{
       await pRef.update({pelanggaran:FV.increment(1),terakhir:FV.serverTimestamp(),...(n>=S.batasPelanggaran?{status:"terkunci",...(tahap==="pg"?{jawaban:{...jaw},ragu:[...ragu]}:{})}:{})});
@@ -608,7 +663,7 @@ function mediaHtml(list){
     if(n>=S.batasPelanggaran){aktif=false;setTimeout(diamkan,8000);keluarUjian();info("🔒","Ujian terkunci",`Kamu keluar dari halaman ujian ${n} kali. Hubungi pengawas untuk membukanya.`);return;}
     $("wInfo").textContent=`Pelanggaran ${n} dari ${S.batasPelanggaran}. Jika mencapai ${S.batasPelanggaran}, ujian terkunci.`;$("ovWarn").hidden=false;
   }
-  $("wOk").onclick=async()=>{diamkan();$("ovWarn").hidden=true;lastV=Date.now();try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}};
+  $("wOk").onclick=async()=>{diamkan();$("ovWarn").hidden=true;lastV=sekarang();try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}};
   document.addEventListener("visibilitychange",()=>{if(document.hidden)langgar("keluar aplikasi/tab");});
   window.addEventListener("blur",()=>setTimeout(()=>{if(document.activeElement?.tagName==="IFRAME")return;langgar("pindah jendela");},50));
   document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&aktif&&document.fullscreenEnabled)langgar("keluar layar penuh");});
@@ -624,7 +679,7 @@ function mediaHtml(list){
   let tanpaFokus=0;
   setInterval(()=>{if(!aktif||!$("ovWarn").hidden||document.querySelector(".lt-ov")){tanpaFokus=0;return;}
     if(document.hasFocus()){tanpaFokus=0;if(kecilTadi===null)kecilTadi=layarKecil();return;}
-    if(++tanpaFokus===2&&Date.now()-lastV>3000)langgar("halaman kehilangan fokus");},1000);
+    if(++tanpaFokus===2&&sekarang()-lastV>3000)langgar("halaman kehilangan fokus");},1000);
   ["contextmenu","copy","cut","paste","selectstart","dragstart"].forEach(ev=>document.addEventListener(ev,e=>{if(aktif||ev==="contextmenu")if(!(e.target.closest&&(e.target.closest("input")||(ev!=="paste"&&e.target.closest("textarea")))))e.preventDefault();}));
   window.addEventListener("beforeunload",e=>{if(aktif){e.preventDefault();e.returnValue="";}});
 }
