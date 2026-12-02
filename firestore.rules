@@ -55,9 +55,11 @@ service cloud.firestore {
       allow write: if admin();
     }
 
-    // Pas foto siswa (maks. ±25 KB). Dibaca siswa itu sendiri, guru (wali kelas & pengawas di monitor) & admin. Siswa boleh mengunggah sekali tiap tahun ajaran.
+    // Pas foto siswa (maks. ±25 KB). Dibaca siswa itu sendiri, wali kelasnya & admin. Siswa boleh mengunggah sekali tiap tahun ajaran.
     match /fotoSiswa/{uid} {
-      allow read: if admin() || guru() || (masuk() && request.auth.uid == uid);
+      allow read: if admin() || (masuk() && request.auth.uid == uid)
+        || (guru() && profil().get('waliKelas', '') != ''
+            && get(/databases/$(database)/documents/users/$(uid)).data.get('kelas', '') == profil().waliKelas);
       allow delete: if admin();
       allow create, update: if admin()
         || (siswa() && request.auth.uid == uid
