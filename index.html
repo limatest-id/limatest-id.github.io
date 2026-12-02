@@ -18,7 +18,7 @@ body{margin:0;color:var(--ink);font-size:15px;line-height:1.5;padding:24px max(4
 .shell{max-width:1060px;margin:0 auto;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:28px;box-shadow:0 10px 40px rgba(22,62,122,.12);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);overflow:hidden}
 .left{padding:44px 36px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-right:1px solid var(--line)}
 .left img{width:min(200px,60%);margin-bottom:18px}
-.brand-name{font-size:92px;-webkit-text-stroke:1.2px currentColor!important;margin:6px 0 4px;font-weight:800;letter-spacing:-.02em;line-height:1;color:var(--blue-d)}
+.brand-name{font-size:62px;margin:6px 0 4px;font-weight:800;letter-spacing:-.02em;line-height:1;color:var(--blue-d)}
 .brand-name span{color:var(--brick)}
 .tag{font-weight:700;margin-top:8px}
 .chip{display:inline-block;margin-top:14px;background:var(--butter-s);border:1px solid #EFDDA0;color:#6A5414;font-size:12.5px;font-weight:700;padding:5px 12px;border-radius:99px}
@@ -48,14 +48,14 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
 .small{font-size:12.5px;color:var(--muted);margin:6px 0 0}
 @media(max-width:820px){body{background:linear-gradient(180deg,rgba(22,62,122,.55),rgba(22,62,122,.75)),url("sekolah.jpg") center top/cover no-repeat,#163E7A;padding:16px}
   .shell{grid-template-columns:1fr;border-radius:22px}.left{border-right:0;border-bottom:1px solid var(--line);padding:24px 18px}
-  .left img{width:96px;margin-bottom:10px}.brand-name{font-size:68px}.tag{font-size:13.5px}.right{padding:18px 14px}.box{padding:20px 16px;border:0}}
+  .left img{width:96px;margin-bottom:10px}.brand-name{font-size:48px}.tag{font-size:13.5px}.right{padding:18px 14px}.box{padding:20px 16px;border:0}}
 </style>
 </head>
 <body>
 <div class="shell">
   <div class="left">
     <img src="logo.png?v=2" alt="Logo SMP Negeri 5 Kota Tangerang">
-    <div class="brand-name lt-merk">lima<span>test</span></div>
+    <div class="brand-name"><span class="lt-merk">Limatest</span></div>
     <div class="tag">Sistem Ujian Digital SMP Negeri 5 Kota Tangerang</div>
     <span class="chip" id="periode"></span>
   </div>
