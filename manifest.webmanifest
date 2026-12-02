@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "limatest - Ujian Digital SMP Negeri 5 Kota Tangerang",
-  "short_name": "limatest",
-  "description": "Aplikasi ujian digital SMP Negeri 5 Kota Tangerang: PTS dan ulangan harian untuk siswa dan guru.",
+  "name": "Limatest - Ujian Digital SMP Negeri 5 Kota Tangerang",
+  "short_name": "Limatest",
+  "description": "Aplikasi ujian digital SMP Negeri 5 Kota Tangerang: PTS dan ulangan harian untuk peserta didik dan guru.",
   "lang": "id",
   "dir": "ltr",
   "start_url": "/",
