@@ -121,6 +121,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
       <label class="btn ghost" for="pFoto" id="pFotoBtn" style="display:block;text-align:center;margin-bottom:4px">📷 Unggah pas foto</label>
       <p class="sub" id="pFotoInfo" style="font-size:13px;text-align:center;margin:0 0 12px"></p>
       <input type="file" id="pFoto" accept="image/*" hidden>
+      <p class="sub" id="pDraf" hidden style="font-size:13px;background:#FBEAEA;border:1px solid #F0C9C5;color:#8A2E26;border-radius:10px;padding:8px 12px">Ruang dan nomor ujian belum diisi sekolah, jadi kartu masih bertanda <b>BELUM FINAL</b>. Cetak ulang setelah datanya keluar.</p>
       <div class="kp-wrap"><div id="pKartu"></div></div>
       <button class="btn" id="pCetak" type="button" style="margin-top:12px">🖨 Cetak / simpan PDF</button>
     </div>
@@ -217,6 +218,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <script src="kartu.js"></script>
 <script>
 // ---------- tautan media (YouTube, TikTok, gambar) ----------
@@ -296,7 +298,7 @@ function mediaHtml(list){
   let rahasiaSaya=null,fotoUrl=null,fotoDoc=null;
   const ttl=()=>rahasiaSaya&&(rahasiaSaya.tempatLahir||rahasiaSaya.tglLahir)?[rahasiaSaya.tempatLahir,rahasiaSaya.tglLahir].filter(Boolean).join(", "):"";
   const ruangSaya=()=>me.ruangUjian&&me.ruangUjian.periode===Kartu.periode()?{ruang:me.ruangUjian.ruang,nomor:me.ruangUjian.nomor}:{};
-  const dataKartu=()=>({...ruangSaya(),nama:me.nama,nisn:me.nisn,kelas:me.kelas,ttl:ttl(),password:rahasiaSaya?.pw||(rahasiaSaya?.ddmm?"limata"+rahasiaSaya.ddmm:""),foto:fotoDoc?.data||null});
+  const dataKartu=()=>({...Kartu.dataUjian(me),nis:me.nis,nama:me.nama,nisn:me.nisn,kelas:me.kelas,ttl:ttl(),password:rahasiaSaya?.pw||(rahasiaSaya?.ddmm?"limata"+rahasiaSaya.ddmm:""),foto:fotoDoc?.data||null});
   const fotoRef=()=>db.collection("fotoSiswa").doc(user.uid);
   const taIni=()=>{const d=new Date(),y=d.getUTCFullYear();return d.getUTCMonth()+1>=7?y+"/"+(y+1):(y-1)+"/"+y;};
   function infoFoto(){
@@ -313,10 +315,11 @@ function mediaHtml(list){
       .map(([a,b])=>`<tr><td>${esc(a)}</td><td><b>${esc(b)}</b></td></tr>`).join("");
     const rw=Array.isArray(me.riwayatKelas)&&me.riwayatKelas.length?me.riwayatKelas:[{kelas:me.kelas,ta:""}];
     $("pKelas").innerHTML=rw.map((r,i)=>`<span class="${i===rw.length-1?"now":""}">${esc(r.kelas)}${r.ta?`<small>${esc(r.ta)}</small>`:""}</span>`).join("<i>→</i>");
-    $("pKartu").innerHTML=Kartu.kartu(dataKartu());infoFoto();
+    $("pKartu").innerHTML=kartuSaya(dataKartu());infoFoto();
   }
   // potong 3:4 di tengah, kecilkan, kompres JPEG sampai ≤ 25 KB
   const kompresFoto=f=>Kartu.kompres(f);
+  const kartuSaya=d=>{const draf=!d.ruang||!d.nomor;$("pDraf").hidden=!draf;return Kartu.kartuUjian(d,{jenis:"ASTS",tanggal:Kartu.tglHariIni(),kota:"Tangerang"});};
   $("bProfil").onclick=bukaProfil;
   $("bProfilTutup").onclick=()=>{$("pFoto").value="";show("vPilih");};
   $("pFoto").onchange=async()=>{
@@ -324,13 +327,13 @@ function mediaHtml(list){
     try{
       const {data,kb}=await kompresFoto(f);
 
-      $("pKartu").innerHTML=Kartu.kartu({...dataKartu(),foto:data});
+      $("pKartu").innerHTML=kartuSaya({...dataKartu(),foto:data});
       if(!await LT.konfirmasi("Simpan foto ini?",`Ukuran setelah dikecilkan ${kb} KB. Foto ini dipakai selama tahun ajaran ${taIni()} dan baru bisa diganti tahun ajaran berikutnya.`,"Simpan foto")){ $("pKartu").innerHTML=Kartu.kartu(dataKartu());return;}
       await fotoRef().set({data,ta:taIni(),diperbarui:FV.serverTimestamp()});
-      fotoDoc={data,ta:taIni()};$("pKartu").innerHTML=Kartu.kartu(dataKartu());infoFoto();LT.toast("Foto tersimpan","ok");
-    }catch(e){$("pKartu").innerHTML=Kartu.kartu(dataKartu());LT.toast(e.code==="permission-denied"?"Foto tahun ajaran ini sudah diunggah":(e.message||"Gagal menyimpan foto"),"gagal");}
+      fotoDoc={data,ta:taIni()};$("pKartu").innerHTML=kartuSaya(dataKartu());infoFoto();LT.toast("Foto tersimpan","ok");
+    }catch(e){$("pKartu").innerHTML=kartuSaya(dataKartu());LT.toast(e.code==="permission-denied"?"Foto tahun ajaran ini sudah diunggah":(e.message||"Gagal menyimpan foto"),"gagal");}
   };
-  $("pCetak").onclick=()=>Kartu.cetak([dataKartu()]);
+  $("pCetak").onclick=()=>Kartu.cetak([dataKartu()],d=>Kartu.kartuUjian(d,{jenis:"ASTS",tanggal:Kartu.tglHariIni(),kota:"Tangerang"}));
 
   function muatNilai(){
     db.collection("hasil").where("uid","==",user.uid).where("terbuka","==",true).onSnapshot(snap=>{

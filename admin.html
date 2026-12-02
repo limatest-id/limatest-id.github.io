@@ -90,6 +90,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       <p class="note">Unggah setiap menjelang ujian. Kolom: <b>NISN</b>, <b>Ruang</b>, <b>Nomor Peserta</b> (boleh kosong, nanti dibuat otomatis). Data periode sebelumnya otomatis tergantikan.</p>
       <div class="row" style="margin-top:10px">
         <button class="btn ghost" id="rTemplate" type="button">Unduh template (daftar peserta didik)</button>
+        <select id="rJenis" title="Jenis ujian"><option value="ASTS">ASTS</option><option value="ASAS">ASAS</option><option value="ASKA">ASKA (kelas 9)</option></select>
         <label class="btn" for="rFile" style="display:inline-flex;align-items:center">Pilih file Excel ruang</label>
         <input type="file" id="rFile" accept=".xlsx,.xls" hidden>
         <span class="note" id="rNama"></span>
@@ -523,7 +524,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     const ok=ruangRows.filter(r=>r.x&&r.ruang),per=Kartu.periode();
     if(!await LT.konfirmasi("Simpan ruang ujian?",`${ok.length} peserta didik untuk ${per}. Data ruang periode sebelumnya tergantikan.`,"Simpan"))return;
     $("rSimpan").disabled=true;
-    try{for(let i=0;i<ok.length;i+=400){const b=db.batch();ok.slice(i,i+400).forEach(r=>{const v={periode:per,ruang:r.ruang,nomor:r.nomor};b.update(db.collection("users").doc(r.x.uid),{ruangUjian:v});r.x.ruangUjian=v;});await b.commit();$("rInfo").textContent=`Menyimpan… ${Math.min(i+400,ok.length)}/${ok.length}`;}
+    try{for(let i=0;i<ok.length;i+=400){const b=db.batch();ok.slice(i,i+400).forEach(r=>{const v={periode:per,jenis:$("rJenis").value,ruang:r.ruang,nomor:r.nomor};b.update(db.collection("users").doc(r.x.uid),{ruangUjian:v});r.x.ruangUjian=v;});await b.commit();$("rInfo").textContent=`Menyimpan… ${Math.min(i+400,ok.length)}/${ok.length}`;}
       $("rInfo").textContent=`Tersimpan: ${ok.length} peserta didik.`;LT.toast("Ruang ujian tersimpan","ok");}
     catch(e){$("rSimpan").disabled=false;LT.toast("Gagal: "+(e.code||e.message),"gagal");}
   };
@@ -571,7 +572,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   $("fFiles").onchange=()=>{unggahFotoMassal($("fFiles").files);$("fFiles").value="";};
   $("fDir").onchange=()=>{unggahFotoMassal($("fDir").files);$("fDir").value="";};
 
-  const ruangKartu=x=>x.ruangUjian&&x.ruangUjian.periode===Kartu.periode()?{ruang:x.ruangUjian.ruang,nomor:x.ruangUjian.nomor}:{};
+  const ruangKartu=x=>Kartu.dataUjian(x);
 
   // ---------- bersihkan foto ----------
   async function hapusFoto(saring,b){
@@ -600,7 +601,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       const l=(daftar.siswa||[]).filter(x=>x.aktif!==false&&x.kelas===k).sort((a,b)=>String(a.nama).localeCompare(b.nama,"id"));
       const rs=await db.collection("rahasiaAkun").get();const m=new Map();rs.forEach(d=>m.set(d.id,d.data()));
       const foto=new Map();await Promise.all(l.map(x=>db.collection("fotoSiswa").doc(x.uid).get().then(d=>{if(d.exists)foto.set(x.uid,d.data().data);}).catch(()=>{})));
-      Kartu.cetak(l.map(x=>{const r=m.get(x.uid);return {...ruangKartu(x),nama:x.nama,nisn:x.nisn,kelas:x.kelas,foto:foto.get(x.uid)||null,password:r?(r.pw||"limata"+r.ddmm):"",ttl:r&&(r.tempatLahir||r.tglLahir)?[r.tempatLahir,r.tglLahir].filter(Boolean).join(", "):""};}));
+      Kartu.cetak(l.map(x=>({...Kartu.dataUjian(x),nama:x.nama,nis:x.nis,nisn:x.nisn,kelas:x.kelas,foto:foto.get(x.uid)||null})),d=>Kartu.kartuUjian(d,{jenis:"ASTS",tanggal:Kartu.tglHariIni(),kota:"Tangerang"}));
     }catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
     b.disabled=false;
   };

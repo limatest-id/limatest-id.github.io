@@ -117,7 +117,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
   }
   function gambarKelas(){
     const b=banks[$("bank").value];if(!b){$("kelas").innerHTML="";return;}
-    $("kelas").innerHTML="ABCDEFGHIJ".split("").map(h=>`<label><input type="checkbox" value="${b.jenjang}${h}" checked>${b.jenjang}${h}</label>`).join("");
+    $("kelas").innerHTML=("ABCDEFGHIJ"+(String(b.jenjang)==="9"?"K":"")).split("").map(h=>`<label${h==="K"?' title="Kelas uji coba (guru sebagai peserta didik)"':""}><input type="checkbox" value="${b.jenjang}${h}" ${h==="K"?"":"checked"}>${b.jenjang}${h}${h==="K"?" (uji)":""}</label>`).join("");
     const ag=agamaDari(b.mapel);
     $("agamaNote").textContent=ag?`Mapel agama: hanya peserta didik beragama ${ag} di kelas terpilih yang melihat sesi ini.`:"";
   }

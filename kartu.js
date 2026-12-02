@@ -27,8 +27,9 @@
   const semester=()=>{const d=new Date(),y=d.getFullYear(),m=d.getMonth()+1;return `${m>=7?"Ganjil":"Genap"} ${m>=7?y+"/"+(y+1):(y-1)+"/"+y}`;};
   // d: {nama,nis,nisn,kelas,ruang,nomor,foto}; o: {jenis,tanggal,kota}
   function kartuUjian(d,o){
-    const j=JENIS[o.jenis]||JENIS.ASTS;
-    return `<div class="ku"><div class="ku-h"><img src="logo.png?v=2" alt=""><div><b>${esc(j.judul)}</b><span>${esc(j.sub(semester()))}</span><span>SMP NEGERI 5 KOTA TANGERANG</span></div></div>
+    const j=JENIS[d.jenis||o.jenis]||JENIS.ASTS;
+    const draf=!d.ruang||!d.nomor;
+    return `<div class="ku${draf?" draf":""}">${draf?'<div class="ku-wm"></div>':""}<div class="ku-h"><img src="logo.png?v=2" alt=""><div><b>${esc(j.judul)}</b><span>${esc(j.sub(semester()))}</span><span>SMP NEGERI 5 KOTA TANGERANG</span></div></div>
       <div class="ku-b"><div class="kp-f">${d.foto?`<img src="${esc(d.foto)}" alt="">`:"<span>Pas foto<br>3 × 4</span>"}</div>
         <table><tr><td>No. Peserta</td><td><b class="no">${esc(d.nomor||"-")}</b></td></tr><tr><td>Nama</td><td><b>${esc(d.nama)}</b></td></tr>
         <tr><td>NIS / NISN</td><td>${esc(d.nis||"-")} / ${esc(d.nisn||"-")}</td></tr><tr><td>Kelas</td><td>${esc(d.kelas)}</td></tr>
@@ -75,5 +76,8 @@
       setTimeout(()=>window.print(),50);
     });
   }
-  window.Kartu={kartu,kartuUjian,cetak,periode,semester,kompres,transparan,JENIS};
+  // data ruang/nomor/jenis periode ini dari dokumen user
+  function dataUjian(u){const r=u&&u.ruangUjian;return r&&r.periode===periode()?{ruang:r.ruang||"",nomor:r.nomor||"",jenis:r.jenis||""}:{};}
+  const tglHariIni=()=>new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+  window.Kartu={dataUjian,tglHariIni,kartu,kartuUjian,cetak,periode,semester,kompres,transparan,JENIS};
 })();
