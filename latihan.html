@@ -70,6 +70,9 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 .grid button.c{outline:3px solid var(--brick);outline-offset:1px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:10px 0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.tesbunyi{background:var(--butter-s);border:1px solid #EFDDA0;border-radius:14px;padding:12px 14px;margin:0 0 14px}.tesbunyi p{margin:4px 0 10px;font-size:14px;color:#5C4A10}
+.tesbunyi.lolos{background:#E8F6EE;border-color:#BFE3CF}.tesbunyi.lolos p,.tesbunyi.lolos .btn,.tesbunyi.lolos .tbPilih{display:none}
+.tbPilih{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.tbPilih button{font:inherit;font-weight:800;font-size:18px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
 .ov{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,#000 60%,transparent);display:grid;place-items:center;padding:20px}
 .ov .card{max-width:440px;width:100%;margin:0}
 .big{font-size:44px;line-height:1;margin-bottom:10px}
@@ -107,7 +110,13 @@ header.appbar button.keluar{display:none}
     <li>Setiap pelanggaran membunyikan sirene. Pelanggaran ke-3 mengunci ujian.</li>
     <li>Kirim PG dulu, lalu kerjakan essay, lalu tekan selesai.</li>
   </ol>
-  <button class="btn ghost" id="tesBunyi" type="button" style="margin-bottom:12px">🔊 Tes bunyi sirene (2 detik)</button>
+  <div class="tesbunyi" id="tesBunyi">
+    <b>🔊 Tes suara dulu</b>
+    <p>Matikan mode senyap dan besarkan volume HP. Ketuk <b>Putar bunyi</b>, hitung berapa kali bunyi "tit" terdengar, lalu pilih jawabannya. Saat mengerjakan, cek suara ini muncul lagi 3 kali secara acak.</p>
+    <button class="btn ghost" id="tbPutar" type="button">▶ Putar bunyi</button>
+    <div class="tbPilih" id="tbPilih" hidden><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button></div>
+    <p class="sub" id="tbMsg" style="margin:8px 0 0"></p>
+  </div>
   <label class="sub" for="tok" style="display:block;margin:0 0 6px;font-weight:700;color:var(--ink)">Token latihan: <b style="letter-spacing:.15em">LATIH</b></label>
   <input class="tok" id="tok" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="TOKEN">
   <p class="msg" id="msg"></p>
@@ -160,6 +169,11 @@ header.appbar button.keluar{display:none}
   <div style="display:grid;gap:10px;margin-top:16px"><button class="btn" id="bKirim">Kirim jawaban PG</button><button class="btn ghost" id="bTutup">Tutup</button></div>
 </div></div>
 
+<div class="ov" id="ovCek" hidden><div class="card" style="text-align:center">
+  <div class="big">🔊</div><h1 style="font-size:22px">Cek suara</h1>
+  <p class="sub">Hitung bunyi "tit", lalu pilih jumlahnya. Sisa waktu <b id="cekDetik">20</b> detik.</p>
+  <div class="tbPilih" id="cekPilih"><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button></div>
+</div></div>
 <div class="ov" id="ovWarn" hidden><div class="card" style="text-align:center">
   <div class="big">⚠️</div><h1 style="font-size:22px">Kamu keluar dari halaman ujian</h1>
   <p class="sub" id="wInfo"></p><button class="btn" id="wOk">Saya mengerti, kembali ke ujian</button>
@@ -255,6 +269,7 @@ header.appbar button.keluar{display:none}
   const bukaSuara=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}};
   document.addEventListener("pointerdown",bukaSuara,{capture:true});
   function alarm(detik=60){
+    try{APP?.volumeMaks();}catch(e){}
     try{navigator.vibrate?.([600,200,600,200,600]);}catch(e){}
     try{bukaSuara();if(!actx||sirene)return;
       const o=actx.createOscillator(),o2=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime;o.type="sawtooth";o2.type="square";o2.detune.value=12;
@@ -265,17 +280,51 @@ header.appbar button.keluar{display:none}
     }catch(e){}
   }
   const diamkan=()=>{sirene?.stop();try{navigator.vibrate?.(0);}catch(e){}};
-  $("tesBunyi").onclick=()=>{alarm(2);LT.toast("Kalau sirene tidak terdengar, naikkan volume HP","ok");};
+  const APP=window.LimatestApp&&typeof window.LimatestApp.kunci==="function"?window.LimatestApp:null;
+  let jedaSemat=0;
+  // bunyi "tit" n kali; dipakai tes suara awal dan cek suara acak
+  function tit(n){bukaSuara();if(!actx)return false;const t0=actx.currentTime+0.15;
+    for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=1000;
+      g.gain.setValueAtTime(0.0001,t0+i*0.55);g.gain.exponentialRampToValueAtTime(0.5,t0+i*0.55+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+i*0.55+0.3);
+      o.connect(g).connect(actx.destination);o.start(t0+i*0.55);o.stop(t0+i*0.55+0.32);}
+    return true;}
+  let tbJumlah=0,tbLolos=false;
+  $("tbPutar").onclick=()=>{try{APP?.volumeMaks();}catch(e){}
+    tbJumlah=2+Math.floor(Math.random()*4);if(!tit(tbJumlah)){$("tbMsg").textContent="HP ini tidak bisa memutar suara.";return;}
+    $("tbPilih").hidden=false;$("tbMsg").textContent="Berapa kali bunyi \"tit\" terdengar?";$("tbPutar").textContent="↻ Putar ulang (jumlahnya bisa berubah)";};
+  $("tbPilih").onclick=e=>{const b=e.target.closest("button[data-n]");if(!b||!tbJumlah)return;
+    if(+b.dataset.n===tbJumlah){tbLolos=true;$("tesBunyi").classList.add("lolos");$("tesBunyi").querySelector("b").textContent="✓ Suara HP terdengar";$("tbMsg").textContent="";}
+    else{tbJumlah=0;$("tbPilih").hidden=true;$("tbMsg").textContent="Belum tepat. Pastikan mode senyap mati dan volume besar, lalu putar ulang.";}};
+  // cek suara acak 3 kali selama latihan, waktunya beda-beda
+  let cekT=[],cekJumlah=0,cekHitung=null;
+  function jadwalkanCek(){cekT.forEach(clearTimeout);cekT=[];const awal=60000,pjg=(DURASI*1000-3*60000)/3;
+    for(let i=0;i<3;i++)cekT.push(setTimeout(cekSuara,awal+pjg*i+Math.random()*pjg*0.85));}
+  function cekSuara(){if(!aktif)return;if(!$("ovWarn").hidden||!$("ovCek").hidden||document.hidden){cekT.push(setTimeout(cekSuara,20000));return;}
+    try{APP?.volumeMaks();}catch(e){}cekJumlah=2+Math.floor(Math.random()*4);tit(cekJumlah);
+    $("ovCek").hidden=false;let d=20;$("cekDetik").textContent=d;
+    cekHitung=setInterval(()=>{d--;$("cekDetik").textContent=d;if(d<=0)selesaiCek(false);},1000);}
+  function selesaiCek(benar){clearInterval(cekHitung);$("ovCek").hidden=true;lastV=0;if(!benar)langgar("cek suara gagal (volume kecil / mode senyap)");else LT.toast("Cek suara lolos 👍","ok");}
+  $("cekPilih").onclick=e=>{const b=e.target.closest("button[data-n]");if(!b||$("ovCek").hidden)return;selesaiCek(+b.dataset.n===cekJumlah);};
+  async function semat(){if(APP.terkunci())return true;jedaSemat=Date.now()+25000;APP.kunci();
+    for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,500));if(APP.terkunci()){jedaSemat=Date.now()+3000;return true;}}return false;}
 
   // ---------- mulai ----------
   $("mulai").onclick=async()=>{
+    if(!tbLolos){$("msg").textContent="Selesaikan tes suara dulu.";$("tesBunyi").scrollIntoView({behavior:"smooth",block:"center"});return;}
     if($("tok").value.trim().toUpperCase()!=="LATIH"){$("msg").textContent="Token salah. Token latihan: LATIH";return;}
+    if(APP){
+      if(APP.ganda()){$("msg").textContent="Tutup dulu layar terbagi / jendela mengambang.";return;}
+      $("mulai").disabled=true;$("msg").textContent="📌 Ketuk \"Sematkan\" / \"OK\" pada jendela yang muncul. HP terkunci di Limatest sampai latihan selesai.";
+      const ok=await semat();$("mulai").disabled=false;
+      if(!ok){$("msg").textContent="HP belum disematkan. Ketuk Mulai lagi lalu pilih \"Sematkan\". Kalau jendelanya tidak muncul, aktifkan \"Sematkan aplikasi\" di Setelan HP.";return;}
+      $("msg").textContent="";try{APP.volumeMaks();APP.aman(true);}catch(e){}
+    }
     ambilSoal();urut=PG.map((_,i)=>i);urutOpsi=PG.map(q=>acak(q.o.map((_,i)=>i)));jaw={};ragu={};cur=0;pel=0;tahap="pg";
     $("essay").innerHTML=ESSAY.map((q,i)=>`<div class="ess"><b>${i+1}.</b> ${esc(q)}<textarea placeholder="Ketik jawaban nomor ${i+1}…"></textarea></div>`).join("");
     $("atas").hidden=true;$("vUjian").hidden=false;$("tahapPG").hidden=false;$("tahapEssay").hidden=true;$("bGrid").hidden=false;
     try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}
     history.pushState({u:1},"");aktif=true;lastV=Date.now();
-    akhir=Date.now()+DURASI*1000;clearInterval(tick);tick=setInterval(jalan,1000);jalan();render();LT.rumus($("essay"));
+    akhir=Date.now()+DURASI*1000;clearInterval(tick);tick=setInterval(jalan,1000);jalan();render();LT.rumus($("essay"));jadwalkanCek();
   };
   function jalan(){const s=Math.max(0,Math.round((akhir-Date.now())/1000));$("timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
     $("timer").classList.toggle("low",s<=120);if(s<=0&&aktif)selesai(true);}
@@ -303,7 +352,7 @@ header.appbar button.keluar{display:none}
   $("selesaiEssay").onclick=async()=>{if(await LT.konfirmasi("Selesai mengerjakan essay?","Latihan ditutup dan hasilnya ditampilkan.","Ya, selesai"))selesai(false);};
 
   function selesai(otomatis,kunci){
-    aktif=false;clearInterval(tick);diamkan();$("ovWarn").hidden=true;$("ovGrid").hidden=true;
+    aktif=false;clearInterval(tick);diamkan();cekT.forEach(clearTimeout);cekT=[];clearInterval(cekHitung);$("ovCek").hidden=true;try{APP?.lepas();APP?.aman(false);}catch(e){}$("ovWarn").hidden=true;$("ovGrid").hidden=true;
     try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
     const benar=PG.filter((q,i)=>jaw[i]===q.k).length,nilai=Math.round(benar/PG.length*100);
     $("vUjian").hidden=true;$("atas").hidden=false;$("vMulai").hidden=true;$("vSelesai").hidden=false;scrollTo(0,0);
@@ -318,11 +367,12 @@ header.appbar button.keluar{display:none}
 
   // ---------- pengaman (sama seperti ujian) ----------
   function langgar(jenis){
-    if(!aktif||Date.now()-lastV<1500)return;lastV=Date.now();pel++;alarm();
+    if(!aktif||Date.now()-lastV<1500)return;
+    if(APP&&Date.now()<jedaSemat&&jenis!=="sematan aplikasi dilepas")return;lastV=Date.now();pel++;alarm();
     if(pel>=BATAS){setTimeout(diamkan,4000);selesai(false,true);return;}
     $("wInfo").textContent=`Penyebab: ${jenis}. Pelanggaran ${pel} dari ${BATAS}. Jika mencapai ${BATAS}, ujian terkunci.`;$("ovWarn").hidden=false;
   }
-  $("wOk").onclick=async()=>{diamkan();$("ovWarn").hidden=true;lastV=Date.now();try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}};
+  $("wOk").onclick=async()=>{diamkan();$("ovWarn").hidden=true;lastV=Date.now();if(APP&&aktif&&!APP.terkunci()){jedaSemat=Date.now()+20000;APP.kunci();}try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}};
   document.addEventListener("visibilitychange",()=>{if(document.hidden)langgar("keluar aplikasi/tab");else if(!$("ovWarn").hidden)alarm();});
   window.addEventListener("blur",()=>setTimeout(()=>langgar("pindah jendela"),50));
   document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&aktif&&document.fullscreenEnabled)langgar("keluar layar penuh");});
@@ -331,8 +381,9 @@ header.appbar button.keluar{display:none}
   const layarKecil=()=>{const sw=Math.min(screen.width,screen.height),sh=Math.max(screen.width,screen.height),w=Math.min(innerWidth,innerHeight),h=Math.max(innerWidth,innerHeight);return w<sw*0.85||(h<sh*0.6&&!ketik());};
   let kecilTadi=null;
   // di aplikasi Android: keyboard mengubah ukuran layar, jadi layar terbagi dilaporkan langsung oleh Android
-  const APP=window.LimatestApp&&typeof window.LimatestApp.kunci==="function"?window.LimatestApp:null;
   window.addEventListener("lt-app",e=>{if(aktif&&e.detail==="ganda")langgar("layar dibagi / jendela mengambang");});
+  setInterval(()=>{if(!APP||!aktif)return;if(APP.terkunci()){if(jedaSemat>Date.now()+3000)jedaSemat=Date.now()+3000;return;}
+    if(Date.now()<jedaSemat||!$("ovWarn").hidden)return;langgar("sematan aplikasi dilepas");},1000);
   window.addEventListener("resize",()=>{if(APP)return;if(!aktif){kecilTadi=null;return;}const k=layarKecil();if(kecilTadi===null){kecilTadi=k;return;}if(k&&!kecilTadi)langgar("layar dibagi / jendela mengambang");kecilTadi=k;});
   let tanpaFokus=0;
   setInterval(()=>{if(!aktif||!$("ovWarn").hidden||document.querySelector(".lt-ov")){tanpaFokus=0;return;}
