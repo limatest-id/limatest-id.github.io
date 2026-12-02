@@ -202,13 +202,13 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     return raw.map(r=>{
       let nisn=digits(col(r,"NISN")); if(nisn.length===9)nisn="0"+nisn;
       const o={id:nisn,nama:clean(col(r,"Nama")),jk:clean(col(r,"Jenis Kelamin")).toUpperCase(),kelas:clean(col(r,"Kelas")).toUpperCase().replace(/\s/g,""),
-        agama:clean(col(r,"Agama")),tgl:ddmm(col(r,"Tanggal Lahir")),tglLahir:tglPenuh(col(r,"Tanggal Lahir")),tempatLahir:clean(col(r,"Tempat Lahir")),masalah:[]};
+        agama:clean(col(r,"Agama")),tgl:ddmm(col(r,"Tanggal Lahir")),tglLahir:tglPenuh(col(r,"Tanggal Lahir")),tempatLahir:clean(col(r,"Tempat Lahir")),pwKhusus:clean(col(r,"Password")),masalah:[]};
       const a=AGAMA.find(x=>x.toLowerCase()===o.agama.toLowerCase()); if(a)o.agama=a; else o.masalah.push("agama?");
       if(nisn.length!==10)o.masalah.push("NISN bukan 10 digit");
       if(!o.nama)o.masalah.push("nama kosong");
       if(!/^[789][A-Z]$/.test(o.kelas))o.masalah.push("kelas?");
       if(!["L","P"].includes(o.jk))o.masalah.push("JK?");
-      o.pw="limata"+(o.tgl||"0000"); if(!o.tgl)o.catatan="tgl lahir kosong → limata0000";
+      o.pw=o.pwKhusus||("limata"+(o.tgl||"0000")); if(o.pwKhusus&&o.pwKhusus.length<6)o.masalah.push("password min. 6 huruf"); else if(!o.pwKhusus&&!o.tgl)o.catatan="tgl lahir kosong → limata0000";
       return o;
     }).filter(o=>o.id||o.nama);
   }
@@ -256,7 +256,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       if(!ex)o.status="new";
       else o.status=(ex.aktif===false||fields().some(k=>!same(ex[k],o[k])))?"upd":"same";
       const rh=ex&&rahasia.get(ex.uid);
-      o.perluPw=mode==="siswa"&&o.status!=="bad"&&(!ex||!rh||rh.ddmm!==(o.tgl||"0000")||(rh.tempatLahir||"")!==o.tempatLahir||(rh.tglLahir||"")!==o.tglLahir);
+      o.perluPw=mode==="siswa"&&o.status!=="bad"&&(!ex||!rh||rh.ddmm!==(o.tgl||"0000")||(rh.tempatLahir||"")!==o.tempatLahir||(rh.tglLahir||"")!==o.tglLahir||(rh.pw||"")!==(o.pwKhusus||""));
     });
     rows.hilang=$("nonaktif").checked?[...existing.values()].filter(x=>x.aktif!==false&&!ids.has(mode==="siswa"?x.nisn:x.nip)):[];
   }
@@ -288,7 +288,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   // ---------- proses ----------
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   async function wait(ms,label){const end=Date.now()+ms;while(Date.now()<end&&!stopFlag){$("log").textContent=label+" "+Math.ceil((end-Date.now())/1000)+" detik";laporFn?.(false);await sleep(document.hidden?Math.max(0,end-Date.now()):1000);}}
-  const rahasiaDoc=o=>({ddmm:o.tgl||"0000",tglLahir:o.tglLahir||"",tempatLahir:o.tempatLahir||""});
+  const rahasiaDoc=o=>({ddmm:o.tgl||"0000",tglLahir:o.tglLahir||"",tempatLahir:o.tempatLahir||"",...(o.pwKhusus?{pw:o.pwKhusus}:{})});
   // riwayat kelas: kelas lama tetap tercatat saat siswa naik/pindah kelas
   const riwayat=(ex,o)=>{const ta=tahunAjaran();let r=Array.isArray(ex?.riwayatKelas)&&ex.riwayatKelas.length?[...ex.riwayatKelas]:(ex?.kelas?[{kelas:ex.kelas,ta:ex.taKelas||ta}]:[]);
     const akhir=r[r.length-1];if(!akhir||akhir.kelas!==o.kelas){if(akhir&&akhir.ta===ta)r[r.length-1]={kelas:o.kelas,ta};else r.push({kelas:o.kelas,ta});}return r;};
@@ -433,11 +433,11 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     const b=$("dPwS"),o=b.textContent;b.disabled=true;b.textContent="Menyiapkan…";
     try{
       if(!daftar.siswa){$("dPeran").value="siswa";await muatDaftar();}
-      const rs=await db.collection("rahasiaAkun").get();const m=new Map();rs.forEach(d=>m.set(d.id,d.data().ddmm));
+      const rs=await db.collection("rahasiaAkun").get();const m=new Map();rs.forEach(d=>m.set(d.id,d.data()));
       const k=$("dKelas").value,l=(daftar.siswa||[]).filter(x=>x.aktif!==false&&(!k||x.kelas===k));
       if(!l.length)throw new Error("tidak ada siswa");
       let kosong=0;const per={};
-      l.forEach(x=>{const d=m.get(x.uid);if(!d)kosong++;(per[x.kelas||"Tanpa kelas"]=per[x.kelas||"Tanpa kelas"]||[]).push({x,pw:d?"limata"+d:"(belum tersimpan)"});});
+      l.forEach(x=>{const d=m.get(x.uid);if(!d)kosong++;(per[x.kelas||"Tanpa kelas"]=per[x.kelas||"Tanpa kelas"]||[]).push({x,pw:d?(d.pw||"limata"+d.ddmm):"(belum tersimpan)"});});
       const wb=XLSX.utils.book_new();
       Object.keys(per).sort(urutKelas).forEach(kl=>{const ws=XLSX.utils.json_to_sheet(per[kl].sort((a,b)=>String(a.x.nama).localeCompare(b.x.nama,"id")).map((r,i)=>({No:i+1,NISN:r.x.nisn,Nama:r.x.nama,Kelas:r.x.kelas,Password:r.pw})));
         ws["!cols"]=[{wch:5},{wch:14},{wch:36},{wch:8},{wch:18}];XLSX.utils.book_append_sheet(wb,ws,String(kl).replace(/[\\/?*\[\]:]/g,"-").slice(0,31));});
@@ -453,7 +453,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       const l=(daftar.siswa||[]).filter(x=>x.aktif!==false&&x.kelas===k).sort((a,b)=>String(a.nama).localeCompare(b.nama,"id"));
       const rs=await db.collection("rahasiaAkun").get();const m=new Map();rs.forEach(d=>m.set(d.id,d.data()));
       const foto=new Map();await Promise.all(l.map(x=>db.collection("fotoSiswa").doc(x.uid).get().then(d=>{if(d.exists)foto.set(x.uid,d.data().data);}).catch(()=>{})));
-      Kartu.cetak(l.map(x=>{const r=m.get(x.uid);return {nama:x.nama,nisn:x.nisn,kelas:x.kelas,foto:foto.get(x.uid)||null,password:r?"limata"+r.ddmm:"",ttl:r&&(r.tempatLahir||r.tglLahir)?[r.tempatLahir,r.tglLahir].filter(Boolean).join(", "):""};}));
+      Kartu.cetak(l.map(x=>{const r=m.get(x.uid);return {nama:x.nama,nisn:x.nisn,kelas:x.kelas,foto:foto.get(x.uid)||null,password:r?(r.pw||"limata"+r.ddmm):"",ttl:r&&(r.tempatLahir||r.tglLahir)?[r.tempatLahir,r.tglLahir].filter(Boolean).join(", "):""};}));
     }catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
     b.disabled=false;
   };
