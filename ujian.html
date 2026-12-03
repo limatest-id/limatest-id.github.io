@@ -448,6 +448,7 @@ function mediaHtml(list){
   const tbTampil=()=>{$("tesBunyi").classList.toggle("lolos",tbLolos);if(tbLolos)$("tesBunyi").querySelector("b").textContent="✓ Suara HP terdengar";};
   tbTampil();
   $("tbPutar").onclick=()=>{
+    try{LT.sirene?.siapkan();}catch(e){}
     if(EAR()){$("tbMsg").textContent="🎧 Lepas earphone / headset Bluetooth dulu. Suara harus keluar dari speaker HP.";return;}
     try{APP?.volumeMaks();}catch(e){}
     tbJumlah=2+Math.floor(Math.random()*4);
@@ -741,6 +742,7 @@ function mediaHtml(list){
     try{APP?.volumeMaks();}catch(e){}
     try{navigator.vibrate?.([600,200,600,200,600,200,600]);}catch(e){}
     if(NATIVE_BUNYI){if(!sirene){APP.sireneNyala();sirene={stop(){APP.sireneMati();sirene=null;}};}return;}
+    if(LT.sirene){LT.sirene.nyala();sirene={stop(){LT.sirene.mati();sirene=null;}};return;}
     try{if(!actx||sirene)return;if(actx.state==="suspended")actx.resume();
       const o=actx.createOscillator(),o2=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime;
       o.type="sawtooth";o2.type="square";o2.detune.value=12;
@@ -751,7 +753,7 @@ function mediaHtml(list){
       o.onended=()=>{sirene=null;};
     }catch(e){}
   }
-  const diamkan=()=>{sirene?.stop();try{window.LimatestApp?.sireneMati?.();}catch(e){}try{navigator.vibrate?.(0);}catch(e){}};
+  const diamkan=()=>{sirene?.stop();try{LT.sirene?.mati();}catch(e){}try{window.LimatestApp?.sireneMati?.();}catch(e){}try{navigator.vibrate?.(0);}catch(e){}};
   // bunyikan lagi saat peserta didik kembali ke halaman setelah melanggar
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("ovWarn").hidden)alarm();});
 

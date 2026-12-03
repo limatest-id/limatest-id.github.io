@@ -272,6 +272,7 @@ header.appbar button.keluar{display:none}
     try{APP?.volumeMaks();}catch(e){}
     try{navigator.vibrate?.([600,200,600,200,600]);}catch(e){}
     if(APP&&typeof APP.sireneNyala==="function"){if(!sirene){APP.sireneNyala();sirene={stop(){APP.sireneMati();sirene=null;}};}return;}
+    if(LT.sirene){LT.sirene.nyala();sirene={stop(){LT.sirene.mati();sirene=null;}};return;}
     try{bukaSuara();if(!actx||sirene)return;
       const o=actx.createOscillator(),o2=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime;o.type="sawtooth";o2.type="square";o2.detune.value=12;
       for(let t=0;t<detik;t+=1.2){[o,o2].forEach(x=>{x.frequency.setValueAtTime(600,t0+t);x.frequency.linearRampToValueAtTime(1500,t0+t+0.9);x.frequency.setValueAtTime(600,t0+t+1.2);});}
@@ -280,7 +281,7 @@ header.appbar button.keluar{display:none}
       sirene={stop(){try{g.gain.cancelScheduledValues(actx.currentTime);g.gain.setValueAtTime(0.0001,actx.currentTime);o.stop();o2.stop();}catch(e){}sirene=null;}};o.onended=()=>{sirene=null;};
     }catch(e){}
   }
-  const diamkan=()=>{sirene?.stop();try{window.LimatestApp?.sireneMati?.();}catch(e){}try{navigator.vibrate?.(0);}catch(e){}};
+  const diamkan=()=>{sirene?.stop();try{LT.sirene?.mati();}catch(e){}try{window.LimatestApp?.sireneMati?.();}catch(e){}try{navigator.vibrate?.(0);}catch(e){}};
   const APP=window.LimatestApp&&typeof window.LimatestApp.kunci==="function"?window.LimatestApp:null;
   let jedaSemat=0;
   const EAR=()=>{try{return !!(APP&&typeof APP.earphone==="function"&&APP.earphone());}catch(e){return false;}};
@@ -291,7 +292,7 @@ header.appbar button.keluar{display:none}
       o.connect(g).connect(actx.destination);o.start(t0+i*0.55);o.stop(t0+i*0.55+0.32);}
     return true;}
   let tbJumlah=0,tbLolos=false;
-  $("tbPutar").onclick=()=>{if(EAR()){$("tbMsg").textContent="🎧 Lepas earphone / headset Bluetooth dulu. Suara harus keluar dari speaker HP.";return;}try{APP?.volumeMaks();}catch(e){}
+  $("tbPutar").onclick=()=>{try{LT.sirene?.siapkan();}catch(e){}if(EAR()){$("tbMsg").textContent="🎧 Lepas earphone / headset Bluetooth dulu. Suara harus keluar dari speaker HP.";return;}try{APP?.volumeMaks();}catch(e){}
     tbJumlah=2+Math.floor(Math.random()*4);if(!tit(tbJumlah)){$("tbMsg").textContent="HP ini tidak bisa memutar suara.";return;}
     $("tbPilih").hidden=false;$("tbMsg").textContent="Berapa kali bunyi \"tit\" terdengar?";$("tbPutar").textContent="↻ Putar ulang (jumlahnya bisa berubah)";};
   $("tbPilih").onclick=e=>{const b=e.target.closest("button[data-n]");if(!b||!tbJumlah)return;

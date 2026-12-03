@@ -81,5 +81,31 @@
     document.addEventListener("focusout",()=>{el=null;clearTimeout(t);t=setTimeout(()=>{if(!el)document.body.style.paddingBottom="";},250);});
     vv.addEventListener("resize",()=>{clearTimeout(t);t=setTimeout(atur,120);});
   })();
+  // ---------- sirene lewat elemen <audio> (WAV dibuat di HP) ----------
+  // Lebih andal di iPhone: tidak ikut dibisukan saklar senyap & bisa diputar lagi setelah kembali dari aplikasi lain
+  (function(){
+    let el=null,siap=false,nyala=false;
+    function buatWav(){
+      const sr=22050,dur=1.2,n=Math.floor(sr*dur),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+      const tulis=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+      tulis(0,"RIFF");v.setUint32(4,36+n*2,true);tulis(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+      v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tulis(36,"data");v.setUint32(40,n*2,true);
+      let fase=0;for(let i=0;i<n;i++){const t=i/sr,f=t<0.9?600+900*t/0.9:600;fase+=f/sr;const saw=2*(fase%1)-1,sq=(fase*1.007%1)<0.5?1:-1;
+        v.setInt16(44+i*2,Math.max(-1,Math.min(1,(saw*0.6+sq*0.4)))*30000,true);}
+      return URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+    }
+    function siapkan(){
+      try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(e){}
+      if(siap)return;try{el=el||new Audio(buatWav());el.loop=true;el.volume=1;el.setAttribute("playsinline","");
+        const p=el.play();if(p&&p.then)p.then(()=>{if(!nyala){el.pause();el.currentTime=0;}siap=true;}).catch(()=>{});}catch(e){}
+    }
+    // dibuka (unlock) saat tombol tes suara diketuk, supaya bisa diputar lagi nanti tanpa sentuhan
+    LT.sirene={
+      siapkan,
+      nyala(){nyala=true;try{el=el||new Audio(buatWav());el.loop=true;el.volume=1;el.play().catch(()=>{});}catch(e){}},
+      mati(){nyala=false;try{if(el){el.pause();el.currentTime=0;}}catch(e){}},
+      get aktif(){return nyala;}
+    };
+  })();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
