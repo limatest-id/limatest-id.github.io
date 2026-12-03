@@ -124,7 +124,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
         ${k!=="terjadwal"?`<a class="mini" href="monitor.html?id=${esc(x.id)}">Monitor</a>`:""}</div>`;}).join("")
         :'<div class="empty">Tidak ada ujian hari ini.</div>';
       bukaNilaiOtomatis();
-      if(me.peran==="admin"){$("aktifBox").hidden=false;muatAktif();setInterval(()=>{if(!document.hidden)muatAktif();},5*60000);}
+      // panel "Aktif 15 menit terakhir" dihapus untuk hemat kuota (terakhir aktif tetap ada di Daftar akun)
     }catch(e){$("gateMsg").textContent="Gagal memuat: "+(e.code||e.message);$("gate").hidden=false;}
   });
 }
