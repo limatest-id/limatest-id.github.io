@@ -301,6 +301,9 @@ function mediaHtml(list){
   const NAMA_LK=["Token","Pilihan ganda","Essay","Selesai"];
   document.querySelectorAll(".langkah[data-n]").forEach(el=>{const n=+el.dataset.n;el.innerHTML=NAMA_LK.map((t,i)=>`<span class="${i+1===n?"on":i+1<n?"ok":""}"><i>${i+1<n?"✓":i+1}</i>${t}</span>`).join("");});
   // aplikasi Android Limatest v2 (bingkai asli): bisa sematkan layar, blokir screenshot, atur volume
+  // batas waktu pribadi: mulai masuk + waktu mengerjakan, tapi tidak melewati jam selesai jadwal
+  let mulaiLokal=0;
+  const BATAS=x=>{const js=JS(x);if(!x?.waktuKerja)return js;const m=P?.mulai?.toMillis?.()||mulaiLokal||sekarang();return Math.min(js,m+x.waktuKerja*60000);};
   const APP=window.LimatestApp&&typeof window.LimatestApp.kunci==="function"?window.LimatestApp:null;
   let jedaSemat=0;
   const EAR=()=>{try{return !!(APP&&typeof APP.earphone==="function"&&APP.earphone());}catch(e){return false;}};
@@ -418,7 +421,7 @@ function mediaHtml(list){
     if(sekarang()>JS(S))return tolak("🏁","Waktu ujian sudah lewat","Jadwal ujian "+S.mapel+": "+jadwalTeks(S)+".");
     try{const p=await pRef.get();if(p.exists)return lanjut(p.data());}catch(err){}
     $("tMapel").textContent=namaUjian(S);$("tEssay").hidden=!S.jumlahEssay;$("tEssay").textContent=S.jenis==="UH"?"Soal essay dijawab dengan mengetik di aplikasi setelah PG dikirim.":"Soal essay dikerjakan di lembar jawaban kertas.";$("tInfo").textContent=`${jadwalTeks(S)} · ${S.jumlahPG?S.jumlahPG+" soal pilihan ganda":""}${S.jumlahPG&&S.jumlahEssay?" + ":""}${S.jumlahEssay?S.jumlahEssay+" essay":""}`;
-    $("tBatas").textContent=`Batas pelanggaran ${S.batasPelanggaran} kali. Setelah itu ujian terkunci dan harus dibuka pengawas.`;
+    $("tBatas").textContent=(S.waktuKerja?`Waktu mengerjakan ${S.waktuKerja} menit sejak kamu memasukkan token (paling lambat ${jam(JS(S))}). `:"")+`Batas pelanggaran ${S.batasPelanggaran} kali. Setelah itu ujian terkunci dan harus dibuka pengawas.`;
     $("tok").value="";$("tMsg").textContent="";isiIdentitas();show("vToken");
     $("wajibApp").hidden=!WAJIB_APP;$("masuk").hidden=WAJIB_APP;
     if(WAJIB_APP)$("bukaApp").href="intent://limatest-id.github.io/ujian.html#Intent;scheme=https;package=io.github.limatest_id.ujian;S.browser_fallback_url="+encodeURIComponent(location.origin+"/unduh/Limatest.apk")+";end";
@@ -498,7 +501,7 @@ function mediaHtml(list){
       // lembar jawaban dibuat dulu dengan token; soal baru bisa dibaca setelah token terbukti benar
       const data={nama:me.nama,nisn:me.nisn,kelas:me.kelas,token:tokenInput,status:"mengerjakan",pelanggaran:0,
         jawaban:{},ragu:[],perangkat:dev,mulai:FV.serverTimestamp(),terakhir:FV.serverTimestamp()};
-      await pRef.set(data);
+      mulaiLokal=sekarang();await pRef.set(data);
       lanjut({...data});
     }catch(e){
       joining=false;$("masuk").disabled=false;unsubS?.();unsubS=null;show("vToken");
@@ -589,7 +592,7 @@ function mediaHtml(list){
   function jadwalkanCekSuara(){
     cekT.forEach(clearTimeout);cekT=[];
     const sisaCek=3-cekSelesai();if(sisaCek<=0)return;
-    const awal=60000,akhir=JS(S)-sekarang()-2*60000;if(akhir-awal<sisaCek*60000)return;
+    const awal=60000,akhir=BATAS(S)-sekarang()-2*60000;if(akhir-awal<sisaCek*60000)return;
     acakWaktu(sisaCek,awal,akhir).forEach(t=>cekT.push(setTimeout(cekSuara,t)));
   }
   // n titik waktu acak bebas di antara awal..akhir (boleh berdekatan, minimal jarak 45 detik)
@@ -716,7 +719,7 @@ function mediaHtml(list){
 
   function waktu(){
     if(!JS(S))return;
-    const sisa=Math.max(0,JS(S)-sekarang()),m=Math.floor(sisa/60000),s=Math.floor(sisa%60000/1000);
+    const sisa=Math.max(0,BATAS(S)-sekarang()),m=Math.floor(sisa/60000),s=Math.floor(sisa%60000/1000);
     $("timer").textContent=`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("low",sisa<5*60000);
     if(sisa<=0&&aktif)kirim(true);
   }

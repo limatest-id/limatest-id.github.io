@@ -68,6 +68,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
       <div><label class="f" for="jm">Jam mulai</label><input type="time" id="jm" value="08:00"></div>
       <div><label class="f" for="js">Jam selesai</label><input type="time" id="js" value="09:30"></div>
       <div><label class="f" for="batas">Batas pelanggaran</label><input type="number" id="batas" value="3" min="1" max="20"></div>
+      <div><label class="f" for="wk">Waktu mengerjakan per anak (menit)</label><input type="number" id="wk" min="0" max="600" placeholder="kosong = sampai jam selesai"></div>
     </div>
     <label class="f" style="margin-top:14px">Kelas peserta</label>
     <div class="kelas" id="kelas"></div>
@@ -128,7 +129,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
 
   $("buat").onclick=async()=>{
     const b=banks[$("bank").value],kelas=[...$("kelas").querySelectorAll("input:checked")].map(i=>i.value);
-    const batas=+$("batas").value,tgl=$("tgl").value,a=$("jm").value,z=$("js").value;
+    const batas=+$("batas").value,tgl=$("tgl").value,a=$("jm").value,z=$("js").value,waktuKerja=Math.max(0,Math.round(+$("wk").value||0));
     if(!kelas.length){$("buatMsg").textContent="Pilih minimal satu kelas.";return;}
     if(!tgl||!a||!z){$("buatMsg").textContent="Isi tanggal, jam mulai, dan jam selesai.";return;}
     const mulai=new Date(tgl+"T"+a),selesai=new Date(tgl+"T"+z),durasi=Math.round((selesai-mulai)/60000);
@@ -142,7 +143,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
       for(const d of g.docs){batch.set(ref.collection("paket").doc(d.id),d.data());if(++n%20===0){await batch.commit();batch=db.batch();}}
       batch.set(ref.collection("paket").doc("soal"),{pg:b.pg,essay:b.essay||[]});
       batch.set(ref.collection("rahasia").doc("token"),{token:token()});
-      batch.set(ref,{mapel:b.mapel,jenjang:b.jenjang,periode:b.periode,jenis:b.jenis||"PTS",judul:b.judul||"",bankSoal:b.id,kelas,agama:agamaDari(b.mapel),durasi,batasPelanggaran:batas,jadwalMulai:firebase.firestore.Timestamp.fromDate(mulai),jadwalSelesai:firebase.firestore.Timestamp.fromDate(selesai),
+      batch.set(ref,{mapel:b.mapel,jenjang:b.jenjang,periode:b.periode,jenis:b.jenis||"PTS",judul:b.judul||"",bankSoal:b.id,kelas,agama:agamaDari(b.mapel),durasi,waktuKerja,batasPelanggaran:batas,jadwalMulai:firebase.firestore.Timestamp.fromDate(mulai),jadwalSelesai:firebase.firestore.Timestamp.fromDate(selesai),
         jumlahPG:b.jumlahPG,jumlahEssay:b.jumlahEssay||0,status:"aktif",dibuatOleh:uidSaya,namaPembuat:me.nama||"",dibuat:FV.serverTimestamp()});
       await batch.commit();$("buatMsg").textContent="Jadwal tersimpan ✓";
     }catch(e){$("buatMsg").textContent="Gagal: "+(e.code||e.message);}
@@ -173,7 +174,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
     const rows=rowsCache.filter(r=>lihat||!r.arsip),hari={};rows.forEach(r=>{const k=new Date(JM(r)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});(hari[k]=hari[k]||[]).push(r);});
     $("list").innerHTML=rows.length?Object.entries(hari).map(([h,rs])=>`<h3 style="margin:10px 0 4px;font-size:16px">${esc(h)}</h3>`+rs.map(r=>{const k=keadaan(r);
       return `<div class="s"><div><b>${r.jenis==="UH"?esc(r.judul||"UH")+" · ":""}${esc(r.mapel)} · Kelas ${esc(r.jenjang)}</b><span class="st ${k==="terjadwal"?"menunggu":k}">${k}</span>
-        <small>${jam(JM(r))}-${jam(JS(r))} · ${esc(r.kelas.join(", "))}${r.agama?" · peserta didik "+esc(r.agama):""} · ${r.jumlahPG} PG · batas pelanggaran ${r.batasPelanggaran}</small></div>
+        <small>${jam(JM(r))}-${jam(JS(r))} · ${esc(r.kelas.join(", "))}${r.agama?" · peserta didik "+esc(r.agama):""} · ${r.jumlahPG} PG · batas pelanggaran ${r.batasPelanggaran}${r.waktuKerja?" · "+r.waktuKerja+" menit/anak":""}</small></div>
         ${k!=="selesai"?`<div class="tok" title="Token">${esc(tokens[r.id]||"······")}</div>`:"<div></div>"}
         <div class="acts">
           ${k!=="terjadwal"?`<a class="btn ${k==="berjalan"?"ok":"ghost"} sm" href="monitor.html?id=${r.id}" style="text-decoration:none">${k==="berjalan"?"Monitor":"Monitor & nilai"}</a>`:""}
