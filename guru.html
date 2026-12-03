@@ -163,12 +163,14 @@ const TETAP=/(semua|seluruh)\s+(jawaban|pernyataan|opsi|pilihan)?\s*(di\s*atas\s
 function bacaSoal(blocks){
   const pg=[],essay=[];let mode="pg",cur=null,opt=null;
   const RX_NO=/^\s*(\d{1,3})\s*[.)]\s*(.*)$/s, RX_OPT=/^\s*([A-Ea-e])\s*[.)]\s*(.*)$/s,
-        RX_KEY=/^\s*kunci(\s*jawaban)?\s*[:=]?\s*([A-Ea-e])\s*\.?\s*$/i, RX_ESSAY=/^\s*(bagian\s+\w+\s*[:.-]?\s*)?(soal\s+)?(essay|esai|uraian)\b/i;
+        RX_KEY=/^\s*kunci(\s*jawaban)?\s*[:=]?\s*([A-Ea-e])\s*\.?\s*$/i, RX_ESSAY=/^\s*((bagian\s+\w+|[IVX]{1,4})\s*[:.)-]?\s*)?(soal\s+)?(bentuk\s+)?(essay|esai|esay|essai|uraian)\b/i;
   const tutup=()=>{if(cur){(cur.t==="pg"?pg:essay).push(cur);}cur=null;opt=null;};
   for(const b of blocks){
     const tx=(b.text||"").replace(/ /g," ").trim();
     if(!tx&&!b.imgs.length)continue;
-    if(tx&&RX_ESSAY.test(tx)&&tx.length<40){tutup();mode="essay";continue;}
+    if(tx&&RX_ESSAY.test(tx)&&tx.length<80){tutup();mode="essay";continue;}
+    // judul "B. ESSAY" / "B. Uraian": huruf di depan, asal bukan opsi berikutnya dari soal yang sedang dibaca
+    if(tx&&tx.length<80&&/^\s*[A-Da-d]\s*[.)]\s*(soal\s+)?(bentuk\s+)?(essay|esai|esay|essai|uraian)\b/i.test(tx)&&(!cur||cur.opsi.length>=4)){tutup();mode="essay";continue;}
     let m;
     if(mode==="pg"&&cur&&(m=tx.match(RX_KEY))){cur.kunciHuruf=m[2].toUpperCase();continue;}
     if(tx&&(m=tx.match(RX_NO))){
@@ -182,6 +184,13 @@ function bacaSoal(blocks){
     else{if(tx)cur.q+=(cur.q?"\n":"")+tx;cur.img.push(...b.imgs);cur.links.push(...(b.links||[]));}
   }
   tutup();
+  // jaring pengaman: judul bagian essay tidak terbaca, tapi soal-soal terakhir tanpa opsi sama sekali → pindahkan ke essay
+  if(!essay.length&&pg.some(s=>s.opsi.length)){
+    let i=pg.length;while(i>0&&!pg[i-1].opsi.length)i--;
+    if(i<pg.length&&i>0){pg.splice(i).forEach(s=>{s.t="essay";essay.push(s);});}
+  }
+  // buang sisa judul bagian yang terlanjur menempel di opsi/soal terakhir PG (mis. "II. ESSAY")
+  pg.forEach(s=>s.opsi.forEach(o=>{o.teks=o.teks.replace(/\n\s*((bagian\s+\w+|[IVX]{1,4})\s*[:.)-]?\s*)?(soal\s+)?(bentuk\s+)?(essay|esai|esay|essai|uraian)\b[^\n]*$/i,"").trim();}));
   const md=s=>{const r=bacaMedia(s.q,s.links);s.q=r.teks;s.media=r.media;return r.masalah;};
   pg.forEach(s=>{
     s.masalah=md(s);
