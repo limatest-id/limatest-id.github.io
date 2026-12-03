@@ -165,8 +165,8 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
       <li>Buka Limatest, lalu tekan tombol samping (atau tombol Home) <b>3 kali</b> → <b>Mulai</b>.</li>
       <li>Setelah ujian selesai, tekan tombol samping 3 kali lagi dan masukkan kode sandi.</li></ol></details>
     <div class="wajib" id="wajibApp" hidden>
-      <b>📲 Di HP Android, ujian wajib lewat aplikasi Limatest</b>
-      <p>Aplikasi mengunci layar dan memblokir screenshot selama ujian. Kalau sudah terpasang, ketuk tombol biru. Kalau belum, unduh dulu lalu pasang.</p>
+      <b>📲 Lebih aman lewat aplikasi Limatest</b>
+      <p>Kalau aplikasinya sudah terpasang, ketuk tombol biru. Kalau HP menolak memasang aplikasi, tidak apa-apa: lanjut saja di sini.</p>
       <a class="btn" id="bukaApp" href="#">Buka di aplikasi Limatest</a>
       <a class="btn ghost" href="unduh/Limatest.apk" download style="margin-top:8px">⬇ Unduh aplikasi</a>
     </div>
@@ -310,7 +310,8 @@ function mediaHtml(list){
   const NATIVE_BUNYI=!!(APP&&typeof APP.bunyiTit==="function");
   const EAR=()=>{try{return !!(APP&&typeof APP.earphone==="function"&&APP.earphone());}catch(e){return false;}};
   const ANDROID=(()=>{const ua=navigator.userAgent;return /Android/i.test(ua)||navigator.userAgentData?.platform==="Android"||(/Linux/.test(ua)&&navigator.maxTouchPoints>1&&!/CrOS/.test(ua));})();
-  const WAJIB_APP=ANDROID&&!APP;
+  // sementara TIDAK wajib aplikasi: Android baru memblokir APK dari developer yang belum terverifikasi
+  const SARAN_APP=ANDROID&&!APP,WAJIB_APP=false;
   const VIEWS=["vGate","vPilih","vProfil","vToken","vTunggu","vInfo"];
   {const ua=navigator.userAgent,sentuh=navigator.maxTouchPoints>1;
    const android=/Android/i.test(ua)||(navigator.userAgentData?.platform==="Android")||(/Linux/.test(ua)&&sentuh&&!/CrOS/.test(ua));
@@ -425,8 +426,8 @@ function mediaHtml(list){
     $("tMapel").textContent=namaUjian(S);$("tEssay").hidden=!S.jumlahEssay;$("tEssay").textContent=S.jenis==="UH"?"Soal essay dijawab dengan mengetik di aplikasi setelah PG dikirim.":"Soal essay dikerjakan di lembar jawaban kertas.";$("tInfo").textContent=`${jadwalTeks(S)} · ${S.jumlahPG?S.jumlahPG+" soal pilihan ganda":""}${S.jumlahPG&&S.jumlahEssay?" + ":""}${S.jumlahEssay?S.jumlahEssay+" essay":""}`;
     $("tBatas").textContent=(S.waktuKerja?`Waktu mengerjakan ${S.waktuKerja} menit sejak kamu memasukkan token (paling lambat ${jam(JS(S))}). `:"")+`Batas pelanggaran ${S.batasPelanggaran} kali. Setelah itu ujian terkunci dan harus dibuka pengawas.`;
     $("tok").value="";$("tMsg").textContent="";isiIdentitas();show("vToken");
-    $("wajibApp").hidden=!WAJIB_APP;$("masuk").hidden=WAJIB_APP;
-    if(WAJIB_APP)$("bukaApp").href="intent://limatest-id.github.io/ujian.html#Intent;scheme=https;package=io.github.limatest_id.ujian;S.browser_fallback_url="+encodeURIComponent(location.origin+"/unduh/Limatest.apk")+";end";
+    $("wajibApp").hidden=!SARAN_APP;$("masuk").hidden=WAJIB_APP;
+    if(SARAN_APP)$("bukaApp").href="intent://limatest-id.github.io/ujian.html#Intent;scheme=https;package=io.github.limatest_id.ujian;S.browser_fallback_url="+encodeURIComponent(location.origin+"/unduh/Limatest.apk")+";end";
     else $("idNama").focus();
   };
   $("kembali").onclick=()=>show("vPilih");
