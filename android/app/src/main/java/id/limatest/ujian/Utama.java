@@ -58,7 +58,22 @@ public class Utama extends Activity {
         return true;
       }
     });
-    if (simpan != null) web.restoreState(simpan); else web.loadUrl(SITUS);
+    if (simpan != null) web.restoreState(simpan); else web.loadUrl(alamat(getIntent()));
+  }
+
+  /** link limatest-id.github.io dari WhatsApp dll. dibuka di aplikasi; selain itu halaman utama */
+  static String alamat(Intent i) {
+    Uri u = i != null ? i.getData() : null;
+    if (u != null && "https".equals(u.getScheme()) && "limatest-id.github.io".equals(u.getHost())) {
+      String p = u.getPath();
+      if (p == null || !p.startsWith("/unduh/")) return u.toString();
+    }
+    return SITUS;
+  }
+
+  @Override protected void onNewIntent(Intent i) {
+    super.onNewIntent(i);
+    if (i != null && i.getData() != null && web != null) web.loadUrl(alamat(i));
   }
 
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
