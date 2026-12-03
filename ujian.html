@@ -560,6 +560,8 @@ function mediaHtml(list){
       const m=$("mSemat");m.hidden=false;
       if(APP.ganda()){m.textContent="Tutup dulu layar terbagi / jendela mengambang, lalu ketuk Mulai lagi.";return;}
       if(EAR()){m.textContent="🎧 Lepas earphone / headset Bluetooth dulu, lalu ketuk Mulai lagi.";return;}
+      if(APP.dndIzin&&!APP.dndIzin()){let sudah=false;try{sudah=localStorage.getItem("lt-dnd")==="1";localStorage.setItem("lt-dnd","1");}catch(e){}
+        if(!sudah){m.textContent="🔕 Agar telepon & WhatsApp tidak mengganggu ujian: di layar berikut, izinkan Limatest pada \"Jangan Ganggu\", lalu kembali ke sini dan ketuk Mulai lagi.";APP.dndMinta();return;}}
       $("mOk").disabled=true;m.textContent="📌 Ketuk \"Sematkan\" / \"OK\" pada jendela yang muncul. HP akan terkunci di Limatest sampai ujian selesai.";
       const ok=await semat();$("mOk").disabled=false;
       if(!ok){m.textContent="HP belum disematkan, jadi ujian belum bisa dimulai. Ketuk Mulai lagi lalu pilih \"Sematkan\". Kalau jendelanya tidak muncul, aktifkan \"Sematkan aplikasi\" di Setelan HP.";return;}

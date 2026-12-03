@@ -3,7 +3,9 @@ package id.limatest.ujian;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.Context;
+import android.app.NotificationManager;
 import android.content.Intent;
+import android.provider.Settings;
 import android.graphics.Color;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
@@ -34,6 +36,7 @@ public class Utama extends Activity {
   final Handler h = new Handler(Looper.getMainLooper());
   ToneGenerator sirene;
   volatile boolean siaga = false;   // true selama ujian berjalan
+  int dndAwal = -1;                 // mode "Jangan Ganggu" sebelum ujian (-1 = belum diubah)
   String gagalUrl = SITUS;
   static final String HALAMAN_GAGAL = "<!doctype html><html><head><meta name=viewport content='width=device-width,initial-scale=1'>"
     + "<style>body{margin:0;font-family:sans-serif;background:#FFFCF2;color:#1B2433;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px;box-sizing:border-box}"
@@ -167,6 +170,27 @@ public class Utama extends Activity {
       } catch (Exception e) { }
     });
   }
+  // "Jangan Ganggu" (hanya alarm): telepon & notifikasi diam selama ujian, sirene tetap bunyi lewat jalur alarm
+  boolean dndIzin() {
+    NotificationManager n = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+    return n != null && n.isNotificationPolicyAccessGranted();
+  }
+  void dndNyala() {
+    try {
+      NotificationManager n = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+      if (n == null || !n.isNotificationPolicyAccessGranted() || dndAwal != -1) return;
+      dndAwal = n.getCurrentInterruptionFilter();
+      n.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS);
+    } catch (Exception e) { dndAwal = -1; }
+  }
+  void dndMati() {
+    try {
+      NotificationManager n = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+      if (n != null && dndAwal != -1 && n.isNotificationPolicyAccessGranted()) n.setInterruptionFilter(dndAwal);
+    } catch (Exception e) { }
+    dndAwal = -1;
+  }
+  @Override protected void onDestroy() { dndMati(); super.onDestroy(); }
   void sireneStop() { h.post(() -> { try { if (sirene != null) sirene.stopTone(); } catch (Exception e) { } }); }
   void tit(int n) {
     h.post(() -> {
@@ -181,12 +205,16 @@ public class Utama extends Activity {
 
   /** Dipanggil dari JavaScript sebagai window.LimatestApp.xxx() */
   class Jembatan {
-    @JavascriptInterface public String versi() { return "2"; }
+    @JavascriptInterface public String versi() { return "3"; }
     @JavascriptInterface public boolean earphone() { return adaEarphone(); }
     @JavascriptInterface public void bunyiTit(int n) { tit(Math.max(1, Math.min(n, 6))); }
     @JavascriptInterface public void sireneNyala() { sireneMulai(); }
     @JavascriptInterface public void sireneMati() { sireneStop(); }
-    @JavascriptInterface public void siagaUjian(boolean ya) { siaga = ya; if (!ya) sireneStop(); }
+    @JavascriptInterface public void siagaUjian(boolean ya) { siaga = ya; if (ya) runOnUiThread(() -> dndNyala()); else { sireneStop(); runOnUiThread(() -> dndMati()); } }
+    @JavascriptInterface public boolean dndIzin() { return Utama.this.dndIzin(); }
+    @JavascriptInterface public void dndMinta() {
+      runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); } catch (Exception e) { } });
+    }
     @JavascriptInterface public void ulangi() { runOnUiThread(() -> web.loadUrl(gagalUrl)); }
     @JavascriptInterface public void kunci() { runOnUiThread(() -> { try { startLockTask(); } catch (Exception e) { } }); }
     @JavascriptInterface public void lepas() { runOnUiThread(() -> { try { stopLockTask(); } catch (Exception e) { } }); }
