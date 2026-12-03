@@ -12,6 +12,7 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -23,6 +24,13 @@ public class Utama extends Activity {
   static final String SITUS = "https://limatest-id.github.io/";
   static final int REQ_FILE = 7;
   WebView web;
+  String gagalUrl = SITUS;
+  static final String HALAMAN_GAGAL = "<!doctype html><html><head><meta name=viewport content='width=device-width,initial-scale=1'>"
+    + "<style>body{margin:0;font-family:sans-serif;background:#FFFCF2;color:#1B2433;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px;box-sizing:border-box}"
+    + "b{font-size:22px;display:block;margin:12px 0 6px}p{color:#5B6577;margin:0 0 20px}button{font:inherit;font-weight:700;font-size:17px;padding:12px 28px;border:0;border-radius:12px;background:#1D5FBF;color:#fff}</style></head>"
+    + "<body><div><div style='font-size:54px'>📶</div><b>Koneksi internet terputus</b><p>Periksa Wi-Fi atau data seluler.<br>Mencoba lagi otomatis...</p>"
+    + "<button onclick='LimatestApp.ulangi()'>Coba lagi</button></div>"
+    + "<script>setTimeout(function(){LimatestApp.ulangi()},5000)</script></body></html>";
   ValueCallback<Uri[]> pilihFile;
 
   @Override protected void onCreate(Bundle simpan) {
@@ -47,6 +55,12 @@ public class Utama extends Activity {
         if (h != null && (h.equals("limatest-id.github.io") || h.endsWith(".firebaseapp.com"))) return false;
         try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
         return true;
+      }
+      @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+        if (r.isForMainFrame()) {
+          gagalUrl = r.getUrl().toString();
+          v.loadDataWithBaseURL(null, HALAMAN_GAGAL, "text/html", "utf-8", null);
+        }
       }
     });
     web.setWebChromeClient(new WebChromeClient() {
@@ -112,6 +126,7 @@ public class Utama extends Activity {
   /** Dipanggil dari JavaScript sebagai window.LimatestApp.xxx() */
   class Jembatan {
     @JavascriptInterface public String versi() { return "2"; }
+    @JavascriptInterface public void ulangi() { runOnUiThread(() -> web.loadUrl(gagalUrl)); }
     @JavascriptInterface public void kunci() { runOnUiThread(() -> { try { startLockTask(); } catch (Exception e) { } }); }
     @JavascriptInterface public void lepas() { runOnUiThread(() -> { try { stopLockTask(); } catch (Exception e) { } }); }
     @JavascriptInterface public boolean terkunci() {
