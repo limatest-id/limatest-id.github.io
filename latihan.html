@@ -271,6 +271,7 @@ header.appbar button.keluar{display:none}
   function alarm(detik=60){
     try{APP?.volumeMaks();}catch(e){}
     try{navigator.vibrate?.([600,200,600,200,600]);}catch(e){}
+    if(APP&&typeof APP.sireneNyala==="function"){if(!sirene){APP.sireneNyala();sirene={stop(){APP.sireneMati();sirene=null;}};}return;}
     try{bukaSuara();if(!actx||sirene)return;
       const o=actx.createOscillator(),o2=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime;o.type="sawtooth";o2.type="square";o2.detune.value=12;
       for(let t=0;t<detik;t+=1.2){[o,o2].forEach(x=>{x.frequency.setValueAtTime(600,t0+t);x.frequency.linearRampToValueAtTime(1500,t0+t+0.9);x.frequency.setValueAtTime(600,t0+t+1.2);});}
@@ -279,12 +280,12 @@ header.appbar button.keluar{display:none}
       sirene={stop(){try{g.gain.cancelScheduledValues(actx.currentTime);g.gain.setValueAtTime(0.0001,actx.currentTime);o.stop();o2.stop();}catch(e){}sirene=null;}};o.onended=()=>{sirene=null;};
     }catch(e){}
   }
-  const diamkan=()=>{sirene?.stop();try{navigator.vibrate?.(0);}catch(e){}};
+  const diamkan=()=>{sirene?.stop();try{window.LimatestApp?.sireneMati?.();}catch(e){}try{navigator.vibrate?.(0);}catch(e){}};
   const APP=window.LimatestApp&&typeof window.LimatestApp.kunci==="function"?window.LimatestApp:null;
   let jedaSemat=0;
   const EAR=()=>{try{return !!(APP&&typeof APP.earphone==="function"&&APP.earphone());}catch(e){return false;}};
   // bunyi "tit" n kali; dipakai tes suara awal dan cek suara acak
-  function tit(n){bukaSuara();if(!actx)return false;const t0=actx.currentTime+0.15;
+  function tit(n){if(APP&&typeof APP.bunyiTit==="function"){APP.bunyiTit(n);return true;}bukaSuara();if(!actx)return false;const t0=actx.currentTime+0.15;
     for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=1000;
       g.gain.setValueAtTime(0.0001,t0+i*0.55);g.gain.exponentialRampToValueAtTime(0.5,t0+i*0.55+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+i*0.55+0.3);
       o.connect(g).connect(actx.destination);o.start(t0+i*0.55);o.stop(t0+i*0.55+0.32);}
@@ -324,7 +325,7 @@ header.appbar button.keluar{display:none}
       $("mulai").disabled=true;$("msg").textContent="📌 Ketuk \"Sematkan\" / \"OK\" pada jendela yang muncul. HP terkunci di Limatest sampai latihan selesai.";
       const ok=await semat();$("mulai").disabled=false;
       if(!ok){$("msg").textContent="HP belum disematkan. Ketuk Mulai lagi lalu pilih \"Sematkan\". Kalau jendelanya tidak muncul, aktifkan \"Sematkan aplikasi\" di Setelan HP.";return;}
-      $("msg").textContent="";try{APP.volumeMaks();APP.aman(true);}catch(e){}
+      $("msg").textContent="";try{APP.volumeMaks();APP.aman(true);APP.siagaUjian?.(true);}catch(e){}
     }
     ambilSoal();urut=PG.map((_,i)=>i);urutOpsi=PG.map(q=>acak(q.o.map((_,i)=>i)));jaw={};ragu={};cur=0;pel=0;tahap="pg";
     $("essay").innerHTML=ESSAY.map((q,i)=>`<div class="ess"><b>${i+1}.</b> ${esc(q)}<textarea placeholder="Ketik jawaban nomor ${i+1}…"></textarea></div>`).join("");
@@ -359,7 +360,7 @@ header.appbar button.keluar{display:none}
   $("selesaiEssay").onclick=async()=>{if(await LT.konfirmasi("Selesai mengerjakan essay?","Latihan ditutup dan hasilnya ditampilkan.","Ya, selesai"))selesai(false);};
 
   function selesai(otomatis,kunci){
-    aktif=false;clearInterval(tick);diamkan();cekT.forEach(clearTimeout);cekT=[];clearInterval(cekHitung);$("ovCek").hidden=true;try{APP?.lepas();APP?.aman(false);}catch(e){}$("ovWarn").hidden=true;$("ovGrid").hidden=true;
+    aktif=false;clearInterval(tick);diamkan();cekT.forEach(clearTimeout);cekT=[];clearInterval(cekHitung);$("ovCek").hidden=true;try{APP?.siagaUjian?.(false);APP?.lepas();APP?.aman(false);}catch(e){}$("ovWarn").hidden=true;$("ovGrid").hidden=true;
     try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
     const benar=PG.filter((q,i)=>jaw[i]===q.k).length,nilai=Math.round(benar/PG.length*100);
     $("vUjian").hidden=true;$("atas").hidden=false;$("vMulai").hidden=true;$("vSelesai").hidden=false;scrollTo(0,0);

@@ -306,6 +306,8 @@ function mediaHtml(list){
   const BATAS=x=>{const js=JS(x);if(!x?.waktuKerja)return js;const m=P?.mulai?.toMillis?.()||mulaiLokal||sekarang();return Math.min(js,m+x.waktuKerja*60000);};
   const APP=window.LimatestApp&&typeof window.LimatestApp.kunci==="function"?window.LimatestApp:null;
   let jedaSemat=0;
+  // bunyi native (jalur alarm) bila aplikasi versi baru; selain itu Web Audio
+  const NATIVE_BUNYI=!!(APP&&typeof APP.bunyiTit==="function");
   const EAR=()=>{try{return !!(APP&&typeof APP.earphone==="function"&&APP.earphone());}catch(e){return false;}};
   const ANDROID=(()=>{const ua=navigator.userAgent;return /Android/i.test(ua)||navigator.userAgentData?.platform==="Android"||(/Linux/.test(ua)&&navigator.maxTouchPoints>1&&!/CrOS/.test(ua));})();
   const WAJIB_APP=ANDROID&&!APP;
@@ -447,8 +449,10 @@ function mediaHtml(list){
   $("tbPutar").onclick=()=>{
     if(EAR()){$("tbMsg").textContent="🎧 Lepas earphone / headset Bluetooth dulu. Suara harus keluar dari speaker HP.";return;}
     try{APP?.volumeMaks();}catch(e){}
+    tbJumlah=2+Math.floor(Math.random()*4);
+    if(NATIVE_BUNYI){APP.bunyiTit(tbJumlah);$("tbPilih").hidden=false;$("tbMsg").textContent="Berapa kali bunyi \"tit\" terdengar?";$("tbPutar").textContent="↻ Putar ulang (jumlahnya bisa berubah)";return;}
     bukaSuara();if(!actx){$("tbMsg").textContent="HP ini tidak bisa memutar suara. Lapor ke pengawas.";return;}
-    tbJumlah=2+Math.floor(Math.random()*4);const t0=actx.currentTime+0.15;
+    const t0=actx.currentTime+0.15;
     for(let i=0;i<tbJumlah;i++){const o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=1000;
       g.gain.setValueAtTime(0.0001,t0+i*0.55);g.gain.exponentialRampToValueAtTime(0.5,t0+i*0.55+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+i*0.55+0.3);
       o.connect(g).connect(actx.destination);o.start(t0+i*0.55);o.stop(t0+i*0.55+0.32);}
@@ -557,7 +561,7 @@ function mediaHtml(list){
       $("mOk").disabled=true;m.textContent="📌 Ketuk \"Sematkan\" / \"OK\" pada jendela yang muncul. HP akan terkunci di Limatest sampai ujian selesai.";
       const ok=await semat();$("mOk").disabled=false;
       if(!ok){m.textContent="HP belum disematkan, jadi ujian belum bisa dimulai. Ketuk Mulai lagi lalu pilih \"Sematkan\". Kalau jendelanya tidak muncul, aktifkan \"Sematkan aplikasi\" di Setelan HP.";return;}
-      m.hidden=true;try{APP.volumeMaks();APP.aman(true);}catch(e){}
+      m.hidden=true;try{APP.volumeMaks();APP.aman(true);APP.siagaUjian?.(true);}catch(e){}
     }
     $("ovMulai").hidden=true;
     try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}
@@ -604,7 +608,8 @@ function mediaHtml(list){
   function cekSuara(){
     if(!aktif)return;if(!$("ovWarn").hidden||!$("ovCek").hidden||document.hidden){cekT.push(setTimeout(cekSuara,30000));return;}
     try{localStorage.setItem(kunciCek(),cekSelesai()+1);}catch(e){}bukaSuara();cekJumlah=2+Math.floor(Math.random()*4);
-    if(actx){const t0=actx.currentTime+0.2;for(let i=0;i<cekJumlah;i++){const o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=1000;
+    if(NATIVE_BUNYI)APP.bunyiTit(cekJumlah);
+    else if(actx){const t0=actx.currentTime+0.2;for(let i=0;i<cekJumlah;i++){const o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=1000;
       g.gain.setValueAtTime(0.0001,t0+i*0.55);g.gain.exponentialRampToValueAtTime(0.5,t0+i*0.55+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+i*0.55+0.3);o.connect(g).connect(actx.destination);o.start(t0+i*0.55);o.stop(t0+i*0.55+0.32);}}
     $("ovCek").hidden=false;let d=20;$("cekDetik").textContent=d;
     cekHitung=setInterval(()=>{d--;$("cekDetik").textContent=d;if(d<=0)selesaiCek(false);},1000);
@@ -715,7 +720,7 @@ function mediaHtml(list){
   $("selesaiEssay").onclick=async e=>{
     if(await LT.konfirmasi("Selesai mengerjakan essay?","Ujian ditutup dan kamu tidak bisa kembali ke halaman ini.","Ya, selesai"))selesaiAkhir();
   };
-  function keluarUjian(){clearInterval(tick);try{APP?.lepas();APP?.aman(false);}catch(e){}cekT.forEach(clearTimeout);cekT=[];clearInterval(cekHitung);$("ovCek").hidden=true;$("wmUjian").hidden=true;try{wake?.release();}catch(e){}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});document.querySelectorAll(".ov").forEach(o=>o.hidden=true);}
+  function keluarUjian(){clearInterval(tick);try{APP?.siagaUjian?.(false);APP?.lepas();APP?.aman(false);}catch(e){}cekT.forEach(clearTimeout);cekT=[];clearInterval(cekHitung);$("ovCek").hidden=true;$("wmUjian").hidden=true;try{wake?.release();}catch(e){}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});document.querySelectorAll(".ov").forEach(o=>o.hidden=true);}
 
   function waktu(){
     if(!JS(S))return;
@@ -734,6 +739,7 @@ function mediaHtml(list){
   function alarm(){
     try{APP?.volumeMaks();}catch(e){}
     try{navigator.vibrate?.([600,200,600,200,600,200,600]);}catch(e){}
+    if(NATIVE_BUNYI){if(!sirene){APP.sireneNyala();sirene={stop(){APP.sireneMati();sirene=null;}};}return;}
     try{if(!actx||sirene)return;if(actx.state==="suspended")actx.resume();
       const o=actx.createOscillator(),o2=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime;
       o.type="sawtooth";o2.type="square";o2.detune.value=12;
@@ -744,7 +750,7 @@ function mediaHtml(list){
       o.onended=()=>{sirene=null;};
     }catch(e){}
   }
-  const diamkan=()=>{sirene?.stop();try{navigator.vibrate?.(0);}catch(e){}};
+  const diamkan=()=>{sirene?.stop();try{window.LimatestApp?.sireneMati?.();}catch(e){}try{navigator.vibrate?.(0);}catch(e){}};
   // bunyikan lagi saat peserta didik kembali ke halaman setelah melanggar
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("ovWarn").hidden)alarm();});
 

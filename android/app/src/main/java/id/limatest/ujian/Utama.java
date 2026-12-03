@@ -8,6 +8,9 @@ import android.graphics.Color;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.media.ToneGenerator;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Build;
 import android.net.Uri;
 import android.os.Bundle;
@@ -27,6 +30,10 @@ public class Utama extends Activity {
   static final String SITUS = "https://limatest-id.github.io/";
   static final int REQ_FILE = 7;
   WebView web;
+  // bunyi lewat jalur ALARM: tetap terdengar walau HP mode senyap / volume media kecil
+  final Handler h = new Handler(Looper.getMainLooper());
+  ToneGenerator sirene;
+  volatile boolean siaga = false;   // true selama ujian berjalan
   String gagalUrl = SITUS;
   static final String HALAMAN_GAGAL = "<!doctype html><html><head><meta name=viewport content='width=device-width,initial-scale=1'>"
     + "<style>body{margin:0;font-family:sans-serif;background:#FFFCF2;color:#1B2433;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px;box-sizing:border-box}"
@@ -144,12 +151,42 @@ public class Utama extends Activity {
     kirim(fokus ? "fokus" : "blur");
   }
 
-  @Override protected void onPause() { super.onPause(); kirim("jeda"); }
+  @Override protected void onPause() { super.onPause(); kirim("jeda"); if (siaga) sireneMulai(); }
+
+  void maksAlarm() {
+    AudioManager a = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+    if (a == null) return;
+    try { a.setStreamVolume(AudioManager.STREAM_ALARM, a.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0); } catch (Exception e) { }
+  }
+  void sireneMulai() {
+    h.post(() -> {
+      try {
+        maksAlarm();
+        if (sirene == null) sirene = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
+        sirene.startTone(ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK);
+      } catch (Exception e) { }
+    });
+  }
+  void sireneStop() { h.post(() -> { try { if (sirene != null) sirene.stopTone(); } catch (Exception e) { } }); }
+  void tit(int n) {
+    h.post(() -> {
+      try {
+        maksAlarm();
+        final ToneGenerator t = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
+        for (int i = 0; i < n; i++) h.postDelayed(() -> { try { t.startTone(ToneGenerator.TONE_PROP_BEEP, 300); } catch (Exception e) { } }, 150 + i * 550L);
+        h.postDelayed(() -> { try { t.release(); } catch (Exception e) { } }, 150 + n * 550L + 600);
+      } catch (Exception e) { }
+    });
+  }
 
   /** Dipanggil dari JavaScript sebagai window.LimatestApp.xxx() */
   class Jembatan {
     @JavascriptInterface public String versi() { return "2"; }
     @JavascriptInterface public boolean earphone() { return adaEarphone(); }
+    @JavascriptInterface public void bunyiTit(int n) { tit(Math.max(1, Math.min(n, 6))); }
+    @JavascriptInterface public void sireneNyala() { sireneMulai(); }
+    @JavascriptInterface public void sireneMati() { sireneStop(); }
+    @JavascriptInterface public void siagaUjian(boolean ya) { siaga = ya; if (!ya) sireneStop(); }
     @JavascriptInterface public void ulangi() { runOnUiThread(() -> web.loadUrl(gagalUrl)); }
     @JavascriptInterface public void kunci() { runOnUiThread(() -> { try { startLockTask(); } catch (Exception e) { } }); }
     @JavascriptInterface public void lepas() { runOnUiThread(() -> { try { stopLockTask(); } catch (Exception e) { } }); }
