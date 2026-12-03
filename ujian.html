@@ -616,25 +616,30 @@ function mediaHtml(list){
   $("kTidak").onclick=()=>$("ovKirim").hidden=true;
   $("kYa").onclick=()=>kirim(false);
 
+  // tulis ke server tanpa membuat layar macet saat internet putus: Firestore menyimpan antrean di HP
+  // dan mengirim otomatis saat tersambung; salinan lokal baru dihapus setelah server menerima.
+  const tungguServer=(pr,ms=6000)=>Promise.race([pr.then(()=>true,()=>true),new Promise(r=>setTimeout(()=>r(false),ms))]);
+  const CATATAN_PUTUS=" ⚠️ Internet sedang putus: jawabanmu sudah tersimpan di HP dan akan terkirim otomatis begitu internet tersambung. Jangan logout atau hapus aplikasi sampai tersambung, dan lapor ke pengawas.";
   async function kirim(otomatis){
     if(!aktif)return;$("ovKirim").hidden=true;
     const ts=FV.serverTimestamp();
     // Kirim pertama (PG): lanjut ke tahap essay bila ada essay dan waktu masih ada.
     if(!otomatis&&tahap==="pg"&&soal?.essay?.length){
       clearTimeout(syncT);syncT=null;kotor=0;
-      try{await pRef.update({jawaban:{...jaw},ragu:[...ragu],status:"essay",kirimPG:ts,terakhir:ts});P.status="essay";hapusLokal();}catch(e){}
+      let ok=true;try{ok=await tungguServer(pRef.update({jawaban:{...jaw},ragu:[...ragu],status:"essay",kirimPG:ts,terakhir:ts}).then(hapusLokal));P.status="essay";}catch(e){}
+      if(!ok)LT.toast("Internet putus. Jawaban PG tersimpan di HP dan terkirim otomatis saat tersambung.","gagal");
       return masukEssay();
     }
-    if(tahap==="essay"&&isUH())await simpanSemuaEssay();
+    if(tahap==="essay"&&isUH())await tungguServer(simpanSemuaEssay());
     aktif=false;
     clearTimeout(syncT);syncT=null;kotor=0;
-    try{await pRef.update({...(tahap==="pg"?{jawaban:{...jaw},ragu:[...ragu]}:{}),status:"selesai",kirim:ts,terakhir:ts});hapusLokal();}catch(e){}
-    keluarUjian();info("✅",otomatis?"Waktu habis, ujian selesai":"Ujian selesai",(soal?.essay?.length?(isUH()?"":"Kumpulkan lembar essay ke pengawas. "):"")+(isUH()&&soal?.essay?.length?"Nilai muncul setelah guru memeriksa essay.":"Nilai muncul setelah guru menutup sesi."),false,ringkasan());
+    let ok=true;try{ok=await tungguServer(pRef.update({...(tahap==="pg"?{jawaban:{...jaw},ragu:[...ragu]}:{}),status:"selesai",kirim:ts,terakhir:ts}).then(hapusLokal));}catch(e){}
+    keluarUjian();info("✅",otomatis?"Waktu habis, ujian selesai":"Ujian selesai",(soal?.essay?.length?(isUH()?"":"Kumpulkan lembar essay ke pengawas. "):"")+(isUH()&&soal?.essay?.length?"Nilai muncul setelah guru memeriksa essay.":"Nilai muncul setelah guru menutup sesi.")+(ok?"":CATATAN_PUTUS),false,ringkasan());
   }
   async function selesaiAkhir(){
-    if(!aktif)return;if(isUH())await simpanSemuaEssay();aktif=false;
-    try{await pRef.update({status:"selesai",kirim:FV.serverTimestamp(),terakhir:FV.serverTimestamp()});}catch(e){}
-    keluarUjian();info("✅","Ujian selesai",isUH()?"Nilai muncul setelah guru memeriksa jawaban essay.":"Kumpulkan lembar essay ke pengawas. Nilai PG muncul setelah guru menutup sesi.",false,ringkasan());
+    if(!aktif)return;if(isUH())await tungguServer(simpanSemuaEssay());aktif=false;
+    let ok=true;try{ok=await tungguServer(pRef.update({status:"selesai",kirim:FV.serverTimestamp(),terakhir:FV.serverTimestamp()}));}catch(e){}
+    keluarUjian();info("✅","Ujian selesai",(isUH()?"Nilai muncul setelah guru memeriksa jawaban essay.":"Kumpulkan lembar essay ke pengawas. Nilai PG muncul setelah guru menutup sesi.")+(ok?"":CATATAN_PUTUS),false,ringkasan());
   }
   async function masukEssay(){
     tahap="essay";$("tahapPG").hidden=true;$("tahapEssay").hidden=false;$("bGrid").hidden=true;$("bEss").hidden=true;
