@@ -47,6 +47,9 @@ h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
 .tesbunyi.lolos{background:#E8F6EE;border-color:#BFE3CF}.tesbunyi.lolos p,.tesbunyi.lolos .btn,.tesbunyi.lolos .tbPilih{display:none}
 .tbPilih{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.tbPilih button{font:inherit;font-weight:800;font-size:18px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
 .tbMsg{font-size:13.5px!important;margin:8px 0 0!important}
+.idk{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}.idk b{display:block;margin-bottom:4px}
+.idk label{display:block;font-size:14px;font-weight:600;margin:8px 0 4px}.idk input,.idk select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.idk.salah input,.idk.salah select{border-color:var(--danger)}
 .pin{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px}.pin summary{font-weight:700;cursor:pointer;color:var(--blue-d)}.pin ol{margin:8px 0 0;padding-left:20px;color:var(--muted)}
 .wmUjian{position:fixed;inset:0;pointer-events:none;z-index:4;background-repeat:repeat;opacity:1}
 .rules{margin:0 0 16px;padding-left:20px;color:var(--muted);font-size:15px}
@@ -160,6 +163,13 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
       <ol><li>Buka <b>Pengaturan</b> → <b>Aksesibilitas</b> → <b>Akses Terpandu</b> → aktifkan dan buat kode sandi.</li>
       <li>Buka Limatest, lalu tekan tombol samping (atau tombol Home) <b>3 kali</b> → <b>Mulai</b>.</li>
       <li>Setelah ujian selesai, tekan tombol samping 3 kali lagi dan masukkan kode sandi.</li></ol></details>
+    <div class="idk">
+      <b>🪪 Pastikan ini akunmu</b>
+      <label for="idNama">Ketik nama lengkapmu</label>
+      <input id="idNama" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Nama lengkap sesuai akun">
+      <label for="idKelas">Pilih kelasmu</label>
+      <select id="idKelas"></select>
+    </div>
     <label for="tok" style="font-weight:600;display:block;margin-bottom:6px">Token dari pengawas</label>
     <input class="tok" id="tok" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
     <div style="display:grid;gap:10px;margin-top:14px"><button class="btn" id="masuk">Masuk ujian</button><button class="btn ghost" id="kembali">Kembali</button></div>
@@ -392,7 +402,7 @@ function mediaHtml(list){
     try{const p=await pRef.get();if(p.exists)return lanjut(p.data());}catch(err){}
     $("tMapel").textContent=namaUjian(S);$("tEssay").hidden=!S.jumlahEssay;$("tEssay").textContent=S.jenis==="UH"?"Soal essay dijawab dengan mengetik di aplikasi setelah PG dikirim.":"Soal essay dikerjakan di lembar jawaban kertas.";$("tInfo").textContent=`${jadwalTeks(S)} · ${S.jumlahPG?S.jumlahPG+" soal pilihan ganda":""}${S.jumlahPG&&S.jumlahEssay?" + ":""}${S.jumlahEssay?S.jumlahEssay+" essay":""}`;
     $("tBatas").textContent=`Batas pelanggaran ${S.batasPelanggaran} kali. Setelah itu ujian terkunci dan harus dibuka pengawas.`;
-    $("tok").value="";$("tMsg").textContent="";show("vToken");$("tok").focus();
+    $("tok").value="";$("tMsg").textContent="";isiIdentitas();show("vToken");$("idNama").focus();
   };
   $("kembali").onclick=()=>show("vPilih");
   $("linkBtn").onclick=async()=>{
@@ -423,8 +433,24 @@ function mediaHtml(list){
   $("tbPilih").onclick=e=>{const b=e.target.closest("button[data-n]");if(!b||!tbJumlah)return;
     if(+b.dataset.n===tbJumlah){tbLolos=true;try{sessionStorage.setItem("limatest_tesbunyi","1");}catch(e){}tbTampil();$("tbMsg").textContent="";}
     else{tbJumlah=0;$("tbPilih").hidden=true;$("tbMsg").textContent="Belum tepat. Pastikan mode senyap mati dan volume besar, lalu putar ulang.";}};
+  // konfirmasi identitas: nama & kelas harus sama dengan akun (huruf besar/kecil, spasi & tanda baca diabaikan)
+  const rapiNama=t=>String(t||"").replace(/\(.*?\)/g,"").toLowerCase().normalize("NFD").replace(/[^a-z]/g,"");
+  function isiIdentitas(){
+    $("idNama").value="";$(".idk")?.classList?.remove?.("salah");
+    const ks=[];for(const j of [7,8,9])for(const h of "ABCDEFGHIJ")ks.push(j+h);if(me?.kelas==="9K")ks.push("9K");
+    $("idKelas").innerHTML='<option value="">- pilih kelas -</option>'+ks.map(k=>`<option>${k}</option>`).join("");
+  }
+  function cekIdentitas(){
+    const okNama=rapiNama($("idNama").value)===rapiNama(me?.nama),okKelas=$("idKelas").value===String(me?.kelas||"");
+    document.querySelector(".idk").classList.toggle("salah",!(okNama&&okKelas));
+    if(!okNama&&!okKelas){$("tMsg").textContent="Nama dan kelas tidak sesuai dengan akun ini. Ulangi. Kalau ini bukan akunmu, lapor ke pengawas.";return false;}
+    if(!okNama){$("tMsg").textContent="Nama tidak sesuai dengan akun ini. Ketik ulang nama lengkapmu.";$("idNama").value="";$("idNama").focus();return false;}
+    if(!okKelas){$("tMsg").textContent="Kelas tidak sesuai dengan akun ini. Pilih ulang kelasmu.";$("idKelas").value="";return false;}
+    return true;
+  }
   $("masuk").onclick=()=>{
     if(!tbLolos){$("tMsg").textContent="Lakukan tes suara dulu di atas.";$("tesBunyi").scrollIntoView({behavior:"smooth",block:"center"});return;}
+    if(!cekIdentitas())return;
     tokenInput=$("tok").value.trim().toUpperCase();
     if(tokenInput.length!==6){$("tMsg").textContent="Token terdiri dari 6 karakter.";return;}
     $("masuk").disabled=true;$("tMsg").textContent="";
