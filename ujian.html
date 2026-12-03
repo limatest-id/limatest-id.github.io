@@ -437,7 +437,7 @@ function mediaHtml(list){
   const rapiNama=t=>String(t||"").replace(/\(.*?\)/g,"").toLowerCase().normalize("NFD").replace(/[^a-z]/g,"");
   function isiIdentitas(){
     $("idNama").value="";$(".idk")?.classList?.remove?.("salah");
-    const ks=[];for(const j of [7,8,9])for(const h of "ABCDEFGHIJ")ks.push(j+h);if(me?.kelas==="9K")ks.push("9K");
+    const jj=(String(me?.kelas||"").match(/^\d+/)||["9"])[0],ks=[..."ABCDEFGHIJ"].map(h=>jj+h);if(me?.kelas==="9K")ks.push("9K");
     $("idKelas").innerHTML='<option value="">- pilih kelas -</option>'+ks.map(k=>`<option>${k}</option>`).join("");
   }
   function cekIdentitas(){
