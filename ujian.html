@@ -552,7 +552,8 @@ function mediaHtml(list){
     $("ovMulai").hidden=true;
     try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}
     try{wake=await navigator.wakeLock?.request("screen");}catch(e){}
-    try{await pRef.update({perangkat:dev,terakhir:FV.serverTimestamp()});}catch(e){}
+    // hemat kuota: perangkat sudah tercatat saat masuk; tulis ulang hanya bila HP direset pengawas
+    if(P?.perangkat!==dev){try{await pRef.update({perangkat:dev,terakhir:FV.serverTimestamp()});P.perangkat=dev;}catch(e){}}
     $("pre").hidden=true;$("vUjian").hidden=false;$("uMapel").textContent=S.mapel;$("bEss").hidden=!soal?.essay?.length;
     history.pushState({u:1},"");aktif=true;lastV=sekarang();
     $("uMapel").textContent=namaUjian(S);$("essNote").textContent=isUH()?"Ketik jawaban di kotak bawah tiap soal. Jawaban tersimpan otomatis.":"Tulis jawaban di lembar kertas. Tetap di halaman ini sampai selesai.";
