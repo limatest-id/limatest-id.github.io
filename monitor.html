@@ -78,6 +78,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <button class="hd ya" id="hadirSemua" type="button" style="padding:8px 14px">✓ Hadir semua</button>
       <div style="flex:1"></div>
       <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer"><input type="checkbox" id="bunyiOn" checked style="width:18px;height:18px"> 🔔 Bunyi saat ada pelanggaran</label>
+      <select id="perpMnt" style="min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--card,#fff);color:var(--ink)"><option value="10">+10 menit</option><option value="15">+15 menit</option><option value="30">+30 menit</option><option value="60">+60 menit</option></select>
+      <button class="btn ghost" id="perp" type="button">⏱ Perpanjang waktu</button>
       <button class="btn ok" id="nilai">Nilai &amp; tutup sesi</button>
       <button class="btn" id="terbit" hidden>Terbitkan nilai ke peserta didik</button>
       <button class="btn" id="buka" hidden title="Hanya nilai pilihan ganda">Tampilkan nilai ke peserta didik (hanya pilihan ganda)</button>
@@ -257,6 +259,17 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   };
 
   // ---------- penilaian ----------
+  // perpanjang batas akhir sesi (dihitung dari batas lama, atau dari sekarang kalau sudah lewat); peserta didik yang sedang mengerjakan ikut berubah langsung
+  $("perp").onclick=async()=>{
+    if(S?.status==="selesai"){LT.toast?.("Sesi sudah ditutup, tidak bisa diperpanjang.");return;}
+    const mnt=+$("perpMnt").value,dasar=Math.max(S.jadwalSelesai?.toMillis?.()||0,Date.now()),baru=new Date(dasar+mnt*60000);
+    $("perp").disabled=true;
+    try{await sesiRef.update({jadwalSelesai:firebase.firestore.Timestamp.fromDate(baru)});
+      LT.toast?.("Waktu diperpanjang sampai "+baru.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}).replace(":","."));
+      $("info").textContent=$("info").textContent.replace(/\d{2}[.:]\d{2}(?= ·)/,baru.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}).replace(":","."));
+    }catch(e){LT.toast?.("Gagal memperpanjang: "+(e.code||e.message));}
+    $("perp").disabled=false;
+  };
   $("nilai").onclick=async()=>{
     if(UHE){if(!await LT.konfirmasi("Tutup sesi & hitung PG?","Peserta didik yang masih mengerjakan langsung dihentikan. Nilai belum terlihat peserta didik sampai kamu menekan Terbitkan nilai.","Tutup sesi"))return;}
     else if(!await LT.konfirmasi("Nilai & tutup sesi?","Peserta didik yang masih mengerjakan langsung dihentikan. Nilai PG dihitung. Tips hemat kuota di pekan ujian: tekan setelah pukul 15.00 atau besok harinya. Peserta didik bisa melihatnya 3 minggu setelah ujian, atau lebih cepat lewat tombol Tampilkan nilai.","Nilai sekarang"))return;
