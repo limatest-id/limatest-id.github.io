@@ -166,7 +166,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
   function waToken(r){
     const tk=tokens[r.id];if(!tk)return "";
     const tgl=new Date(JM(r)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"});
-    const teks=`*Token ujian Limatest*\n${r.jenis==="UH"?(r.judul||"Ulangan Harian")+" - ":""}${r.mapel} - Kelas ${r.kelas.join(", ")}\n${tgl}, ${jam(JM(r))}-${jam(JS(r))}\n\nToken: *${tk}*\n\nLogin di https://limatest-id.github.io`;
+    const teks=`*Token ujian Limatest*\n${r.jenis==="UH"?(r.judul||"Ulangan Harian")+" - ":""}${r.mapel} - Kelas ${r.kelas.join(", ")}\n${tgl}, ${jam(JM(r))}-${jam(JS(r))}${r.waktuKerja?`\nWaktu mengerjakan: ${r.waktuKerja} menit sejak memasukkan token`:""}\n\nToken: *${tk}*\n\nLogin di https://limatest-id.github.io`;
     return `<a class="btn sm wa" href="https://wa.me/?text=${encodeURIComponent(teks)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path fill="none" stroke="#fff" stroke-width="2" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/><path fill="#fff" d="M9.1 7.6c.3 0 .5 0 .7.5l.8 1.9c.1.2 0 .5-.1.6l-.6.7c-.1.2-.2.3 0 .6.5.9 1.5 2 2.8 2.6.3.1.4.1.6-.1l.8-.9c.2-.2.4-.2.6-.1l1.8.9c.3.1.4.2.4.4 0 .7-.5 1.6-1.4 1.8-.9.2-2.2 0-4.1-1.1-2.2-1.4-3.4-3.4-3.6-4.3-.3-1.3.4-2.2.9-2.5.1-.1.3-.2.6-.2z"/></svg>Bagikan ke WA</a>`;
   }
   function gambarDaftar(){
