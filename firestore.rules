@@ -87,6 +87,9 @@ service cloud.firestore {
     }
     match /kunciJawaban/{id} { allow read, write: if guru(); }
 
+    // Kehadiran harian per kelas (dicentang guru/pengawas di monitor)
+    match /hadirHarian/{id} { allow read, write: if guru(); }
+
     // ---------- Sesi ujian ----------
     match /sesi/{sid} {
       allow read: if masuk();
