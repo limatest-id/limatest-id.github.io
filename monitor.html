@@ -48,6 +48,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .mini i{display:block;height:100%;background:var(--ok)}
 .pel{color:var(--danger);font-weight:700}
 .hd{font:inherit;font-size:13px;font-weight:700;border-radius:99px;padding:3px 10px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--muted);white-space:nowrap}
+.hdo{display:block;font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap}
 .hd.ya{background:#E8F6EE;border-color:#BFE3CF;color:#1E7A50}.hd.cek{background:color-mix(in srgb,var(--danger) 14%,#fff);border-color:var(--danger);color:var(--danger)}
 .msg{color:var(--danger);font-size:15px}
 .es{border-top:1px solid var(--line);padding:14px 0}.es:first-child{border-top:0}
@@ -74,7 +75,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <select id="fKelas"><option value="">Semua kelas</option></select>
       <select id="fStatus"><option value="">Semua status</option><option value="mengerjakan">Mengerjakan PG</option><option value="essay">Tahap essay</option><option value="selesai">Selesai</option><option value="terkunci">Terkunci</option><option value="belum">Belum masuk</option></select>
       <input type="search" id="cari" placeholder="Cari nama / NISN">
-      <button class="hd ya" id="hadirSemua" type="button" hidden style="padding:8px 14px">✓ Hadir semua</button>
+      <button class="hd ya" id="hadirSemua" type="button" style="padding:8px 14px">✓ Hadir semua</button>
       <div style="flex:1"></div>
       <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer"><input type="checkbox" id="bunyiOn" checked style="width:18px;height:18px"> 🔔 Bunyi saat ada pelanggaran</label>
       <button class="btn ok" id="nilai">Nilai &amp; tutup sesi</button>
@@ -135,7 +136,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       let snap=await db.collection("users").doc(u.uid).get();
       if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists)snap=await db.collection("users").doc(m.data().uid).get();}
       const me=snap.data();if(!me||!["guru","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
-      isAdmin=me.peran==="admin";$("hadirSemua").hidden=!isAdmin;
+      namaSaya=LT.sapaan(me);
       const sd=await sesiRef.get();if(!sd.exists){$("gateMsg").textContent="Sesi tidak ditemukan.";return;}
       S=sd.data();
       $("judul").textContent=`${S.jenis==="UH"?(S.judul||"Ulangan Harian")+" · ":""}${S.mapel} · Kelas ${S.jenjang}`;
@@ -161,7 +162,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     }catch(e){$("gateMsg").textContent="Gagal: "+(e.code||e.message);}
   });
 
-  let rowsTampil=[],isAdmin=false;
+  let rowsTampil=[],namaSaya="";
   function baris(){
     const ids=new Set([...siswa.keys(),...peserta.keys()]),out=[];
     for(const id of ids){const s=siswa.get(id)||{},p=peserta.get(id);
@@ -179,7 +180,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     rows.sort((a,b)=>{const x=a[sortK],y=b[sortK];return (x>y?1:x<y?-1:a.nama.localeCompare(b.nama))*sortDir;});
     const now=Date.now();
     $("tb").innerHTML=rows.map((r,i)=>`<tr><td class="n">${i+1}</td><td>${esc(r.nama)}<br><small style="color:var(--muted)">${esc(r.nisn)}</small></td><td>${esc(r.kelas)}</td>
-      <td>${r.p&&!isAdmin?`<span class="hd ${r.hadir?"ya":"cek"}" style="cursor:default">${r.hadir?"✓ Hadir":"⚠ Cek"}</span>`:r.p?`<button class="hd ${r.hadir?"ya":"cek"}" data-a="hadir" data-id="${r.id}" title="${r.hadir?"Ketuk untuk membatalkan":"Mengerjakan tapi belum dicek hadir di ruangan"}">${r.hadir?"✓ Hadir":"⚠ Cek"}</button>`:'<span class="sub" style="font-size:12px">-</span>'}</td>
+      <td>${r.p?`<button class="hd ${r.hadir?"ya":"cek"}" data-a="hadir" data-id="${r.id}" title="${r.hadir?"Ketuk untuk membatalkan":"Mengerjakan tapi belum dicek hadir di ruangan"}">${r.hadir?"✓ Hadir":"⚠ Cek"}</button>${r.hadir&&r.p.hadirOleh?`<small class="hdo">oleh ${esc(r.p.hadirOleh)}</small>`:""}`:'<span class="sub" style="font-size:12px">-</span>'}</td>
       <td><span class="tag t-${r.status}">${({belum:"belum masuk",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[r.status]||r.status}</span></td>
       <td><span class="mini"><i style="width:${S.jumlahPG?r.dijawab/S.jumlahPG*100:0}%"></i></span>${r.dijawab}/${S.jumlahPG}</td>
       <td class="n ${r.pelanggaran?"pel":""}">${r.pelanggaran}</td><td class="n">${r.nilai??"-"}</td>
@@ -225,7 +226,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const ids=rowsTampil.filter(r=>r.p&&!r.hadir).map(r=>r.id);
     if(!ids.length)return LT.toast("Semua yang tampil sudah ditandai hadir","ok");
     if(!await LT.konfirmasi(`Tandai ${ids.length} peserta didik hadir?`,"Pastikan mereka semua memang ada di ruangan. Yang tidak ada bisa diketuk lagi untuk membatalkan.","Ya, hadir semua"))return;
-    try{for(let i=0;i<ids.length;i+=400){const b=db.batch();ids.slice(i,i+400).forEach(id=>b.update(sesiRef.collection("peserta").doc(id),{hadir:true}));await b.commit();}
+    try{for(let i=0;i<ids.length;i+=400){const b=db.batch();ids.slice(i,i+400).forEach(id=>b.update(sesiRef.collection("peserta").doc(id),{hadir:true,hadirOleh:namaSaya,hadirJam:FV.serverTimestamp()}));await b.commit();}
       LT.toast(ids.length+" peserta didik ditandai hadir","ok");}catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
   };
   $("tb").onclick=async e=>{
@@ -234,7 +235,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     try{
       if(b.dataset.a==="buka"){const p=peserta.get(b.dataset.id);await ref.update({status:p?.kirimPG?"essay":"mengerjakan",dibukaGuru:FV.increment(1)});}
       if(b.dataset.a==="reset")await ref.update({perangkat:null});
-      if(b.dataset.a==="hadir"){const p=peserta.get(b.dataset.id);await ref.update({hadir:!p?.hadir});b.disabled=false;return;}
+      if(b.dataset.a==="hadir"){const p=peserta.get(b.dataset.id);await ref.update(p?.hadir?{hadir:false,hadirOleh:FV.delete(),hadirJam:FV.delete()}:{hadir:true,hadirOleh:namaSaya,hadirJam:FV.serverTimestamp()});b.disabled=false;return;}
       b.textContent="✓";
     }catch(err){b.textContent="Gagal";}
   };

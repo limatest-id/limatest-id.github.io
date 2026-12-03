@@ -111,10 +111,8 @@ service cloud.firestore {
               && request.resource.data.status == 'mengerjakan'
               && request.resource.data.token
                    == get(/databases/$(database)/documents/sesi/$(sid)/rahasia/token).data.token
-              && !request.resource.data.keys().hasAny(['nilai', 'jumlahBenar', 'skorEssay', 'totalEssay', 'hadir', 'urutanSoal', 'urutanOpsi']));
-        // tanda hadir hanya boleh diubah admin/panitia
-        allow update: if admin()
-          || (guru() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['hadir']))
+              && !request.resource.data.keys().hasAny(['nilai', 'jumlahBenar', 'skorEssay', 'totalEssay', 'hadir', 'hadirOleh', 'hadirJam', 'urutanSoal', 'urutanOpsi']));
+        allow update: if guru()
           || (siswa() && request.auth.uid == uid && sesiBerjalanUntukSaya(sid)
               && !(resource.data.status in ['selesai', 'terkunci'])
               // Setelah PG dikirim (tahap essay), jawaban PG terkunci dan tidak bisa kembali ke tahap PG.
@@ -123,7 +121,7 @@ service cloud.firestore {
                       && request.resource.data.status != 'mengerjakan'))
               && request.resource.data.pelanggaran >= resource.data.pelanggaran
               && !request.resource.data.diff(resource.data).affectedKeys()
-                   .hasAny(['nilai', 'jumlahBenar', 'token', 'mulai', 'skorEssay', 'totalEssay', 'hadir'])
+                   .hasAny(['nilai', 'jumlahBenar', 'token', 'mulai', 'skorEssay', 'totalEssay', 'hadir', 'hadirOleh', 'hadirJam'])
               // urutan soal & opsi diisi sekali saja (setelah token benar), tidak bisa diubah lagi
               && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['urutanSoal', 'urutanOpsi'])
                   || !('urutanSoal' in resource.data)));
