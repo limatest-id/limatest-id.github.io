@@ -414,7 +414,7 @@ function mediaHtml(list){
   function muatNilai(){
     db.collection("hasil").where("uid","==",user.uid).where("terbuka","==",true).onSnapshot(snap=>{
       const r=[];snap.forEach(d=>r.push(d.data()));r.sort((a,b)=>(b.tanggal?.toMillis?.()||0)-(a.tanggal?.toMillis?.()||0));
-      $("riwayat").innerHTML=r.length?r.map(x=>`<div class="card" style="margin:0;display:flex;align-items:center;gap:12px"><div style="flex:1"><b>${esc((x.jenis==="UH"?(x.judul||"UH")+" · ":"")+x.mapel)}</b><br><small style="color:var(--muted)">${esc(x.periode)}${x.jumlahPG?` · pilihan ganda ${x.jumlahBenar}/${x.jumlahPG} benar`:""}${x.skorEssay!=null?` · essay ${x.skorEssay}/${x.maksEssay}`:""}</small></div><b style="font-size:28px">${esc(x.nilai)}</b></div>`).join(""):'<p class="sub">Belum ada nilai.</p>';
+      $("riwayat").innerHTML=r.length?r.map(x=>`<div class="card" style="margin:0;display:flex;align-items:center;gap:12px"><div style="flex:1"><b>${esc((x.jenis==="UH"?(x.judul||"UH")+" · ":"")+x.mapel)}</b><br><small style="color:var(--muted)">${esc(x.periode)}${x.jumlahPG?` · pilihan ganda ${x.jumlahBenar}/${x.jumlahPG} benar`:""}${x.skorEssay!=null?` · essay ${x.skorEssay}/${x.maksEssay}`:""}${x.tanpaEssay?` · <b style="color:#9A5B00">nilai pilihan ganda saja, belum termasuk essay</b>`:""}</small></div><b style="font-size:28px">${esc(x.nilai)}</b></div>`).join(""):'<p class="sub">Belum ada nilai.</p>';
     },()=>{});
   }
   $("daftar").onclick=async e=>{

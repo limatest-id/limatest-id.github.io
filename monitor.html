@@ -166,8 +166,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       dengarHadir();
       sesiRef.onSnapshot(d=>{S=d.data();$("unduh").disabled=!S.dinilai;
         $("nilai").textContent=UHE?(S.dinilai?"Hitung ulang (belum terbit)":"Tutup sesi & hitung PG"):(S.dinilai?"Nilai ulang":"Nilai & tutup sesi");
-        $("terbit").hidden=!UHE;$("buka").hidden=UHE||!S.dinilai;$("buka").disabled=!!S.nilaiTerbuka;
-        $("buka").textContent=S.nilaiTerbuka?"✓ Nilai PG sudah terlihat peserta didik":"Tampilkan nilai ke peserta didik (hanya pilihan ganda)";$("terbit").textContent=S.terbit?"Terbitkan ulang nilai":"Terbitkan nilai ke peserta didik";
+        $("terbit").hidden=!UHE;$("buka").hidden=!S.dinilai||(UHE&&!!S.terbit);$("buka").disabled=!!S.nilaiTerbuka;
+        $("buka").textContent=S.nilaiTerbuka?"✓ Nilai PG sudah terlihat peserta didik":UHE?"Tampilkan nilai PG dulu (essay menyusul)":"Tampilkan nilai ke peserta didik (hanya pilihan ganda)";$("terbit").textContent=S.terbit?"Terbitkan ulang nilai":"Terbitkan nilai ke peserta didik";
         if(UHE&&document.activeElement!==$("maksE"))$("maksE").value=S.maksEssay||10;});
       if(UHE){$("essCard").hidden=false;
         try{soalE=(await sesiRef.collection("paket").doc("soal").get()).data()?.essay||[];}catch(e){soalE=[];}
@@ -296,15 +296,16 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   const TIGA_MINGGU=21*864e5;
   const tglBuka=()=>new Date((S.jadwalMulai?.toMillis?.()||Date.now())+TIGA_MINGGU);
   $("buka").onclick=async()=>{
-    if(!await LT.konfirmasi("Tampilkan nilai ke peserta didik?","Peserta didik langsung bisa melihat nilai pilihan ganda di akunnya. Nilai essay tidak termasuk.","Tampilkan"))return;
+    if(!await LT.konfirmasi("Tampilkan nilai ke peserta didik?",UHE?"Peserta didik langsung melihat nilai pilihan ganda dengan catatan \"belum termasuk essay\". Setelah essay dinilai, tekan Terbitkan nilai untuk nilai akhir.":"Peserta didik langsung bisa melihat nilai pilihan ganda di akunnya. Nilai essay tidak termasuk.","Tampilkan"))return;
     const b=$("buka");b.disabled=true;
     try{const q=await db.collection("hasil").where("sesi","==",sid).get();
-      for(let i=0;i<q.docs.length;i+=400){const bt=db.batch();q.docs.slice(i,i+400).forEach(d=>bt.update(d.ref,{terbuka:true,tungguBuka:FV.delete()}));await bt.commit();}
+      for(let i=0;i<q.docs.length;i+=400){const bt=db.batch();q.docs.slice(i,i+400).forEach(d=>{const x=d.data();bt.update(d.ref,UHE?{nilai:Math.round((x.jumlahBenar||0)/(x.jumlahPG||1)*1000)/10,terbuka:true,tanpaEssay:true,skorEssay:FV.delete(),maksEssay:FV.delete(),tungguBuka:FV.delete()}:{terbuka:true,tungguBuka:FV.delete()});});await bt.commit();}
       await sesiRef.update({nilaiTerbuka:true});LT.toast("Nilai pilihan ganda sudah terlihat peserta didik","ok");}
     catch(e){b.disabled=false;LT.toast("Gagal: "+(e.code||e.message),"gagal");}
   };
   async function hitung(terbuka,b){
     if(!UHE)terbuka=!!S.nilaiTerbuka;
+    const pgSaja=UHE&&!terbuka&&!!S.nilaiTerbuka;   // nilai PG sudah dibuka lebih dulu: tetap tampil tanpa essay
     b.disabled=true;$("nMsg").textContent="Menilai…";
     try{
       let kunci=(await db.collection("kunciJawaban").doc(S.bankSoal).get()).data()?.kunci;
@@ -317,10 +318,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         for(const [uid,p] of ps.slice(i,i+200)){
           const j=p.jawaban||{};let benar=0;kunci.forEach((k,qi)=>{if(j[qi]===k)benar++;});
           const sE=uh?Math.min(mE,totalE(p)):0,penyebut=kunci.length+mE;
-          const nilai=penyebut?Math.round((benar+sE)/penyebut*1000)/10:0;
+          const nilai=pgSaja?(kunci.length?Math.round(benar/kunci.length*1000)/10:0):(penyebut?Math.round((benar+sE)/penyebut*1000)/10:0);
           batch.update(sesiRef.collection("peserta").doc(uid),{nilai,jumlahBenar:benar,...(uh&&mE?{totalEssay:sE}:{})});
           batch.set(db.collection("hasil").doc(sid+"_"+uid),{uid,sesi:sid,mapel:S.mapel,periode:S.periode||"",jenis:S.jenis||"PTS",judul:S.judul||"",jenjang:S.jenjang,kelas:p.kelas,nama:p.nama,nisn:p.nisn||"",
-            nilai,jumlahBenar:benar,jumlahPG:kunci.length,...(uh&&mE?{skorEssay:sE,maksEssay:mE}:{}),terbuka,...(!uh&&!terbuka?{tungguBuka:firebase.firestore.Timestamp.fromDate(tglBuka())}:{tungguBuka:FV.delete()}),tanggal:S.jadwalMulai||null,dinilai:ts});
+            nilai,jumlahBenar:benar,jumlahPG:kunci.length,...(uh&&mE&&!pgSaja?{skorEssay:sE,maksEssay:mE}:{}),...(pgSaja?{tanpaEssay:true}:{}),terbuka:terbuka||pgSaja,...(!uh&&!terbuka?{tungguBuka:firebase.firestore.Timestamp.fromDate(tglBuka())}:{tungguBuka:FV.delete()}),tanggal:S.jadwalMulai||null,dinilai:ts});
         }
         await batch.commit();
       }
