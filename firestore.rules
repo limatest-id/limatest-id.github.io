@@ -92,9 +92,10 @@ service cloud.firestore {
       allow read: if masuk();
       allow write: if guru();
 
-      // Salinan soal tanpa kunci; siswa hanya bisa membaca saat sesinya berjalan.
+      // Salinan soal tanpa kunci; siswa hanya bisa membaca saat sesinya berjalan DAN sudah masuk dengan token benar.
       match /paket/{doc} {
-        allow read: if guru() || (siswa() && sesiBerjalanUntukSaya(sid));
+        allow read: if guru() || (siswa() && sesiBerjalanUntukSaya(sid)
+          && exists(/databases/$(database)/documents/sesi/$(sid)/peserta/$(request.auth.uid)));
         allow write: if guru();
       }
 
@@ -110,7 +111,7 @@ service cloud.firestore {
               && request.resource.data.status == 'mengerjakan'
               && request.resource.data.token
                    == get(/databases/$(database)/documents/sesi/$(sid)/rahasia/token).data.token
-              && !request.resource.data.keys().hasAny(['nilai', 'jumlahBenar', 'skorEssay', 'totalEssay']));
+              && !request.resource.data.keys().hasAny(['nilai', 'jumlahBenar', 'skorEssay', 'totalEssay', 'hadir', 'urutanSoal', 'urutanOpsi']));
         allow update: if guru()
           || (siswa() && request.auth.uid == uid && sesiBerjalanUntukSaya(sid)
               && !(resource.data.status in ['selesai', 'terkunci'])
@@ -120,7 +121,10 @@ service cloud.firestore {
                       && request.resource.data.status != 'mengerjakan'))
               && request.resource.data.pelanggaran >= resource.data.pelanggaran
               && !request.resource.data.diff(resource.data).affectedKeys()
-                   .hasAny(['nilai', 'jumlahBenar', 'urutanSoal', 'urutanOpsi', 'token', 'mulai', 'skorEssay', 'totalEssay']));
+                   .hasAny(['nilai', 'jumlahBenar', 'token', 'mulai', 'skorEssay', 'totalEssay', 'hadir'])
+              // urutan soal & opsi diisi sekali saja (setelah token benar), tidak bisa diubah lagi
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['urutanSoal', 'urutanOpsi'])
+                  || !('urutanSoal' in resource.data)));
         allow delete: if guru();
       }
     }

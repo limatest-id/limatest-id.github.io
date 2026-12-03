@@ -47,6 +47,7 @@ h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
 .tesbunyi.lolos{background:#E8F6EE;border-color:#BFE3CF}.tesbunyi.lolos p,.tesbunyi.lolos .btn,.tesbunyi.lolos .tbPilih{display:none}
 .tbPilih{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.tbPilih button{font:inherit;font-weight:800;font-size:18px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
 .tbMsg{font-size:13.5px!important;margin:8px 0 0!important}
+.wajib{background:#EAF2FD;border:1px solid #BCD3F3;border-radius:12px;padding:12px 14px;margin:0 0 14px}.wajib b{display:block}.wajib p{margin:6px 0 10px;font-size:14px;color:var(--muted)}.wajib .btn{display:block;text-align:center;text-decoration:none}
 .idk{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}.idk b{display:block;margin-bottom:4px}
 .idk label{display:block;font-size:14px;font-weight:600;margin:8px 0 4px}.idk input,.idk select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 .idk.salah input,.idk.salah select{border-color:var(--danger)}
@@ -163,6 +164,12 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
       <ol><li>Buka <b>Pengaturan</b> → <b>Aksesibilitas</b> → <b>Akses Terpandu</b> → aktifkan dan buat kode sandi.</li>
       <li>Buka Limatest, lalu tekan tombol samping (atau tombol Home) <b>3 kali</b> → <b>Mulai</b>.</li>
       <li>Setelah ujian selesai, tekan tombol samping 3 kali lagi dan masukkan kode sandi.</li></ol></details>
+    <div class="wajib" id="wajibApp" hidden>
+      <b>📲 Di HP Android, ujian wajib lewat aplikasi Limatest</b>
+      <p>Aplikasi mengunci layar dan memblokir screenshot selama ujian. Kalau sudah terpasang, ketuk tombol biru. Kalau belum, unduh dulu lalu pasang.</p>
+      <a class="btn" id="bukaApp" href="#">Buka di aplikasi Limatest</a>
+      <a class="btn ghost" href="unduh/Limatest.apk" download style="margin-top:8px">⬇ Unduh aplikasi</a>
+    </div>
     <div class="idk">
       <b>🪪 Pastikan ini akunmu</b>
       <label for="idNama">Ketik nama lengkapmu</label>
@@ -296,11 +303,14 @@ function mediaHtml(list){
   // aplikasi Android Limatest v2 (bingkai asli): bisa sematkan layar, blokir screenshot, atur volume
   const APP=window.LimatestApp&&typeof window.LimatestApp.kunci==="function"?window.LimatestApp:null;
   let jedaSemat=0;
+  const EAR=()=>{try{return !!(APP&&typeof APP.earphone==="function"&&APP.earphone());}catch(e){return false;}};
+  const ANDROID=(()=>{const ua=navigator.userAgent;return /Android/i.test(ua)||navigator.userAgentData?.platform==="Android"||(/Linux/.test(ua)&&navigator.maxTouchPoints>1&&!/CrOS/.test(ua));})();
+  const WAJIB_APP=ANDROID&&!APP;
   const VIEWS=["vGate","vPilih","vProfil","vToken","vTunggu","vInfo"];
   {const ua=navigator.userAgent,sentuh=navigator.maxTouchPoints>1;
    const android=/Android/i.test(ua)||(navigator.userAgentData?.platform==="Android")||(/Linux/.test(ua)&&sentuh&&!/CrOS/.test(ua));
    const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&sentuh);
-   $("pinAndroid").hidden=!android||!!APP;$("pinIos").hidden=!ios;}
+   $("pinAndroid").hidden=true;$("pinIos").hidden=!ios;}
   const show=v=>{VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;};
   const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").textContent=icon;$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
     $("iLk").hidden=$("iRing").hidden=!ringkas;
@@ -402,7 +412,10 @@ function mediaHtml(list){
     try{const p=await pRef.get();if(p.exists)return lanjut(p.data());}catch(err){}
     $("tMapel").textContent=namaUjian(S);$("tEssay").hidden=!S.jumlahEssay;$("tEssay").textContent=S.jenis==="UH"?"Soal essay dijawab dengan mengetik di aplikasi setelah PG dikirim.":"Soal essay dikerjakan di lembar jawaban kertas.";$("tInfo").textContent=`${jadwalTeks(S)} · ${S.jumlahPG?S.jumlahPG+" soal pilihan ganda":""}${S.jumlahPG&&S.jumlahEssay?" + ":""}${S.jumlahEssay?S.jumlahEssay+" essay":""}`;
     $("tBatas").textContent=`Batas pelanggaran ${S.batasPelanggaran} kali. Setelah itu ujian terkunci dan harus dibuka pengawas.`;
-    $("tok").value="";$("tMsg").textContent="";isiIdentitas();show("vToken");$("idNama").focus();
+    $("tok").value="";$("tMsg").textContent="";isiIdentitas();show("vToken");
+    $("wajibApp").hidden=!WAJIB_APP;$("masuk").hidden=WAJIB_APP;
+    if(WAJIB_APP)$("bukaApp").href="intent://limatest-id.github.io/ujian.html#Intent;scheme=https;package=io.github.limatest_id.ujian;S.browser_fallback_url="+encodeURIComponent(location.origin+"/unduh/Limatest.apk")+";end";
+    else $("idNama").focus();
   };
   $("kembali").onclick=()=>show("vPilih");
   $("linkBtn").onclick=async()=>{
@@ -422,6 +435,7 @@ function mediaHtml(list){
   const tbTampil=()=>{$("tesBunyi").classList.toggle("lolos",tbLolos);if(tbLolos)$("tesBunyi").querySelector("b").textContent="✓ Suara HP terdengar";};
   tbTampil();
   $("tbPutar").onclick=()=>{
+    if(EAR()){$("tbMsg").textContent="🎧 Lepas earphone / headset Bluetooth dulu. Suara harus keluar dari speaker HP.";return;}
     try{APP?.volumeMaks();}catch(e){}
     bukaSuara();if(!actx){$("tbMsg").textContent="HP ini tidak bisa memutar suara. Lapor ke pengawas.";return;}
     tbJumlah=2+Math.floor(Math.random()*4);const t0=actx.currentTime+0.15;
@@ -449,6 +463,7 @@ function mediaHtml(list){
     return true;
   }
   $("masuk").onclick=()=>{
+    if(WAJIB_APP){$("tMsg").textContent="Buka lewat aplikasi Limatest.";return;}
     if(!tbLolos){$("tMsg").textContent="Lakukan tes suara dulu di atas.";$("tesBunyi").scrollIntoView({behavior:"smooth",block:"center"});return;}
     if(!cekIdentitas())return;
     tokenInput=$("tok").value.trim().toUpperCase();
@@ -473,11 +488,8 @@ function mediaHtml(list){
   async function gabung(){
     joining=true;
     try{
-      const ds=(await sesiRef.collection("paket").doc("soal").get()).data();soal=ds;
-      const acak=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-      const urutan=acak(ds.pg.map((_,i)=>i));
-      const uo=ds.pg.map(q=>{const bebas=q.opsi.map((o,i)=>i).filter(i=>!q.opsi[i].tetap),tetap=q.opsi.map((o,i)=>i).filter(i=>q.opsi[i].tetap);return acak(bebas).concat(tetap).join(",");});
-      const data={nama:me.nama,nisn:me.nisn,kelas:me.kelas,token:tokenInput,status:"mengerjakan",pelanggaran:0,urutanSoal:urutan,urutanOpsi:uo,
+      // lembar jawaban dibuat dulu dengan token; soal baru bisa dibaca setelah token terbukti benar
+      const data={nama:me.nama,nisn:me.nisn,kelas:me.kelas,token:tokenInput,status:"mengerjakan",pelanggaran:0,
         jawaban:{},ragu:[],perangkat:dev,mulai:FV.serverTimestamp(),terakhir:FV.serverTimestamp()};
       await pRef.set(data);
       lanjut({...data});
@@ -497,6 +509,12 @@ function mediaHtml(list){
     if(p.perangkat&&p.perangkat!==dev)return info("📱","Akun dipakai di perangkat lain","Satu akun hanya boleh dipakai di satu HP. Minta pengawas mereset perangkatmu bila perlu.");
     try{
       if(!soal)soal=(await sesiRef.collection("paket").doc("soal").get()).data();
+      if(!p.urutanSoal){
+        const acak=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+        const urutan=acak(soal.pg.map((_,i)=>i));
+        const uo=soal.pg.map(q=>{const bebas=q.opsi.map((o,i)=>i).filter(i=>!q.opsi[i].tetap),tetap=q.opsi.map((o,i)=>i).filter(i=>q.opsi[i].tetap);return acak(bebas).concat(tetap).join(",");});
+        await pRef.update({urutanSoal:urutan,urutanOpsi:uo});p.urutanSoal=urutan;p.urutanOpsi=uo;
+      }
       if(!unsubS)unsubS=sesiRef.onSnapshot(d=>{S={id:d.id,...d.data()};if(S.status==="selesai"){aktif=false;keluarUjian();info("🏁","Ujian sudah berakhir","Jawaban yang sudah kamu pilih tersimpan.");}});
       const sd=await sesiRef.get();if(sd.exists)S={id:sd.id,...sd.data()};
     }catch(e){return info("⚠️","Soal belum bisa dibuka",e.code==="permission-denied"?"Ujian belum dimulai atau sudah berakhir.":(e.code||e.message));}
@@ -525,6 +543,7 @@ function mediaHtml(list){
     if(APP){
       const m=$("mSemat");m.hidden=false;
       if(APP.ganda()){m.textContent="Tutup dulu layar terbagi / jendela mengambang, lalu ketuk Mulai lagi.";return;}
+      if(EAR()){m.textContent="🎧 Lepas earphone / headset Bluetooth dulu, lalu ketuk Mulai lagi.";return;}
       $("mOk").disabled=true;m.textContent="📌 Ketuk \"Sematkan\" / \"OK\" pada jendela yang muncul. HP akan terkunci di Limatest sampai ujian selesai.";
       const ok=await semat();$("mOk").disabled=false;
       if(!ok){m.textContent="HP belum disematkan, jadi ujian belum bisa dimulai. Ketuk Mulai lagi lalu pilih \"Sematkan\". Kalau jendelanya tidak muncul, aktifkan \"Sematkan aplikasi\" di Setelan HP.";return;}
@@ -740,8 +759,9 @@ function mediaHtml(list){
     return w<sw*0.85||(h<sh*0.6&&!ketik());};
   let kecilTadi=null;
   // di aplikasi: layar terbagi dilaporkan langsung oleh Android; sematan yang dilepas = pelanggaran
-  window.addEventListener("lt-app",e=>{if(aktif&&e.detail==="ganda")langgar("layar dibagi / jendela mengambang");});
+  window.addEventListener("lt-app",e=>{if(!aktif)return;if(e.detail==="ganda")langgar("layar dibagi / jendela mengambang");if(e.detail==="earphone")langgar("earphone / headset dipasang");});
   setInterval(()=>{if(!APP||!aktif)return;
+    if(EAR()&&$("ovWarn").hidden&&$("ovCek").hidden){langgar("earphone / headset dipasang");return;}
     if(APP.terkunci()){if(jedaSemat>sekarang()+3000)jedaSemat=sekarang()+3000;return;}
     if(sekarang()<jedaSemat||!$("ovWarn").hidden)return;
     langgar("sematan aplikasi dilepas");},1000);

@@ -5,7 +5,10 @@ import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.os.Build;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.WindowManager;
@@ -72,6 +75,11 @@ public class Utama extends Activity {
         return true;
       }
     });
+    // laporkan ke halaman saat earphone/headset (kabel, USB, Bluetooth) dipasang
+    AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+    if (am != null) am.registerAudioDeviceCallback(new AudioDeviceCallback() {
+      @Override public void onAudioDevicesAdded(AudioDeviceInfo[] d) { for (AudioDeviceInfo x : d) if (x.isSink() && earphoneJenis(x.getType())) { kirim("earphone"); break; } }
+    }, null);
     if (simpan != null) web.restoreState(simpan); else web.loadUrl(alamat(getIntent()));
   }
 
@@ -105,6 +113,21 @@ public class Utama extends Activity {
     if (web.canGoBack()) web.goBack(); else super.onBackPressed();
   }
 
+  static boolean earphoneJenis(int t) {
+    if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+      || t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) return true;
+    if (Build.VERSION.SDK_INT >= 26 && t == AudioDeviceInfo.TYPE_USB_HEADSET) return true;
+    if (Build.VERSION.SDK_INT >= 31 && (t == AudioDeviceInfo.TYPE_BLE_HEADSET || t == AudioDeviceInfo.TYPE_BLE_SPEAKER)) return true;
+    return false;
+  }
+
+  boolean adaEarphone() {
+    AudioManager a = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+    if (a == null) return false;
+    for (AudioDeviceInfo x : a.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) if (earphoneJenis(x.getType())) return true;
+    return false;
+  }
+
   void kirim(String ev) {
     if (web == null) return;
     web.post(() -> web.evaluateJavascript("window.dispatchEvent(new CustomEvent('lt-app',{detail:'" + ev + "'}))", null));
@@ -126,6 +149,7 @@ public class Utama extends Activity {
   /** Dipanggil dari JavaScript sebagai window.LimatestApp.xxx() */
   class Jembatan {
     @JavascriptInterface public String versi() { return "2"; }
+    @JavascriptInterface public boolean earphone() { return adaEarphone(); }
     @JavascriptInterface public void ulangi() { runOnUiThread(() -> web.loadUrl(gagalUrl)); }
     @JavascriptInterface public void kunci() { runOnUiThread(() -> { try { startLockTask(); } catch (Exception e) { } }); }
     @JavascriptInterface public void lepas() { runOnUiThread(() -> { try { stopLockTask(); } catch (Exception e) { } }); }

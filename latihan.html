@@ -282,6 +282,7 @@ header.appbar button.keluar{display:none}
   const diamkan=()=>{sirene?.stop();try{navigator.vibrate?.(0);}catch(e){}};
   const APP=window.LimatestApp&&typeof window.LimatestApp.kunci==="function"?window.LimatestApp:null;
   let jedaSemat=0;
+  const EAR=()=>{try{return !!(APP&&typeof APP.earphone==="function"&&APP.earphone());}catch(e){return false;}};
   // bunyi "tit" n kali; dipakai tes suara awal dan cek suara acak
   function tit(n){bukaSuara();if(!actx)return false;const t0=actx.currentTime+0.15;
     for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=1000;
@@ -289,7 +290,7 @@ header.appbar button.keluar{display:none}
       o.connect(g).connect(actx.destination);o.start(t0+i*0.55);o.stop(t0+i*0.55+0.32);}
     return true;}
   let tbJumlah=0,tbLolos=false;
-  $("tbPutar").onclick=()=>{try{APP?.volumeMaks();}catch(e){}
+  $("tbPutar").onclick=()=>{if(EAR()){$("tbMsg").textContent="🎧 Lepas earphone / headset Bluetooth dulu. Suara harus keluar dari speaker HP.";return;}try{APP?.volumeMaks();}catch(e){}
     tbJumlah=2+Math.floor(Math.random()*4);if(!tit(tbJumlah)){$("tbMsg").textContent="HP ini tidak bisa memutar suara.";return;}
     $("tbPilih").hidden=false;$("tbMsg").textContent="Berapa kali bunyi \"tit\" terdengar?";$("tbPutar").textContent="↻ Putar ulang (jumlahnya bisa berubah)";};
   $("tbPilih").onclick=e=>{const b=e.target.closest("button[data-n]");if(!b||!tbJumlah)return;
@@ -319,6 +320,7 @@ header.appbar button.keluar{display:none}
     if($("tok").value.trim().toUpperCase()!=="LATIH"){$("msg").textContent="Token salah. Token latihan: LATIH";return;}
     if(APP){
       if(APP.ganda()){$("msg").textContent="Tutup dulu layar terbagi / jendela mengambang.";return;}
+      if(EAR()){$("msg").textContent="🎧 Lepas earphone / headset Bluetooth dulu.";return;}
       $("mulai").disabled=true;$("msg").textContent="📌 Ketuk \"Sematkan\" / \"OK\" pada jendela yang muncul. HP terkunci di Limatest sampai latihan selesai.";
       const ok=await semat();$("mulai").disabled=false;
       if(!ok){$("msg").textContent="HP belum disematkan. Ketuk Mulai lagi lalu pilih \"Sematkan\". Kalau jendelanya tidak muncul, aktifkan \"Sematkan aplikasi\" di Setelan HP.";return;}
@@ -386,8 +388,8 @@ header.appbar button.keluar{display:none}
   const layarKecil=()=>{const sw=Math.min(screen.width,screen.height),sh=Math.max(screen.width,screen.height),w=Math.min(innerWidth,innerHeight),h=Math.max(innerWidth,innerHeight);return w<sw*0.85||(h<sh*0.6&&!ketik());};
   let kecilTadi=null;
   // di aplikasi Android: keyboard mengubah ukuran layar, jadi layar terbagi dilaporkan langsung oleh Android
-  window.addEventListener("lt-app",e=>{if(aktif&&e.detail==="ganda")langgar("layar dibagi / jendela mengambang");});
-  setInterval(()=>{if(!APP||!aktif)return;if(APP.terkunci()){if(jedaSemat>Date.now()+3000)jedaSemat=Date.now()+3000;return;}
+  window.addEventListener("lt-app",e=>{if(!aktif)return;if(e.detail==="ganda")langgar("layar dibagi / jendela mengambang");if(e.detail==="earphone")langgar("earphone / headset dipasang");});
+  setInterval(()=>{if(!APP||!aktif)return;if(EAR()&&$("ovWarn").hidden&&$("ovCek").hidden){langgar("earphone / headset dipasang");return;}if(APP.terkunci()){if(jedaSemat>Date.now()+3000)jedaSemat=Date.now()+3000;return;}
     if(Date.now()<jedaSemat||!$("ovWarn").hidden)return;langgar("sematan aplikasi dilepas");},1000);
   window.addEventListener("resize",()=>{if(APP)return;if(!aktif){kecilTadi=null;return;}const k=layarKecil();if(kecilTadi===null){kecilTadi=k;return;}if(k&&!kecilTadi)langgar("layar dibagi / jendela mengambang");kecilTadi=k;});
   let tanpaFokus=0;
