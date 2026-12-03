@@ -222,7 +222,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   // ---------- tab ----------
   let sibuk=false;
   const setMode=m=>{if(sibuk)return;$("tabS").setAttribute("aria-pressed",m==="siswa");$("tabG").setAttribute("aria-pressed",m==="guru");$("tabD").setAttribute("aria-pressed",m==="daftar");$("tabR").setAttribute("aria-pressed",m==="ruang");
-    $("daftarView").hidden=m!=="daftar";$("ruangView").hidden=m!=="ruang";$("unggahCard").hidden=m==="daftar"||m==="ruang";if(m==="ruang"){$("preview").hidden=true;$("rPeriode").textContent=Kartu.periode();if(!$("kTgl").value)$("kTgl").valueAsDate=new Date();muatAtur();isiPilihan();return;}if(m==="daftar"){$("preview").hidden=true;if(!daftar[$("dPeran").value])muatDaftar();return;}
+    $("daftarView").hidden=m!=="daftar";$("ruangView").hidden=m!=="ruang";$("unggahCard").hidden=m==="daftar"||m==="ruang";if(m==="ruang"){$("preview").hidden=true;$("rPeriode").textContent=Kartu.periode();if(!$("kTgl").value)$("kTgl").valueAsDate=new Date();muatAtur();isiPilihan();return;}if(m==="daftar"){$("preview").hidden=true;if(!daftar[$("dPeran").value])siapDaftar();return;}
     mode=m;rows=[];$("pwSiswaRow").hidden=true;
     $("pwGuruRow").hidden=m!=="guru";$("preview").hidden=true;$("file").value="";$("fname").textContent="";$("err").textContent="";};
   $("tabS").onclick=()=>setMode("siswa");$("tabG").onclick=()=>setMode("guru");$("tabD").onclick=()=>setMode("daftar");$("tabR").onclick=()=>setMode("ruang");
@@ -450,7 +450,14 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 
   // ---------- daftar akun ----------
   const daftar={};
+  // hemat kuota: daftar peserta didik (±1.050 data) baru dimuat saat admin menekan tombol
+  function siapDaftar(){
+    if($("dPeran").value!=="siswa")return muatDaftar();
+    $("dBody").innerHTML="";$("dMuat").textContent="Tampilkan daftar";
+    $("dInfo").textContent="Daftar peserta didik belum ditampilkan. Menampilkannya membaca ±1.050 data dari kuota harian, jadi saat pekan ujian buka seperlunya saja. Tekan \"Tampilkan daftar\".";
+  }
   async function muatDaftar(){
+    $("dMuat").textContent="Muat ulang";
     const p=$("dPeran").value;$("dInfo").textContent="Memuat…";$("dBody").innerHTML="";
     try{const snap=await (p==="guru"?db.collection("users").where("peran","in",["guru","admin"]):db.collection("users").where("peran","==",p)).get();daftar[p]=snap.docs.map(d=>({uid:d.id,...d.data()}));isiKelas();gambarDaftar();}
     catch(e){$("dInfo").textContent="Gagal memuat: "+(e.code||e.message);}
@@ -605,7 +612,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     }catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
     b.disabled=false;
   };
-  $("dPeran").onchange=()=>{$("dPw").hidden=$("dPeran").value!=="guru";$("dPwS").hidden=$("dKartu").hidden=$("dFotoAlumni").hidden=$("dFotoSemua").hidden=$("dPeran").value!=="siswa";$("dKelas").value="";daftar[$("dPeran").value]?(isiKelas(),gambarDaftar()):muatDaftar();};
+  $("dPeran").onchange=()=>{$("dPw").hidden=$("dPeran").value!=="guru";$("dPwS").hidden=$("dKartu").hidden=$("dFotoAlumni").hidden=$("dFotoSemua").hidden=$("dPeran").value!=="siswa";$("dKelas").value="";daftar[$("dPeran").value]?(isiKelas(),gambarDaftar()):siapDaftar();};
   ["dKelas","dAktif"].forEach(i=>$(i).onchange=gambarDaftar);$("dCari").oninput=gambarDaftar;$("dMuat").onclick=muatDaftar;
   $("dBody").addEventListener("click",async e=>{
     const a=e.target.closest("button[data-adm]");if(!a)return;e.stopImmediatePropagation();

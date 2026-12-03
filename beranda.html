@@ -78,16 +78,15 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
   }
   async function muatAktif(){
     try{
-      const awal=new Date();awal.setHours(0,0,0,0);
-      const snap=await db.collection("users").where("terakhirAktif",">=",firebase.firestore.Timestamp.fromDate(awal)).get();
-      const semua=snap.docs.map(d=>d.data()).map(x=>({...x,t:x.terakhirAktif?.toMillis?.()||0})).sort((a,b)=>b.t-a.t);
-      const baru=semua.filter(x=>Date.now()-x.t<15*60000);
-      $("nAktif").textContent=baru.length+" orang";
+      // hemat kuota: hanya yang aktif 15 menit terakhir, maks. 30 orang (dulu: semua yang login hari ini, tiap menit)
+      const awal=new Date(Date.now()-15*60000);
+      const snap=await db.collection("users").where("terakhirAktif",">=",firebase.firestore.Timestamp.fromDate(awal)).orderBy("terakhirAktif","desc").limit(30).get();
+      const baru=snap.docs.map(d=>d.data()).map(x=>({...x,t:x.terakhirAktif?.toMillis?.()||0}));
+      $("nAktif").textContent=baru.length>=30?"30+ orang":baru.length+" orang";
       const peran=x=>x.peran==="siswa"?"Peserta didik "+(x.kelas||""):x.peran==="admin"?"Admin":"Guru";
       $("aktifList").innerHTML=baru.length?baru.slice(0,30).map(x=>`<div class="item"><div class="tx"><b>${esc(x.nama)}</b><small>${esc(peran(x))}</small></div><span class="st ${Date.now()-x.t<3*60000?"berjalan":"terjadwal"}">${esc(LT.lalu(x.t))}</span></div>`).join("")+(baru.length>30?`<div class="empty">+${baru.length-30} lainnya</div>`:"")
         :'<div class="empty">Belum ada yang aktif dalam 15 menit terakhir.</div>';
-      const g=semua.filter(x=>x.peran!=="siswa").length,s=semua.length-g;
-      $("aktifNote").textContent=`Hari ini: ${g} guru/admin dan ${s} peserta didik sudah login. Daftar lengkap ada di Data peserta didik & guru → Daftar akun.`;
+      $("aktifNote").textContent="Diperbarui tiap 5 menit. Daftar lengkap ada di Data peserta didik & guru → Daftar akun.";
     }catch(e){$("aktifNote").textContent="Gagal memuat: "+(e.code||e.message);}
   }
 
@@ -105,7 +104,10 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
       $("peran").textContent=me.peran==="admin"?"Admin":"Guru"+(me.mapel?.length?" · "+me.mapel.join(", "):"");
       $("gate").hidden=true;$("app").hidden=false;
       const milik=x=>me.peran==="admin"||x.pembuat===uid||x.dibuatOleh===uid||me.mapel?.includes(x.mapel);
-      const [bs,ss]=await Promise.all([db.collection("bankSoal").orderBy("dibuat","desc").limit(200).get(),db.collection("sesi").orderBy("dibuat","desc").limit(80).get()]);
+      // hemat kuota: bank soal sesuai mapel guru (admin: 50 terbaru) & hanya jadwal hari ini
+      const h0=new Date();h0.setHours(0,0,0,0);const h1=new Date(h0.getTime()+864e5);
+      const qb=me.peran!=="admin"&&me.mapel?.length?db.collection("bankSoal").where("mapel","in",me.mapel.slice(0,30)):db.collection("bankSoal").orderBy("dibuat","desc").limit(50);
+      const [bs,ss]=await Promise.all([qb.get(),db.collection("sesi").where("jadwalMulai",">=",h0).where("jadwalMulai","<",h1).get()]);
       const banks=bs.docs.map(d=>d.data()).filter(milik);
       const sesi=ss.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.jadwalMulai&&milik(x));
       const hariIni=sesi.filter(x=>new Date(JM(x)).toDateString()===new Date().toDateString()).sort((a,b)=>JM(a)-JM(b));
@@ -122,7 +124,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
         ${k!=="terjadwal"?`<a class="mini" href="monitor.html?id=${esc(x.id)}">Monitor</a>`:""}</div>`;}).join("")
         :'<div class="empty">Tidak ada ujian hari ini.</div>';
       bukaNilaiOtomatis();
-      if(me.peran==="admin"){$("aktifBox").hidden=false;muatAktif();setInterval(muatAktif,60000);}
+      if(me.peran==="admin"){$("aktifBox").hidden=false;muatAktif();setInterval(()=>{if(!document.hidden)muatAktif();},5*60000);}
     }catch(e){$("gateMsg").textContent="Gagal memuat: "+(e.code||e.message);$("gate").hidden=false;}
   });
 }

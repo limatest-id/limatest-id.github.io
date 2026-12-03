@@ -431,8 +431,10 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
   // ---------- daftar ----------
   async function muatDaftar(){
     try{
-      const snap=await db.collection("bankSoal").orderBy("dibuat","desc").limit(100).get();
+      // hemat kuota: guru hanya membaca bank soal mapelnya sendiri
+      const snap=await (me.peran!=="admin"&&me.mapel?.length?db.collection("bankSoal").where("mapel","in",me.mapel.slice(0,30)):db.collection("bankSoal").orderBy("dibuat","desc").limit(100)).get();
       const semua=[];snap.forEach(d=>{const x=d.data();if(me.peran==="admin"||x.pembuat===uidSaya||me.mapel?.includes(x.mapel))semua.push([d.id,x]);});
+      semua.sort((a,b)=>(b[1].dibuat?.toMillis?.()||0)-(a[1].dibuat?.toMillis?.()||0));
       const nA=semua.filter(([,x])=>x.arsip).length;$("nArsip").textContent=nA?"("+nA+")":"";
       const rows=semua.filter(([,x])=>$("lihatArsip").checked||!x.arsip);
       $("list").innerHTML=rows.length?rows.map(([id,x])=>`<div class="item"><div><b>${x.jenis==="UH"?esc(x.judul||"Ulangan Harian")+" · ":""}${esc(x.mapel)} · Kelas ${esc(x.jenjang)}</b>
