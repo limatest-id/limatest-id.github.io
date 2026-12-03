@@ -74,6 +74,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <select id="fKelas"><option value="">Semua kelas</option></select>
       <select id="fStatus"><option value="">Semua status</option><option value="mengerjakan">Mengerjakan PG</option><option value="essay">Tahap essay</option><option value="selesai">Selesai</option><option value="terkunci">Terkunci</option><option value="belum">Belum masuk</option></select>
       <input type="search" id="cari" placeholder="Cari nama / NISN">
+      <button class="hd ya" id="hadirSemua" type="button" style="padding:8px 14px">✓ Hadir semua</button>
       <div style="flex:1"></div>
       <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer"><input type="checkbox" id="bunyiOn" checked style="width:18px;height:18px"> 🔔 Bunyi saat ada pelanggaran</label>
       <button class="btn ok" id="nilai">Nilai &amp; tutup sesi</button>
@@ -159,6 +160,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     }catch(e){$("gateMsg").textContent="Gagal: "+(e.code||e.message);}
   });
 
+  let rowsTampil=[];
   function baris(){
     const ids=new Set([...siswa.keys(),...peserta.keys()]),out=[];
     for(const id of ids){const s=siswa.get(id)||{},p=peserta.get(id);
@@ -183,6 +185,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <td>${r.aktif?(now-r.aktif<120000?"baru saja":jam(r.p.terakhir)):""}</td>
       <td>${r.status==="terkunci"?`<button class="btn sm" data-a="buka" data-id="${r.id}">Buka kunci</button> `:""}${r.p&&r.status!=="selesai"?`<button class="btn ghost sm" data-a="reset" data-id="${r.id}">Reset HP</button>`:""}</td></tr>`).join("")
       ||'<tr><td colspan="10" class="sub" style="padding:16px">Tidak ada data.</td></tr>';
+    rowsTampil=rows;
   }
   $("fKelas").onchange=()=>{dengar();};$("fStatus").onchange=()=>{gambar();if(UHE)gambarEssay();};$("cari").oninput=()=>{gambar();if(UHE)gambarEssay();};
 
@@ -216,6 +219,14 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   $("muatEss").onclick=gambarEssay;
   document.querySelector("thead").onclick=e=>{const k=e.target.dataset?.k;if(!k||k==="no")return;sortDir=sortK===k?-sortDir:1;sortK=k;gambar();};
 
+  // tandai hadir semua peserta didik yang tampil (sesuai filter kelas/status/cari) dan sudah masuk ujian
+  $("hadirSemua").onclick=async()=>{
+    const ids=rowsTampil.filter(r=>r.p&&!r.hadir).map(r=>r.id);
+    if(!ids.length)return LT.toast("Semua yang tampil sudah ditandai hadir","ok");
+    if(!await LT.konfirmasi(`Tandai ${ids.length} peserta didik hadir?`,"Pastikan mereka semua memang ada di ruangan. Yang tidak ada bisa diketuk lagi untuk membatalkan.","Ya, hadir semua"))return;
+    try{for(let i=0;i<ids.length;i+=400){const b=db.batch();ids.slice(i,i+400).forEach(id=>b.update(sesiRef.collection("peserta").doc(id),{hadir:true}));await b.commit();}
+      LT.toast(ids.length+" peserta didik ditandai hadir","ok");}catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
+  };
   $("tb").onclick=async e=>{
     const b=e.target.closest("button[data-a]");if(!b)return;b.disabled=true;
     const ref=sesiRef.collection("peserta").doc(b.dataset.id);
