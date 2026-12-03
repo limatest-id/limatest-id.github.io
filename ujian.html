@@ -350,12 +350,19 @@ function mediaHtml(list){
 
   function muatSesi(){
     show("vPilih");$("daftar").innerHTML='<p class="sub">Memuat…</p>';
-    db.collection("sesi").where("kelas","array-contains",me.kelas).onSnapshot(snap=>{
+    // hemat kuota baca: hanya jadwal HARI INI yang belum selesai (bukan semua jadwal setahun)
+    const akhirHari=new Date(sekarang());akhirHari.setHours(23,59,59,999);
+    let q=db.collection("sesi").where("kelas","array-contains",me.kelas).where("jadwalSelesai",">",new Date(sekarang())).where("jadwalSelesai","<=",akhirHari);
+    const dengarSesi=qq=>qq.onSnapshot(snap=>{
       sesiList=[];snap.forEach(d=>{const x=d.data();if(x.status!=="selesai"&&JS(x)>sekarang()&&(!x.agama||x.agama===me.agama))sesiList.push({id:d.id,...x});});sesiList.sort((a,b)=>JM(a)-JM(b));
       const st=x=>sekarang()>=JM(x)?["on","Berlangsung"]:["","Terjadwal"];
       $("daftar").innerHTML=sesiList.length?sesiList.map((x,i)=>{const [k,t]=st(x);return `<div class="uj ${k}"><div class="tx"><b>${esc(namaUjian(x))}</b><small>${esc(jadwalTeks(x))} · ${x.jumlahPG} soal PG${x.jumlahEssay?" + "+x.jumlahEssay+" essay":""}</small><br><span class="stt">${t}</span></div><button class="btn masuk" data-i="${i}">Masuk</button></div>`;}).join("")
-        :'<div class="card"><p class="sub" style="margin:0">Belum ada ujian untuk kelas '+esc(me.kelas)+'. Tunggu arahan pengawas.</p></div>';
-    },e=>{$("daftar").innerHTML='<p class="msg">Gagal memuat: '+esc(e.code||e.message)+'</p>';});
+        :'<div class="card"><p class="sub" style="margin:0">Belum ada ujian hari ini untuk kelas '+esc(me.kelas)+'. Tunggu arahan pengawas.</p></div>';
+    },e=>{
+      // indeks belum dibuat admin: pakai cara lama supaya peserta didik tetap bisa ujian
+      if(e.code==="failed-precondition"&&q){console.warn("Indeks sesi belum ada:",e.message);q=null;return dengarSesi(db.collection("sesi").where("kelas","array-contains",me.kelas));}
+      $("daftar").innerHTML='<p class="msg">Gagal memuat: '+esc(e.code||e.message)+'</p>';});
+    dengarSesi(q);
   }
   // ---------- profil & kartu ujian ----------
   let rahasiaSaya=null,fotoUrl=null,fotoDoc=null;
