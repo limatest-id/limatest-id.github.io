@@ -47,6 +47,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
 .st.selesai{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
 .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:600px){.s{grid-template-columns:1fr}}
+.btn.wa{background:#1FAF55;color:#fff}
 </style>
 </head>
 <body>
@@ -158,6 +159,13 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
     },e=>{$("list").innerHTML=`<p class="msg">Gagal memuat: ${esc(e.code||e.message)}</p>`;});
     setInterval(gambarDaftar,30000);
   }
+  // pesan WhatsApp berisi token (dibagikan guru ke grup kelas/pengawas)
+  function waToken(r){
+    const tk=tokens[r.id];if(!tk)return "";
+    const tgl=new Date(JM(r)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"});
+    const teks=`*Token ujian Limatest*\n${r.jenis==="UH"?(r.judul||"Ulangan Harian")+" - ":""}${r.mapel} - Kelas ${r.kelas.join(", ")}\n${tgl}, ${jam(JM(r))}-${jam(JS(r))}\n\nToken: *${tk}*\n\nLogin di https://limatest-id.github.io`;
+    return `<a class="btn sm wa" href="https://wa.me/?text=${encodeURIComponent(teks)}" target="_blank" rel="noopener" style="text-decoration:none">Bagikan ke WA</a>`;
+  }
   function gambarDaftar(){
     const lihat=$("lihatArsip").checked,nA=rowsCache.filter(r=>r.arsip).length;$("nArsip").textContent=nA?"("+nA+")":"";
     const rows=rowsCache.filter(r=>lihat||!r.arsip),hari={};rows.forEach(r=>{const k=new Date(JM(r)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});(hari[k]=hari[k]||[]).push(r);});
@@ -167,6 +175,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
         ${k!=="selesai"?`<div class="tok" title="Token">${esc(tokens[r.id]||"······")}</div>`:"<div></div>"}
         <div class="acts">
           ${k!=="terjadwal"?`<a class="btn ${k==="berjalan"?"ok":"ghost"} sm" href="monitor.html?id=${r.id}" style="text-decoration:none">${k==="berjalan"?"Monitor":"Monitor & nilai"}</a>`:""}
+          ${k!=="selesai"?waToken(r):""}
           ${k!=="selesai"?`<button class="btn ghost sm" data-a="token" data-id="${r.id}">Ganti token</button>`:""}
           ${k==="berjalan"?`<button class="btn ghost sm" data-a="selesai" data-id="${r.id}">Akhiri lebih awal</button>`:""}
           ${k==="selesai"?`<button class="btn ghost sm" data-a="${r.arsip?"buka":"arsip"}" data-id="${r.id}">${r.arsip?"Keluarkan dari arsip":"Arsipkan"}</button>`:""}
