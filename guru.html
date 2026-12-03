@@ -100,7 +100,7 @@ code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 5px;
       <span id="fname" class="sub" style="margin:0"></span>
     </div>
     <details style="margin-top:14px"><summary>Format penulisan soal</summary>
-      <p class="sub" style="margin-top:8px">Tulis nomor dan huruf opsi secara manual (bukan penomoran otomatis Word). Opsi boleh A-D atau A-E. Setiap soal PG diakhiri baris <code>Kunci: B</code>. Essay ditulis di bawah judul <code>ESSAY</code> tanpa kunci. Gambar boleh disisipkan di bawah teks soal. Rumus dari Equation Word (Insert → Equation) otomatis terbaca. Rumus juga boleh diketik LaTeX di antara tanda dolar, cth. <code>$\frac{1}{2}$</code> atau <code>$x^2$</code>. Rumus MathType dan tabel sebaiknya dijadikan gambar. Video atau gambar dari internet: tempel link lengkap YouTube, TikTok, atau alamat gambar di baris soal.</p>
+      <p class="sub" style="margin-top:8px">Tulis nomor dan huruf opsi secara manual (bukan penomoran otomatis Word). Opsi boleh A-D atau A-E. Setiap soal PG diakhiri baris <code>Kunci: B</code>. Essay ditulis di bawah judul <code>ESSAY</code>; kata kunci penilaian boleh ditambahkan di bawah soal essay, cth. <code>Kata kunci: algoritma, urut/berurutan, langkah</code> (tanda <code>/</code> = sinonim, tidak terlihat peserta didik). Gambar boleh disisipkan di bawah teks soal. Rumus dari Equation Word (Insert → Equation) otomatis terbaca. Rumus juga boleh diketik LaTeX di antara tanda dolar, cth. <code>$\frac{1}{2}$</code> atau <code>$x^2$</code>. Rumus MathType dan tabel sebaiknya dijadikan gambar. Video atau gambar dari internet: tempel link lengkap YouTube, TikTok, atau alamat gambar di baris soal.</p>
       <pre style="white-space:pre-wrap;font-size:14px;margin:0">1. Teks pertanyaan ...
 A. Opsi pertama
 B. Opsi kedua
@@ -142,6 +142,7 @@ ESSAY
   <textarea id="edQ" placeholder="Tulis pertanyaan. Link YouTube/TikTok/gambar boleh ditempel di sini. Rumus: $\frac{1}{2}$, $x^2$"></textarea>
   <div class="thumbs" id="edImg"></div>
   <label class="mini" style="margin-top:8px">🖼 Tambah gambar soal<input type="file" id="edImgIn" accept="image/*" multiple></label>
+  <div id="edKataBox" hidden><label class="f" for="edKata" style="margin-top:16px">Kata kunci jawaban <span class="sub" style="font-weight:400">(opsional, pisahkan dengan koma; sinonim pakai garis miring, cth. <i>algoritma, urut/berurutan</i>)</span></label><input type="text" id="edKata" style="width:100%" placeholder="kata1, kata2, sinonim1/sinonim2"></div>
   <div id="edOpsiBox">
     <label class="f" style="margin-top:16px">Opsi jawaban <span class="sub" style="font-weight:400">(pilih bulatan pada kunci)</span></label>
     <div id="edOpsi"></div>
@@ -163,7 +164,8 @@ const TETAP=/(semua|seluruh)\s+(jawaban|pernyataan|opsi|pilihan)?\s*(di\s*atas\s
 function bacaSoal(blocks){
   const pg=[],essay=[];let mode="pg",cur=null,opt=null;
   const RX_NO=/^\s*(\d{1,3})\s*[.)]\s*(.*)$/s, RX_OPT=/^\s*([A-Ea-e])\s*[.)]\s*(.*)$/s,
-        RX_KEY=/^\s*kunci(\s*jawaban)?\s*[:=]?\s*([A-Ea-e])\s*\.?\s*$/i, RX_ESSAY=/^\s*((bagian\s+\w+|[IVX]{1,4})\s*[:.)-]?\s*)?(soal\s+)?(bentuk\s+)?(essay|esai|esay|essai|uraian)\b/i;
+        RX_KEY=/^\s*kunci(\s*jawaban)?\s*[:=]?\s*([A-Ea-e])\s*\.?\s*$/i, RX_KATA=/^\s*(kata\s*kunci|kunci(\s*jawaban)?)\s*[:=]\s*(.+)$/is, RX_ESSAY=/^\s*((bagian\s+\w+|[IVX]{1,4})\s*[:.)-]?\s*)?(soal\s+)?(bentuk\s+)?(essay|esai|esay|essai|uraian)\b/i;
+  const daftarKata=t=>t.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean);
   const tutup=()=>{if(cur){(cur.t==="pg"?pg:essay).push(cur);}cur=null;opt=null;};
   for(const b of blocks){
     const tx=(b.text||"").replace(/ /g," ").trim();
@@ -172,9 +174,10 @@ function bacaSoal(blocks){
     // judul "B. ESSAY" / "B. Uraian": huruf di depan, asal bukan opsi berikutnya dari soal yang sedang dibaca
     if(tx&&tx.length<80&&/^\s*[A-Da-d]\s*[.)]\s*(soal\s+)?(bentuk\s+)?(essay|esai|esay|essai|uraian)\b/i.test(tx)&&(!cur||cur.opsi.length>=4)){tutup();mode="essay";continue;}
     let m;
+    if(mode==="essay"&&cur&&(m=tx.match(RX_KATA))){cur.kata.push(...daftarKata(m[3]));continue;}
     if(mode==="pg"&&cur&&(m=tx.match(RX_KEY))){cur.kunciHuruf=m[2].toUpperCase();continue;}
     if(tx&&(m=tx.match(RX_NO))){
-      tutup();cur={t:mode,no:+m[1],q:m[2].trim(),img:[...b.imgs],links:[...(b.links||[])],opsi:[],kunciHuruf:null};continue;}
+      tutup();cur={t:mode,no:+m[1],q:m[2].trim(),img:[...b.imgs],links:[...(b.links||[])],opsi:[],kunciHuruf:null,kata:[]};continue;}
     if(mode==="pg"&&cur&&tx&&(m=tx.match(RX_OPT))){
       const h=m[1].toUpperCase(),idx=h.charCodeAt(0)-65;
       if(idx===cur.opsi.length){opt={h,teks:m[2].trim(),img:[...b.imgs]};cur.opsi.push(opt);continue;}
@@ -333,7 +336,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       <ul class="opsi">${x.opsi.map((o,j)=>`<li class="${j===x.kunci?"key":""}">${br(o.teks)}${im(o.img)}${o.tetap?' <small>(tetap di bawah)</small>':""}</li>`).join("")}</ul>
       ${x.masalah.length?`<div class="warn">⚠ ${esc(x.masalah.join(", "))}</div>`:""}${aksi("pg",i,pg.length)}</div>`).join("")||'<p class="sub">Belum ada soal pilihan ganda.</p>')
       +`<button class="btn ghost" data-q="add" data-j="pg" style="margin-top:10px">+ Tambah soal pilihan ganda</button>`
-      +`<h2 style="margin-top:22px">Essay (${uh?"diketik peserta didik di aplikasi":"dikerjakan di kertas"})</h2>`+(essay.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(x.q)}${im(x.img)}${mediaHtml(x.media)}${x.masalah.length?`<div class="warn">⚠ ${esc(x.masalah.join(", "))}</div>`:""}${aksi("essay",i,essay.length)}</div>`).join("")||'<p class="sub">Belum ada soal essay.</p>')
+      +`<h2 style="margin-top:22px">Essay (${uh?"diketik peserta didik di aplikasi":"dikerjakan di kertas"})</h2>`+(essay.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(x.q)}${im(x.img)}${mediaHtml(x.media)}${(x.kata||[]).length?`<div class="sub" style="margin:6px 0 0">🔑 Kata kunci: ${esc(x.kata.join(", "))}</div>`:""}${x.masalah.length?`<div class="warn">⚠ ${esc(x.masalah.join(", "))}</div>`:""}${aksi("essay",i,essay.length)}</div>`).join("")||'<p class="sub">Belum ada soal essay.</p>')
       +`<button class="btn ghost" data-q="add" data-j="essay" style="margin-top:10px">+ Tambah soal essay</button>`;
     const kosong=uh?!(pg.length||essay.length):!pg.length;
     $("save").disabled=!!bad||kosong;
@@ -360,11 +363,11 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
   function bukaEditor(j,i){
     const src=i>=0?hasil[j][i]:null;
     ed={j,i,q:src?src.q+((src.media||[]).length?"":""):"",img:[...(src?.img||[])],media:[...(src?.media||[])],
-        opsi:j==="pg"?(src?src.opsi.map(o=>({teks:o.teks,img:[...o.img]})):[0,1,2,3].map(()=>({teks:"",img:[]}))):[],kunci:src?.kunci??null};
+        opsi:j==="pg"?(src?src.opsi.map(o=>({teks:o.teks,img:[...o.img]})):[0,1,2,3].map(()=>({teks:"",img:[]}))):[],kunci:src?.kunci??null,kata:[...(src?.kata||[])]};
     // tampilkan link media yang sudah ada kembali sebagai teks agar bisa diubah
     ed.q=[ed.q,...ed.media.map(m=>m.jenis==="youtube"?"https://youtu.be/"+m.id:m.jenis==="tiktok"?"https://www.tiktok.com/@x/video/"+m.id:m.url)].filter(Boolean).join("\n");
     $("edJudul").textContent=(i>=0?"Edit ":"Tambah ")+(j==="pg"?"soal pilihan ganda":"soal essay");
-    $("edQ").value=ed.q;$("edOpsiBox").hidden=j!=="pg";$("edMsg").textContent="";
+    $("edQ").value=ed.q;$("edOpsiBox").hidden=j!=="pg";$("edKataBox").hidden=j!=="essay";$("edKata").value=ed.kata.join(", ");$("edMsg").textContent="";
     gambarEditor();$("ed").hidden=false;$("edQ").focus();
   }
   function gambarEditor(){
@@ -387,7 +390,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     if(!r.teks&&!ed.img.length&&!r.media.length){$("edMsg").textContent="Teks soal masih kosong.";return;}
     if(ed.j==="pg"&&ed.opsi.some(o=>!o.teks&&!o.img.length)){$("edMsg").textContent="Semua opsi harus diisi (teks atau gambar).";return;}
     if(ed.j==="pg"&&ed.kunci==null){$("edMsg").textContent="Pilih kunci jawaban (klik bulatan di samping opsi yang benar).";return;}
-    const x={q:r.teks,img:ed.img,media:r.media,linkMasalah:r.masalah,opsi:ed.j==="pg"?ed.opsi.map(o=>({teks:o.teks,img:o.img})):[],kunci:ed.j==="pg"?ed.kunci:null};
+    const x={q:r.teks,img:ed.img,media:r.media,linkMasalah:r.masalah,opsi:ed.j==="pg"?ed.opsi.map(o=>({teks:o.teks,img:o.img})):[],kunci:ed.j==="pg"?ed.kunci:null,kata:ed.j==="essay"?$("edKata").value.split(/[,;\n]/).map(t=>t.trim()).filter(Boolean):[]};
     ed.i>=0?hasil[ed.j][ed.i]=x:hasil[ed.j].push(x);
     $("ed").hidden=true;ed=null;tampil();
   };
@@ -415,7 +418,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       const meta={mapel:$("mapel").value,jenjang:$("jenjang").value,jenis,judul:jenis==="UH"?judul:"",periode,pg,essay,jumlahPG:pg.length,jumlahEssay:essay.length};
       if(editId)b.set(ref,{...meta,diubah:ts,diubahOleh:me.nama||""},{merge:true});
       else b.set(ref,{...meta,pembuat:uidSaya,namaPembuat:me.nama||"",dibuat:ts});
-      b.set(db.collection("kunciJawaban").doc(ref.id),{kunci:hasil.pg.map(x=>x.kunci),dibuat:ts});
+      b.set(db.collection("kunciJawaban").doc(ref.id),{kunci:hasil.pg.map(x=>x.kunci),kataEssay:hasil.essay.map(x=>(x.kata||[]).join(" ; ")),dibuat:ts});
       await b.commit();
       $("saveMsg").innerHTML='<span class="ok">Tersimpan ✓</span>';LT.toast("Bank soal tersimpan","ok");$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;editId=null;muatDaftar();
     }catch(e){$("saveMsg").textContent="Gagal menyimpan: "+(e.code||e.message);$("save").disabled=false;}
@@ -427,10 +430,10 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     try{
       const ref=db.collection("bankSoal").doc(id);
       const [d,k,g]=await Promise.all([ref.get(),db.collection("kunciJawaban").doc(id).get(),ref.collection("gambar").get()]);
-      const x=d.data(),kunci=k.data()?.kunci||[],img={};g.forEach(z=>img[z.id]=z.data().data);
+      const x=d.data(),kunci=k.data()?.kunci||[],kataE=k.data()?.kataEssay||[],img={};g.forEach(z=>img[z.id]=z.data().data);
       const ambil=a=>(a||[]).map(i=>img[i]).filter(Boolean);
       hasil={pg:x.pg.map((q,i)=>({q:q.q,img:ambil(q.img),media:q.media||[],opsi:q.opsi.map(o=>({teks:o.teks,img:ambil(o.img)})),kunci:kunci[i]??null})),
-             essay:(x.essay||[]).map(q=>({q:q.q,img:ambil(q.img),media:q.media||[]}))};
+             essay:(x.essay||[]).map((q,i)=>({q:q.q,img:ambil(q.img),media:q.media||[],kata:(kataE[i]||"").split(";").map(t=>t.trim()).filter(Boolean)}))};
       if(![...$("mapel").options].some(o=>o.value===x.mapel))$("mapel").insertAdjacentHTML("beforeend",`<option>${esc(x.mapel)}</option>`);
       $("mapel").value=x.mapel;$("jenjang").value=x.jenjang;$("jenis").value=x.jenis||"PTS";$("judul").value=x.judul||"";aturJenis(false);jumlahRumus=0;if(![...$("periode").options].some(o=>o.value===x.periode))$("periode").insertAdjacentHTML("afterbegin",`<option>${esc(x.periode)}</option>`);$("periode").value=x.periode;editId=id;$("err").textContent="";
       tampil();$("preview").scrollIntoView({behavior:"smooth"});

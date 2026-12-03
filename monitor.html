@@ -31,6 +31,8 @@ select,input[type=search]{font:inherit;font-size:16px;padding:9px 12px;border:1p
 .btn{padding:11px 16px;border:0;border-radius:10px;background:var(--brick);color:#fff;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
 .btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:600}
 .btn.ok{background:var(--ok)}
+.kk{background:#FFE58A;color:inherit;border-radius:3px;padding:0 1px}
+.kkinfo{margin-top:4px;font-size:13px;color:var(--muted)}.kkinfo .ya{color:var(--ok);font-weight:600}.kkinfo .tdk{color:#9A3B2E}
 .btn.sm{padding:5px 10px;min-height:34px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
@@ -141,7 +143,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   document.addEventListener("pointerdown",()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}},{capture:true});
   function bip(kunci){if(!$("bunyiOn").checked||!actx)return;try{const t=actx.currentTime;[0,0.25,...(kunci?[0.5,0.75]:[])].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=kunci?1046:784;
     g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.3,t+d+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.2);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+0.22);});}catch(e){}}
-  let S=null,siswa=new Map(),peserta=new Map(),sortK="kelas",sortDir=1,UHE=false,soalE=[],essDigambar=false;
+  let S=null,siswa=new Map(),peserta=new Map(),sortK="kelas",sortDir=1,UHE=false,soalE=[],kataE=[],essDigambar=false;
   const jam=t=>t?.toDate?t.toDate().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"";
 
   auth.onAuthStateChanged(async u=>{
@@ -169,7 +171,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         if(UHE&&document.activeElement!==$("maksE"))$("maksE").value=S.maksEssay||10;});
       if(UHE){$("essCard").hidden=false;
         try{soalE=(await sesiRef.collection("paket").doc("soal").get()).data()?.essay||[];}catch(e){soalE=[];}
-        $("essSoal").innerHTML=soalE.map((q,i)=>`<div style="margin-bottom:8px"><b>${i+1}.</b> <span style="white-space:pre-wrap">${esc(q.q)}</span></div>`).join("");LT.rumus($("essSoal"));}
+        try{if(S.bankSoal)kataE=((await db.collection("kunciJawaban").doc(S.bankSoal).get()).data()?.kataEssay||[]).map(t=>t.split(";").map(x=>x.trim()).filter(Boolean));}catch(e){kataE=[];}
+        $("essSoal").innerHTML=soalE.map((q,i)=>`<div style="margin-bottom:8px"><b>${i+1}.</b> <span style="white-space:pre-wrap">${esc(q.q)}</span>${(kataE[i]||[]).length?`<div style="color:var(--muted);font-size:13.5px">🔑 ${esc(kataE[i].join(", "))}</div>`:""}</div>`).join("");LT.rumus($("essSoal"));}
       dengar();
       // hemat kuota: berhenti mendengarkan saat tab tidak dilihat, dan hanya kelas yang dipilih
       document.addEventListener("visibilitychange",()=>{if(document.hidden){unsub?.();unsub=null;}else if(!unsub)dengar();});
@@ -207,6 +210,16 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   $("fKelas").onchange=()=>{dengar();muatSiswa($("fKelas").value);};$("fStatus").onchange=()=>{gambar();if(UHE)gambarEssay();};$("cari").oninput=()=>{gambar();if(UHE)gambarEssay();};
 
   // ---------- nilai essay (Ulangan Harian) ----------
+  // sorot kata kunci di jawaban (huruf besar/kecil diabaikan; "a/b" = sinonim) dan hitung berapa yang muncul
+  const rxEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  function sorot(jw,i){
+    const kk=kataE[i]||[],aman=esc(jw);if(!kk.length)return {html:aman,info:""};
+    const alts=kk.map(k=>k.split("/").map(a=>esc(a.trim())).filter(Boolean));
+    const semua=alts.flat().sort((a,b)=>b.length-a.length);
+    const ada=alts.map(a=>a.some(x=>aman.toLowerCase().includes(x.toLowerCase())));
+    const html=semua.length?aman.replace(new RegExp(semua.map(rxEsc).join("|"),"gi"),m=>`<mark class="kk">${m}</mark>`):aman;
+    return {html,info:`<div class="kkinfo">🔑 ${ada.filter(Boolean).length}/${kk.length}: ${kk.map((k,n)=>`<span class="${ada[n]?"ya":"tdk"}">${ada[n]?"✓":"✗"} ${esc(k)}</span>`).join(" ")}</div>`};
+  }
   const maks=()=>Math.max(1,+S.maksEssay||10);
   const totalE=p=>Object.values(p?.skorEssay||{}).reduce((a,b)=>a+(+b||0),0);
   function infoEssay(){
@@ -219,7 +232,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const ps=[...peserta.entries()].filter(([,p])=>(!fk||p.kelas===fk)&&(!q||String(p.nama).toLowerCase().includes(q)||String(p.nisn||"").includes(q)))
       .sort(([,a],[,b])=>String(a.kelas).localeCompare(b.kelas)||String(a.nama).localeCompare(b.nama,"id"));
     $("essList").innerHTML=ps.map(([uid,p])=>`<div class="es"><div class="hd"><b>${esc(p.nama)}</b><small>${esc(p.kelas)} · ${({essay:"masih tahap essay",mengerjakan:"masih mengerjakan PG"})[p.status]||p.status}</small><span class="tot" id="tot_${esc(uid)}">${totalE(p)} / ${soalE.length*maks()}</span></div>`+
-      soalE.map((_,i)=>{const jw=p.jawabanEssay?.[i],sk=p.skorEssay?.[i];return `<div class="ej"><div><small>Essay ${i+1}</small><div class="jw">${jw?esc(jw):"<i>tidak dijawab</i>"}</div></div>
+      soalE.map((_,i)=>{const jw=p.jawabanEssay?.[i],sk=p.skorEssay?.[i],sr=jw?sorot(jw,i):null;return `<div class="ej"><div><small>Essay ${i+1}</small><div class="jw">${jw?sr.html:"<i>tidak dijawab</i>"}</div>${sr?.info||""}</div>
         <input type="number" min="0" max="${maks()}" step="0.5" inputmode="decimal" data-u="${esc(uid)}" data-i="${i}" value="${sk??""}" class="${sk!=null?"isi":""}" aria-label="Skor essay ${i+1} ${esc(p.nama)}"></div>`;}).join("")+`</div>`).join("")
       ||'<p class="sub">Belum ada peserta.</p>';
     LT.rumus($("essList"));infoEssay();
