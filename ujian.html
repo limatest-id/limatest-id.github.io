@@ -292,7 +292,7 @@ function mediaHtml(list){
 }
 </script>
 <script>
-{
+(()=>{
   firebase.initializeApp({apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"});
   const auth=firebase.auth(),db=firebase.firestore(),FV=firebase.firestore.FieldValue;
   db.enablePersistence({synchronizeTabs:false}).catch(()=>{});
@@ -791,7 +791,7 @@ function mediaHtml(list){
     if(++tanpaFokus===2&&sekarang()-lastV>3000)langgar("halaman kehilangan fokus");},1000);
   ["contextmenu","copy","cut","paste","selectstart","dragstart"].forEach(ev=>document.addEventListener(ev,e=>{if(aktif||ev==="contextmenu")if(!(e.target.closest&&(e.target.closest("input")||(ev!=="paste"&&e.target.closest("textarea")))))e.preventDefault();}));
   window.addEventListener("beforeunload",e=>{if(aktif){e.preventDefault();e.returnValue="";}});
-}
+})();
 </script>
 </body>
 </html>

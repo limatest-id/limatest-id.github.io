@@ -189,7 +189,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script>
-{
+(()=>{
   const CFG={apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"};
   const app=firebase.initializeApp(CFG);
   const maker=firebase.initializeApp(CFG,"pembuat-akun");      // app kedua: membuat akun tanpa mengeluarkan admin
@@ -657,7 +657,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     catch(e){$("jml").textContent="gagal: "+(e.code||e.message);}
   };
   $("stop").onclick=()=>{stopFlag=true;$("log").textContent="Menjeda…";};
-}
+})();
 </script>
 </body>
 </html>

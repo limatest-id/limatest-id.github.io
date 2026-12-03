@@ -62,7 +62,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script>
-{
+(()=>{
   firebase.initializeApp({apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"});
   const auth=firebase.auth(),db=firebase.firestore();
   const $=id=>document.getElementById(id);
@@ -127,7 +127,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
       // panel "Aktif 15 menit terakhir" dihapus untuk hemat kuota (terakhir aktif tetap ada di Daftar akun)
     }catch(e){$("gateMsg").textContent="Gagal memuat: "+(e.code||e.message);$("gate").hidden=false;}
   });
-}
+})();
 </script>
 </body>
 </html>

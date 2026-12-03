@@ -228,7 +228,7 @@ function mediaHtml(list){
 if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
 </script>
 <script>
-{
+(()=>{
   if(typeof firebase==="undefined")throw new Error("firebase");
   const CFG={apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"};
   firebase.initializeApp(CFG);
@@ -464,7 +464,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       const b=db.batch();g.forEach(d=>b.delete(d.ref));b.delete(db.collection("bankSoal").doc(id));b.delete(db.collection("kunciJawaban").doc(id));await b.commit();muatDaftar();LT.toast("Bank soal dihapus","ok");
     }catch(err){e.target.disabled=false;LT.toast("Gagal menghapus","gagal");}
   };
-}
+})();
 </script>
 </body>
 </html>

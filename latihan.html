@@ -180,7 +180,7 @@ header.appbar button.keluar{display:none}
 </div></div>
 
 <script>
-{
+(()=>{
   const $=id=>document.getElementById(id);
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const NAMA_LK=["Token","Pilihan ganda","Essay","Selesai"];
@@ -398,7 +398,7 @@ header.appbar button.keluar{display:none}
     if(document.hasFocus()){tanpaFokus=0;if(kecilTadi===null)kecilTadi=layarKecil();return;}
     if(++tanpaFokus===2&&Date.now()-lastV>3000)langgar("halaman kehilangan fokus");},1000);
   ["copy","cut","contextmenu","selectstart","paste"].forEach(ev=>document.addEventListener(ev,e=>{if(aktif&&!(ev!=="paste"&&e.target.closest?.("textarea,input")))e.preventDefault();}));
-}
+})();
 </script>
 </body>
 </html>

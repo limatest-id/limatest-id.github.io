@@ -62,7 +62,7 @@ td.rata{font-weight:800;color:var(--blue-d);text-align:center}
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script>
-{
+(()=>{
   firebase.initializeApp({apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"});
   const auth=firebase.auth(),db=firebase.firestore();
   const $=id=>document.getElementById(id);
@@ -127,7 +127,7 @@ td.rata{font-weight:800;color:var(--blue-d);text-align:center}
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,("Kelas "+kelas).slice(0,31));
     XLSX.writeFile(wb,`Nilai_${kelas}_${tabel.p}.xlsx`.replace(/[\\/:*?"<>|\s]+/g,"_"));
   };
-}
+})();
 </script>
 </body>
 </html>

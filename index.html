@@ -121,7 +121,7 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script>
-{
+(()=>{
   firebase.initializeApp({
     apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",
     authDomain:"limatest.firebaseapp.com",
@@ -237,7 +237,7 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
       $("formView").hidden=true;$("homeView").hidden=false;
     }catch(e){$("msg").textContent="Login berhasil, tapi data akun gagal dibaca ("+(e.code||e.message)+").";}
   });
-}
+})();
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 <footer class="lt-kaki" style="color:#fff;opacity:.85">© Tim IT &amp; Kurikulum SMPN 5 Tangerang</footer>

@@ -88,7 +88,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script>
-{
+(()=>{
   firebase.initializeApp({apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"});
   const auth=firebase.auth(),db=firebase.firestore(),FV=firebase.firestore.FieldValue;
   const $=id=>document.getElementById(id);
@@ -205,7 +205,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
       LT.toast({selesai:"Ujian diakhiri",token:"Token diganti",hapus:"Jadwal dihapus",arsip:"Dipindah ke arsip",buka:"Dikeluarkan dari arsip"}[a],"ok");gambarDaftar();
     }catch(err){t.disabled=false;LT.toast("Gagal: "+(err.code||err.message),"gagal");}
   };
-}
+})();
 </script>
 </body>
 </html>

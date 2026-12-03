@@ -106,7 +106,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script>
-{
+(()=>{
   firebase.initializeApp({apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"});
   const auth=firebase.auth(),db=firebase.firestore(),FV=firebase.firestore.FieldValue;
   const $=id=>document.getElementById(id);
@@ -329,7 +329,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     if(UHE){const w4=XLSX.utils.json_to_sheet(all.filter(r=>r.p).map(r=>{const o={Nama:r.nama,Kelas:r.kelas};soalE.forEach((_,i)=>{o["Jawaban "+(i+1)]=r.p.jawabanEssay?.[i]||"";o["Skor "+(i+1)]=r.p.skorEssay?.[i]??"";});return o;}));XLSX.utils.book_append_sheet(wb,w4,"Jawaban Essay");}
     XLSX.writeFile(wb,`Rekap ${S.jenis==="UH"?(S.judul||"UH")+" ":""}${S.mapel} Kelas ${S.jenjang}.xlsx`.replace(/[\\/:*?"<>|&]/g,""));
   };
-}
+})();
 </script>
 </body>
 </html>
