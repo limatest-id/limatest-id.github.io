@@ -74,7 +74,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <select id="fKelas"><option value="">Semua kelas</option></select>
       <select id="fStatus"><option value="">Semua status</option><option value="mengerjakan">Mengerjakan PG</option><option value="essay">Tahap essay</option><option value="selesai">Selesai</option><option value="terkunci">Terkunci</option><option value="belum">Belum masuk</option></select>
       <input type="search" id="cari" placeholder="Cari nama / NISN">
-      <button class="hd ya" id="hadirSemua" type="button" style="padding:8px 14px">✓ Hadir semua</button>
+      <button class="hd ya" id="hadirSemua" type="button" hidden style="padding:8px 14px">✓ Hadir semua</button>
       <div style="flex:1"></div>
       <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer"><input type="checkbox" id="bunyiOn" checked style="width:18px;height:18px"> 🔔 Bunyi saat ada pelanggaran</label>
       <button class="btn ok" id="nilai">Nilai &amp; tutup sesi</button>
@@ -135,6 +135,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       let snap=await db.collection("users").doc(u.uid).get();
       if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists)snap=await db.collection("users").doc(m.data().uid).get();}
       const me=snap.data();if(!me||!["guru","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
+      isAdmin=me.peran==="admin";$("hadirSemua").hidden=!isAdmin;
       const sd=await sesiRef.get();if(!sd.exists){$("gateMsg").textContent="Sesi tidak ditemukan.";return;}
       S=sd.data();
       $("judul").textContent=`${S.jenis==="UH"?(S.judul||"Ulangan Harian")+" · ":""}${S.mapel} · Kelas ${S.jenjang}`;
@@ -160,7 +161,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     }catch(e){$("gateMsg").textContent="Gagal: "+(e.code||e.message);}
   });
 
-  let rowsTampil=[];
+  let rowsTampil=[],isAdmin=false;
   function baris(){
     const ids=new Set([...siswa.keys(),...peserta.keys()]),out=[];
     for(const id of ids){const s=siswa.get(id)||{},p=peserta.get(id);
@@ -178,7 +179,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     rows.sort((a,b)=>{const x=a[sortK],y=b[sortK];return (x>y?1:x<y?-1:a.nama.localeCompare(b.nama))*sortDir;});
     const now=Date.now();
     $("tb").innerHTML=rows.map((r,i)=>`<tr><td class="n">${i+1}</td><td>${esc(r.nama)}<br><small style="color:var(--muted)">${esc(r.nisn)}</small></td><td>${esc(r.kelas)}</td>
-      <td>${r.p?`<button class="hd ${r.hadir?"ya":"cek"}" data-a="hadir" data-id="${r.id}" title="${r.hadir?"Ketuk untuk membatalkan":"Mengerjakan tapi belum dicek hadir di ruangan"}">${r.hadir?"✓ Hadir":"⚠ Cek"}</button>`:'<span class="sub" style="font-size:12px">-</span>'}</td>
+      <td>${r.p&&!isAdmin?`<span class="hd ${r.hadir?"ya":"cek"}" style="cursor:default">${r.hadir?"✓ Hadir":"⚠ Cek"}</span>`:r.p?`<button class="hd ${r.hadir?"ya":"cek"}" data-a="hadir" data-id="${r.id}" title="${r.hadir?"Ketuk untuk membatalkan":"Mengerjakan tapi belum dicek hadir di ruangan"}">${r.hadir?"✓ Hadir":"⚠ Cek"}</button>`:'<span class="sub" style="font-size:12px">-</span>'}</td>
       <td><span class="tag t-${r.status}">${({belum:"belum masuk",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[r.status]||r.status}</span></td>
       <td><span class="mini"><i style="width:${S.jumlahPG?r.dijawab/S.jumlahPG*100:0}%"></i></span>${r.dijawab}/${S.jumlahPG}</td>
       <td class="n ${r.pelanggaran?"pel":""}">${r.pelanggaran}</td><td class="n">${r.nilai??"-"}</td>

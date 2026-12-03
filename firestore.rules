@@ -112,7 +112,9 @@ service cloud.firestore {
               && request.resource.data.token
                    == get(/databases/$(database)/documents/sesi/$(sid)/rahasia/token).data.token
               && !request.resource.data.keys().hasAny(['nilai', 'jumlahBenar', 'skorEssay', 'totalEssay', 'hadir', 'urutanSoal', 'urutanOpsi']));
-        allow update: if guru()
+        // tanda hadir hanya boleh diubah admin/panitia
+        allow update: if admin()
+          || (guru() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['hadir']))
           || (siswa() && request.auth.uid == uid && sesiBerjalanUntukSaya(sid)
               && !(resource.data.status in ['selesai', 'terkunci'])
               // Setelah PG dikirim (tahap essay), jawaban PG terkunci dan tidak bisa kembali ke tahap PG.
