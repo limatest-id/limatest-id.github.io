@@ -219,6 +219,27 @@ public class Utama extends Activity {
       getar(false);
     });
   }
+  // "Jangan Ganggu" (hanya alarm): telepon & notifikasi diam selama ujian, sirene tetap bunyi lewat jalur alarm
+  boolean dndIzin() {
+    NotificationManager n = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+    return n != null && n.isNotificationPolicyAccessGranted();
+  }
+  void dndNyala() {
+    try {
+      NotificationManager n = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+      if (n == null || !n.isNotificationPolicyAccessGranted() || dndAwal != -1) return;
+      dndAwal = n.getCurrentInterruptionFilter();
+      n.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS);
+    } catch (Exception e) { dndAwal = -1; }
+  }
+  void dndMati() {
+    try {
+      NotificationManager n = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+      if (n != null && dndAwal != -1 && n.isNotificationPolicyAccessGranted()) n.setInterruptionFilter(dndAwal);
+    } catch (Exception e) { }
+    dndAwal = -1;
+  }
+  @Override protected void onDestroy() { dndMati(); try { if (trackSirene != null) trackSirene.release(); } catch (Exception e) { } getar(false); super.onDestroy(); }
   void tit(int n) {
     h.post(() -> {
       try {
