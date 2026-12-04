@@ -70,6 +70,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 .prog{height:4px;background:var(--line)}.prog i{display:block;height:100%;background:var(--brick);width:0;transition:width .3s}
 .qno{color:var(--muted);font-weight:700;font-size:15px;margin-bottom:6px}
 .qtx{font-size:18px;white-space:pre-wrap}
+.wcn{background:#FFFBEF;border:1px solid #EFDDA0;border-radius:12px;padding:10px 14px;margin:0 0 14px}.wcn>summary{font-weight:700;cursor:pointer;color:#5C4A10}.wcn .qtx{font-size:17px;margin-top:8px}
 .qtx img,.op img{display:block;max-width:100%;border-radius:8px;margin:10px 0;border:1px solid var(--line);background:#fff}
 .ops{display:grid;gap:10px;margin-top:16px}
 .op{display:block;width:100%;text-align:left;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;white-space:pre-wrap;min-height:54px}
@@ -207,6 +208,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
     <div class="langkah" data-n="2"></div>
     <div class="card">
       <div class="qno" id="qNo"></div>
+      <details class="wcn" id="wcn" open hidden><summary>📖 Teks bacaan (ketuk untuk menutup atau membuka)</summary><div class="qtx" id="wcnTx"></div></details>
       <div class="qtx" id="qTx"></div>
       <div class="ops" id="ops"></div>
     </div>
@@ -535,7 +537,9 @@ function mediaHtml(list){
       if(!soal)soal=(await sesiRef.collection("paket").doc("soal").get()).data();
       if(!p.urutanSoal){
         const acak=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-        const urutan=acak(soal.pg.map((_,i)=>i));
+        // soal satu wacana dikelompokkan (tetap berurutan); yang diacak adalah urutan kelompok/soal lepas
+        const grup=[],posG={};soal.pg.forEach((q,i)=>{if(q.w==null)grup.push([i]);else{if(posG[q.w]==null){posG[q.w]=grup.length;grup.push([]);}grup[posG[q.w]].push(i);}});
+        const urutan=[].concat(...acak(grup));
         const uo=soal.pg.map(q=>{const bebas=q.opsi.map((o,i)=>i).filter(i=>!q.opsi[i].tetap),tetap=q.opsi.map((o,i)=>i).filter(i=>q.opsi[i].tetap);return acak(bebas).concat(tetap).join(",");});
         await pRef.update({urutanSoal:urutan,urutanOpsi:uo});p.urutanSoal=urutan;p.urutanOpsi=uo;
       }
@@ -633,10 +637,15 @@ function mediaHtml(list){
   async function gambar(ids){
     const out=[];for(const id of ids||[]){if(!imgCache[id]){try{imgCache[id]=(await sesiRef.collection("paket").doc(id).get()).data()?.data;}catch(e){}}if(imgCache[id])out.push(`<img src="${imgCache[id]}" alt="">`);}return out.join("");
   }
+  let wNow=null;
   async function render(){
     if(!order.length)return;
     const qi=order[cur],q=soal.pg[qi],n=cur;
     $("qNo").textContent=`Soal ${cur+1} dari ${order.length}`;
+    const wc=q.w!=null?(soal.wacana||[])[q.w]:null;
+    if(wc){if(wNow!==q.w)$("wcn").open=true;wNow=q.w;$("wcn").hidden=false;$("wcnTx").innerHTML=esc(wc.teks);LT.rumus($("wcnTx"));
+      gambar(wc.img).then(h=>{if(n!==cur)return;$("wcnTx").insertAdjacentHTML("beforeend",h+mediaHtml(wc.media));});}
+    else{wNow=null;$("wcn").hidden=true;}
     $("qTx").innerHTML=esc(q.q);$("ops").innerHTML="";
     $("ragu").setAttribute("aria-pressed",ragu.has(qi));
     $("prev").disabled=cur===0;$("next").textContent=cur===order.length-1?"Selesai ›":"Berikutnya ›";

@@ -149,7 +149,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
       const g=await db.collection("bankSoal").doc(b.id).collection("gambar").get();
       let batch=db.batch(),n=0;
       for(const d of g.docs){batch.set(ref.collection("paket").doc(d.id),d.data());if(++n%20===0){await batch.commit();batch=db.batch();}}
-      batch.set(ref.collection("paket").doc("soal"),{pg:b.pg,essay:b.essay||[]});
+      batch.set(ref.collection("paket").doc("soal"),{pg:b.pg,essay:b.essay||[],wacana:b.wacana||[]});
       batch.set(ref.collection("rahasia").doc("token"),{token:token()});
       batch.set(ref,{mapel:b.mapel,jenjang:b.jenjang,periode:b.periode,jenis:b.jenis||"PTS",judul:b.judul||"",bankSoal:b.id,kelas,agama:agamaDari(b.mapel),durasi,waktuKerja,batasPelanggaran:batas,jadwalMulai:firebase.firestore.Timestamp.fromDate(mulai),jadwalSelesai:firebase.firestore.Timestamp.fromDate(selesai),
         jumlahPG:b.jumlahPG,jumlahEssay:b.jumlahEssay||0,banyakHari:banyak,...(banyak?{kelasHari}:{}),status:"aktif",dibuatOleh:uidSaya,namaPembuat:me.nama||"",dibuat:FV.serverTimestamp()});

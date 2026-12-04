@@ -44,6 +44,8 @@ label.file input{display:none}
 .q{border-top:1px solid var(--line);padding:14px 0}
 .q:first-child{border-top:0}
 .q .no{font-weight:700;margin-right:6px}
+.wtag{display:inline-block;background:#FFF1C9;border:1px solid #EFDDA0;border-radius:8px;padding:1px 7px;font-size:12px;font-weight:700;color:#5C4A10}
+.q.wac{background:#FFFBEF;border-radius:10px;padding:12px}
 .q.bad{background:color-mix(in srgb,var(--danger) 7%,transparent);border-radius:10px;padding:14px 12px}
 .q img{display:block;max-width:min(100%,420px);border-radius:8px;margin:8px 0;border:1px solid var(--line)}
 .opsi{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
@@ -110,6 +112,22 @@ Kunci: B
 
 ESSAY
 1. Jelaskan ...</pre>
+      <p class="sub" style="margin-top:12px"><b>Soal dengan wacana (teks bacaan)</b>, cocok untuk Bahasa Indonesia dan Bahasa Inggris. Tulis <code>WACANA</code> di baris sendiri, lalu teks bacaannya, lalu soal-soalnya. Di ujian, soal satu wacana tampil berurutan dengan teks di atasnya, dan urutan kelompok diacak. Untuk mengakhiri wacana tanpa memulai wacana baru, tulis <code>AKHIR WACANA</code>. Kalau teks wacana memuat baris yang diawali angka (cth. "1. ..."), akhiri teksnya dengan baris <code>SOAL</code>.</p>
+      <pre style="white-space:pre-wrap;font-size:14px;margin:0">WACANA
+(teks cerita atau reading text ...)
+1. Pertanyaan tentang teks
+A. Opsi
+B. Opsi
+C. Opsi
+D. Opsi
+Kunci: C
+2. Pertanyaan berikutnya tentang teks yang sama
+A. ...
+Kunci: A
+
+WACANA
+(teks bacaan kedua ...)
+3. ...</pre>
     </details>
     <div class="msg" id="err"></div>
   </div>
@@ -142,6 +160,7 @@ ESSAY
   <textarea id="edQ" placeholder="Tulis pertanyaan. Link YouTube/TikTok/gambar boleh ditempel di sini. Rumus: $\frac{1}{2}$, $x^2$"></textarea>
   <div class="thumbs" id="edImg"></div>
   <label class="mini" style="margin-top:8px">🖼 Tambah gambar soal<input type="file" id="edImgIn" accept="image/*" multiple></label>
+  <div id="edWBox" hidden><label class="f" for="edW" style="margin-top:16px">Wacana <span class="sub" style="font-weight:400">(opsional, kalau soal ini bagian dari teks bacaan)</span></label><select id="edW" style="width:100%"></select></div>
   <div id="edKataBox" hidden><label class="f" for="edKata" style="margin-top:16px">Kata kunci jawaban <span class="sub" style="font-weight:400">(opsional, pisahkan dengan koma; sinonim pakai garis miring, cth. <i>algoritma, urut/berurutan</i>)</span></label><input type="text" id="edKata" style="width:100%" placeholder="kata1, kata2, sinonim1/sinonim2"></div>
   <div id="edOpsiBox">
     <label class="f" style="margin-top:16px">Opsi jawaban <span class="sub" style="font-weight:400">(pilih bulatan pada kunci)</span></label>
@@ -150,6 +169,16 @@ ESSAY
   </div>
   <div class="msg" id="edMsg"></div>
   <div class="row" style="margin-top:14px"><button class="btn" id="edOk" type="button">Simpan soal</button><button class="btn ghost" id="edBatal" type="button">Batal</button></div>
+</div></div>
+
+<div class="ov" id="ew" hidden><div class="card">
+  <h2 id="ewJudul">Wacana</h2>
+  <label class="f" for="ewTx">Teks wacana</label>
+  <textarea id="ewTx" style="min-height:220px" placeholder="Tempel teks bacaan atau cerita di sini."></textarea>
+  <div class="thumbs" id="ewImg"></div>
+  <label class="mini" style="margin-top:8px">🖼 Tambah gambar<input type="file" id="ewImgIn" accept="image/*" multiple></label>
+  <div class="msg" id="ewMsg"></div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="ewOk" type="button">Simpan wacana</button><button class="btn ghost" id="ewBatal" type="button">Batal</button></div>
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
@@ -162,7 +191,9 @@ ESSAY
 // ---------- pembaca soal (dipakai juga untuk pengujian) ----------
 const TETAP=/(semua|seluruh)\s+(jawaban|pernyataan|opsi|pilihan)?\s*(di\s*atas\s*)?(benar|salah)|di\s*atas|tidak\s+ada\s+(jawaban\s+)?(yang\s+)?benar|\b[a-e]\s*(,|dan|&)\s*[a-e]\b/i;
 function bacaSoal(blocks){
-  const pg=[],essay=[];let mode="pg",cur=null,opt=null;
+  const pg=[],essay=[],wacana=[];let mode="pg",cur=null,opt=null,inW=false,curW=null;
+  // wacana: teks bacaan bersama untuk beberapa soal PG berurutan
+  const RX_WAC=/^\s*(wacana|stimulus|teks\s+bacaan|bacaan|reading\s+text|text)\s*\d*\s*[:.)-]?\s*$/i, RX_WEND=/^\s*(soal|pertanyaan|questions?)\s*[:.]?\s*$/i, RX_WOFF=/^\s*(akhir|selesai|tutup)\s+wacana\s*$/i, RX_JUDULESSAY=/^\s*((bagian\s+\w+|[IVX]{1,4})\s*[:.)-]?\s*)?(soal\s+)?(bentuk\s+)?(essay|esai|esay|essai|uraian)\s*$/i;
   const RX_NO=/^\s*(\d{1,3})\s*[.)]\s*(.*)$/s, RX_OPT=/^\s*([A-Ea-e])\s*[.)]\s*(.*)$/s,
         RX_KEY=/^\s*kunci(\s*jawaban)?\s*[:=]?\s*([A-Ea-e])\s*\.?\s*$/i, RX_KATA=/^\s*(kata\s*kunci|kunci(\s*jawaban)?)\s*[:=]\s*(.+)$/is, RX_ESSAY=/^\s*((bagian\s+\w+|[IVX]{1,4})\s*[:.)-]?\s*)?(soal\s+)?(bentuk\s+)?(essay|esai|esay|essai|uraian)\b/i;
   const daftarKata=t=>t.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean);
@@ -170,14 +201,24 @@ function bacaSoal(blocks){
   for(const b of blocks){
     const tx=(b.text||"").replace(/ /g," ").trim();
     if(!tx&&!b.imgs.length)continue;
-    if(tx&&RX_ESSAY.test(tx)&&tx.length<80){tutup();mode="essay";continue;}
+    if(mode==="pg"&&tx&&tx.length<40){
+      if(RX_WAC.test(tx)&&!inW){tutup();wacana.push({teks:"",img:[],links:[]});curW=wacana.length-1;inW=true;continue;}
+      if(RX_WOFF.test(tx)){tutup();inW=false;curW=null;continue;}
+      if(inW&&RX_WEND.test(tx)){inW=false;continue;}
+    }
+    if(inW){                                           // isi wacana: semua blok sampai muncul soal bernomor atau judul ESSAY
+      if(RX_JUDULESSAY.test(tx)){inW=false;curW=null;tutup();mode="essay";continue;}
+      if(!(tx&&RX_NO.test(tx))){const w=wacana[curW];if(tx)w.teks+=(w.teks?"\n":"")+tx;w.img.push(...b.imgs);w.links.push(...(b.links||[]));continue;}
+      inW=false;
+    }
+    if(tx&&RX_ESSAY.test(tx)&&tx.length<80){tutup();mode="essay";inW=false;curW=null;continue;}
     // judul "B. ESSAY" / "B. Uraian": huruf di depan, asal bukan opsi berikutnya dari soal yang sedang dibaca
-    if(tx&&tx.length<80&&/^\s*[A-Da-d]\s*[.)]\s*(soal\s+)?(bentuk\s+)?(essay|esai|esay|essai|uraian)\b/i.test(tx)&&(!cur||cur.opsi.length>=4)){tutup();mode="essay";continue;}
+    if(tx&&tx.length<80&&/^\s*[A-Da-d]\s*[.)]\s*(soal\s+)?(bentuk\s+)?(essay|esai|esay|essai|uraian)\b/i.test(tx)&&(!cur||cur.opsi.length>=4)){tutup();mode="essay";inW=false;curW=null;continue;}
     let m;
     if(mode==="essay"&&cur&&(m=tx.match(RX_KATA))){cur.kata.push(...daftarKata(m[3]));continue;}
     if(mode==="pg"&&cur&&(m=tx.match(RX_KEY))){cur.kunciHuruf=m[2].toUpperCase();continue;}
     if(tx&&(m=tx.match(RX_NO))){
-      tutup();cur={t:mode,no:+m[1],q:m[2].trim(),img:[...b.imgs],links:[...(b.links||[])],opsi:[],kunciHuruf:null,kata:[]};continue;}
+      tutup();cur={t:mode,no:+m[1],q:m[2].trim(),img:[...b.imgs],links:[...(b.links||[])],opsi:[],kunciHuruf:null,kata:[],w:mode==="pg"?curW:null};continue;}
     if(mode==="pg"&&cur&&tx&&(m=tx.match(RX_OPT))){
       const h=m[1].toUpperCase(),idx=h.charCodeAt(0)-65;
       if(idx===cur.opsi.length){opt={h,teks:m[2].trim(),img:[...b.imgs]};cur.opsi.push(opt);continue;}
@@ -190,7 +231,7 @@ function bacaSoal(blocks){
   // jaring pengaman: judul bagian essay tidak terbaca, tapi soal-soal terakhir tanpa opsi sama sekali → pindahkan ke essay
   if(!essay.length&&pg.some(s=>s.opsi.length)){
     let i=pg.length;while(i>0&&!pg[i-1].opsi.length)i--;
-    if(i<pg.length&&i>0){pg.splice(i).forEach(s=>{s.t="essay";essay.push(s);});}
+    if(i<pg.length&&i>0){pg.splice(i).forEach(s=>{s.t="essay";s.w=null;essay.push(s);});}
   }
   // buang sisa judul bagian yang terlanjur menempel di opsi/soal terakhir PG (mis. "II. ESSAY")
   pg.forEach(s=>s.opsi.forEach(o=>{o.teks=o.teks.replace(/\n\s*((bagian\s+\w+|[IVX]{1,4})\s*[:.)-]?\s*)?(soal\s+)?(bentuk\s+)?(essay|esai|esay|essai|uraian)\b[^\n]*$/i,"").trim();}));
@@ -205,7 +246,8 @@ function bacaSoal(blocks){
     s.kunci=s.kunciHuruf?s.kunciHuruf.charCodeAt(0)-65:null;
   });
   essay.forEach(s=>{s.masalah=md(s);if(!s.q&&!s.img.length&&!s.media.length)s.masalah.push("teks soal kosong");});
-  return {pg,essay};
+  wacana.forEach(x=>{const r=bacaMedia(x.teks.trim(),x.links);x.teks=r.teks;x.media=r.media;x.masalah=r.masalah;delete x.links;});
+  return {pg,essay,wacana};
 }
 
 // ---------- tautan media (YouTube, TikTok, gambar) ----------
@@ -304,7 +346,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       const blocks=await keBlok(await f.arrayBuffer());
       if(blocks.some(b=>b.list)&&!blocks.some(b=>/^\s*\d+\s*[.)]/.test(b.text)))
         {$("err").textContent="File ini memakai penomoran otomatis Word, sehingga nomor dan huruf opsi tidak terbaca. Ketik nomor dan huruf secara manual lalu unggah ulang.";return;}
-      hasil=bacaSoal(blocks);editId=null;hasil.pg.forEach(x=>x.linkMasalah=x.masalah.filter(m=>/link/i.test(m)));hasil.essay.forEach(x=>x.linkMasalah=x.masalah.filter(m=>/link/i.test(m)));
+      hasil=bacaSoal(blocks);editId=null;hasil.wacana.forEach(x=>x.linkMasalah=[]);hasil.pg.forEach(x=>x.linkMasalah=x.masalah.filter(m=>/link/i.test(m)));hasil.essay.forEach(x=>x.linkMasalah=x.masalah.filter(m=>/link/i.test(m)));
       if(!hasil.pg.length&&!hasil.essay.length){$("err").textContent="Tidak ada soal yang terbaca. Cek format penulisan di atas.";return;}
       tampil();
     }catch(err){$("err").textContent="File tidak bisa dibaca: "+err.message;}
@@ -323,16 +365,18 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     x.masalah=m;return m;
   }
   function tampil(){
-    const {pg,essay}=hasil;pg.forEach(x=>cek(x,"pg"));essay.forEach(x=>cek(x,"essay"));
-    const bad=[...pg,...essay].filter(x=>x.masalah.length).length;
+    const {pg,essay}=hasil;hasil.wacana=hasil.wacana||[];const wac=hasil.wacana;pg.forEach(x=>cek(x,"pg"));essay.forEach(x=>cek(x,"essay"));
+    wac.forEach((w,k)=>{const m=[...(w.masalah||[]).filter(t=>!/tanpa soal|teks wacana kosong/.test(t))];if(!w.teks&&!(w.img||[]).length&&!(w.media||[]).length)m.push("teks wacana kosong");if(!pg.some(x=>x.w===k))m.push("wacana tanpa soal (hapus, atau pasangkan ke soal lewat Edit)");w.masalah=m;});
+    const bad=[...pg,...essay,...wac].filter(x=>x.masalah.length).length;
     const nImg=[...pg,...essay].reduce((n,x)=>n+x.img.length+(x.opsi||[]).reduce((m,o)=>m+o.img.length,0),0);
     const uh=$("jenis").value==="UH",tPG=targetPG();
     const kurangPG=!uh&&pg.length!==tPG,kurangE=!uh&&essay.length!==5;
-    $("stats").innerHTML=[["Soal PG"+(uh?"":" (ketentuan "+tPG+")"),pg.length,kurangPG?"bad":""],["Essay"+(uh?"":" (ketentuan 5)"),essay.length,kurangE?"bad":""],["Gambar",nImg,""],...(jumlahRumus?[["Rumus Word",jumlahRumus,""]]:[]),["Perlu diperbaiki",bad,bad?"bad":""]]
+    $("stats").innerHTML=[["Soal PG"+(uh?"":" (ketentuan "+tPG+")"),pg.length,kurangPG?"bad":""],...(wac.length?[["Wacana",wac.length,""]]:[]),["Essay"+(uh?"":" (ketentuan 5)"),essay.length,kurangE?"bad":""],["Gambar",nImg,""],...(jumlahRumus?[["Rumus Word",jumlahRumus,""]]:[]),["Perlu diperbaiki",bad,bad?"bad":""]]
       .map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
     const im=a=>a.map(x=>`<img src="${x}" alt="">`).join("");
     const aksi=(j,i,n)=>`<div class="qa"><button class="btn ghost sm" data-q="edit" data-j="${j}" data-i="${i}">Edit</button><button class="btn ghost sm" data-q="up" data-j="${j}" data-i="${i}" ${i===0?"disabled":""}>↑</button><button class="btn ghost sm" data-q="down" data-j="${j}" data-i="${i}" ${i===n-1?"disabled":""}>↓</button><button class="btn ghost sm" data-q="del" data-j="${j}" data-i="${i}">Hapus</button></div>`;
-    $("qs").innerHTML=`<h2>Pilihan ganda</h2>`+(pg.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(x.q)}${im(x.img)}${mediaHtml(x.media)}
+    const wacHtml=wac.length?`<h2>Wacana</h2><p class="sub" style="margin:0 0 6px">Soal yang memakai wacana yang sama tampil berurutan di ujian; urutan kelompok diacak.</p>`+wac.map((w,k)=>`<div class="q wac ${w.masalah.length?"bad":""}"><span class="no">📖 Wacana ${k+1}</span><small class="sub">dipakai soal: ${pg.map((x,i)=>x.w===k?i+1:0).filter(Boolean).join(", ")||"-"}</small><div style="white-space:pre-wrap;margin-top:6px">${esc(w.teks)}</div>${im(w.img||[])}${mediaHtml(w.media)}${w.masalah.length?`<div class="warn">⚠ ${esc(w.masalah.join(", "))}</div>`:""}<div class="qa"><button class="btn ghost sm" data-q="wedit" data-j="wacana" data-i="${k}">Edit</button><button class="btn ghost sm" data-q="wdel" data-j="wacana" data-i="${k}">Hapus</button></div></div>`).join("")+`<button class="btn ghost" data-q="wadd" data-j="wacana" style="margin:6px 0 10px">+ Tambah wacana</button>`:`<button class="btn ghost" data-q="wadd" data-j="wacana" style="margin:0 0 10px">+ Tambah wacana (teks bacaan untuk beberapa soal)</button>`;
+    $("qs").innerHTML=wacHtml+`<h2>Pilihan ganda</h2>`+(pg.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${x.w!=null&&wac[x.w]?`<small class="wtag">📖 Wacana ${x.w+1}</small> `:""}${br(x.q)}${im(x.img)}${mediaHtml(x.media)}
       <ul class="opsi">${x.opsi.map((o,j)=>`<li class="${j===x.kunci?"key":""}">${br(o.teks)}${im(o.img)}${o.tetap?' <small>(tetap di bawah)</small>':""}</li>`).join("")}</ul>
       ${x.masalah.length?`<div class="warn">⚠ ${esc(x.masalah.join(", "))}</div>`:""}${aksi("pg",i,pg.length)}</div>`).join("")||'<p class="sub">Belum ada soal pilihan ganda.</p>')
       +`<button class="btn ghost" data-q="add" data-j="pg" style="margin-top:10px">+ Tambah soal pilihan ganda</button>`
@@ -346,10 +390,14 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     $("preview").hidden=false;
   }
   $("cancel").onclick=()=>{$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;editId=null;};
-  $("manual").onclick=()=>{editId=null;hasil={pg:[],essay:[]};$("err").textContent="";$("saveMsg").textContent="";tampil();bukaEditor("pg",-1);};
+  $("manual").onclick=()=>{editId=null;hasil={pg:[],essay:[],wacana:[]};$("err").textContent="";$("saveMsg").textContent="";tampil();bukaEditor("pg",-1);};
 
   $("qs").onclick=async e=>{
     const b=e.target.closest("button[data-q]");if(!b)return;const j=b.dataset.j,i=+b.dataset.i,a=hasil[j];
+    if(b.dataset.q==="wadd")return bukaWacana(-1);
+    if(b.dataset.q==="wedit")return bukaWacana(i);
+    if(b.dataset.q==="wdel"){if(!await LT.konfirmasi("Hapus wacana ini?","Soal yang memakainya tetap ada, tetapi tidak lagi punya wacana.","Hapus",true))return;
+      hasil.pg.forEach(x=>{if(x.w===i)x.w=null;else if(x.w>i)x.w--;});hasil.wacana.splice(i,1);return tampil();}
     if(b.dataset.q==="add")return bukaEditor(j,-1);
     if(b.dataset.q==="edit")return bukaEditor(j,i);
     if(b.dataset.q==="up"&&i>0)[a[i-1],a[i]]=[a[i],a[i-1]];
@@ -363,11 +411,12 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
   function bukaEditor(j,i){
     const src=i>=0?hasil[j][i]:null;
     ed={j,i,q:src?src.q+((src.media||[]).length?"":""):"",img:[...(src?.img||[])],media:[...(src?.media||[])],
-        opsi:j==="pg"?(src?src.opsi.map(o=>({teks:o.teks,img:[...o.img]})):[0,1,2,3].map(()=>({teks:"",img:[]}))):[],kunci:src?.kunci??null,kata:[...(src?.kata||[])]};
+        opsi:j==="pg"?(src?src.opsi.map(o=>({teks:o.teks,img:[...o.img]})):[0,1,2,3].map(()=>({teks:"",img:[]}))):[],kunci:src?.kunci??null,kata:[...(src?.kata||[])],w:src?.w??null};
     // tampilkan link media yang sudah ada kembali sebagai teks agar bisa diubah
     ed.q=[ed.q,...ed.media.map(m=>m.jenis==="youtube"?"https://youtu.be/"+m.id:m.jenis==="tiktok"?"https://www.tiktok.com/@x/video/"+m.id:m.url)].filter(Boolean).join("\n");
     $("edJudul").textContent=(i>=0?"Edit ":"Tambah ")+(j==="pg"?"soal pilihan ganda":"soal essay");
-    $("edQ").value=ed.q;$("edOpsiBox").hidden=j!=="pg";$("edKataBox").hidden=j!=="essay";$("edKata").value=ed.kata.join(", ");$("edMsg").textContent="";
+    $("edQ").value=ed.q;$("edOpsiBox").hidden=j!=="pg";$("edKataBox").hidden=j!=="essay";$("edWBox").hidden=j!=="pg";
+    $("edW").innerHTML='<option value="">Tanpa wacana</option>'+(hasil.wacana||[]).map((w,k)=>`<option value="${k}">Wacana ${k+1}: ${esc((w.teks||"").slice(0,40))}</option>`).join("");$("edW").value=ed.w==null?"":String(ed.w);$("edKata").value=ed.kata.join(", ");$("edMsg").textContent="";
     gambarEditor();$("ed").hidden=false;$("edQ").focus();
   }
   function gambarEditor(){
@@ -390,9 +439,29 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     if(!r.teks&&!ed.img.length&&!r.media.length){$("edMsg").textContent="Teks soal masih kosong.";return;}
     if(ed.j==="pg"&&ed.opsi.some(o=>!o.teks&&!o.img.length)){$("edMsg").textContent="Semua opsi harus diisi (teks atau gambar).";return;}
     if(ed.j==="pg"&&ed.kunci==null){$("edMsg").textContent="Pilih kunci jawaban (klik bulatan di samping opsi yang benar).";return;}
-    const x={q:r.teks,img:ed.img,media:r.media,linkMasalah:r.masalah,opsi:ed.j==="pg"?ed.opsi.map(o=>({teks:o.teks,img:o.img})):[],kunci:ed.j==="pg"?ed.kunci:null,kata:ed.j==="essay"?$("edKata").value.split(/[,;\n]/).map(t=>t.trim()).filter(Boolean):[]};
+    const x={q:r.teks,img:ed.img,media:r.media,linkMasalah:r.masalah,opsi:ed.j==="pg"?ed.opsi.map(o=>({teks:o.teks,img:o.img})):[],kunci:ed.j==="pg"?ed.kunci:null,kata:ed.j==="essay"?$("edKata").value.split(/[,;\n]/).map(t=>t.trim()).filter(Boolean):[],w:ed.j==="pg"&&$("edW").value!==""?+$("edW").value:null};
     ed.i>=0?hasil[ed.j][ed.i]=x:hasil[ed.j].push(x);
     $("ed").hidden=true;ed=null;tampil();
+  };
+
+  // ---------- editor wacana ----------
+  let ew=null;
+  function bukaWacana(i){
+    const src=i>=0?hasil.wacana[i]:null;
+    ew={i,img:[...(src?.img||[])],media:[...(src?.media||[])]};
+    const t=[src?.teks||"",...ew.media.map(m=>m.jenis==="youtube"?"https://youtu.be/"+m.id:m.jenis==="tiktok"?"https://www.tiktok.com/@x/video/"+m.id:m.url)].filter(Boolean).join("\n");
+    $("ewJudul").textContent=i>=0?"Edit wacana "+(i+1):"Tambah wacana";$("ewTx").value=t;$("ewMsg").textContent="";gambarWac();$("ew").hidden=false;$("ewTx").focus();
+  }
+  const gambarWac=()=>{$("ewImg").innerHTML=ew.img.map((x,k)=>`<span><img src="${x}" alt=""><button type="button" data-k="${k}">×</button></span>`).join("");};
+  $("ewImgIn").onchange=async e=>{for(const f of e.target.files){const d=await kecilkan(URL.createObjectURL(f));if(d)ew.img.push(d);}e.target.value="";gambarWac();};
+  $("ewImg").onclick=e=>{const b=e.target.closest("button[data-k]");if(!b)return;ew.img.splice(+b.dataset.k,1);gambarWac();};
+  $("ewBatal").onclick=()=>{$("ew").hidden=true;ew=null;};
+  $("ewOk").onclick=()=>{
+    const r=bacaMedia($("ewTx").value.trim(),[]);
+    if(!r.teks&&!ew.img.length&&!r.media.length){$("ewMsg").textContent="Teks wacana masih kosong.";return;}
+    const x={teks:r.teks,img:ew.img,media:r.media,masalah:[]};
+    if(ew.i>=0)hasil.wacana[ew.i]=x;else hasil.wacana.push(x);
+    $("ew").hidden=true;ew=null;tampil();
   };
 
   // ---------- simpan ----------
@@ -408,14 +477,15 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       const ref=editId?db.collection("bankSoal").doc(editId):db.collection("bankSoal").doc(), gref=ref.collection("gambar");
       let gi=0;const gambar=[];
       const simpanImg=a=>a.map(d=>{const id="g"+(++gi);gambar.push([id,d]);return id;});
-      const pg=hasil.pg.map(x=>({q:x.q,img:simpanImg(x.img),media:x.media||[],opsi:x.opsi.map(o=>({teks:o.teks,img:simpanImg(o.img),tetap:TETAP.test(o.teks)}))}));
+      const wacana=(hasil.wacana||[]).map(x=>({teks:x.teks,img:simpanImg(x.img||[]),media:x.media||[]}));
+      const pg=hasil.pg.map(x=>({q:x.q,img:simpanImg(x.img),media:x.media||[],...(x.w!=null?{w:x.w}:{}),opsi:x.opsi.map(o=>({teks:o.teks,img:simpanImg(o.img),tetap:TETAP.test(o.teks)}))}));
       const essay=hasil.essay.map(x=>({q:x.q,img:simpanImg(x.img),media:x.media||[]}));
       if(gambar.some(([,d])=>d.length>900000))throw new Error("ada gambar terlalu besar");
       if(editId){const lama=await gref.get();for(let i=0;i<lama.docs.length;i+=400){const b=db.batch();lama.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit();}}
       for(const [id,data] of gambar)await gref.doc(id).set({data});
       const ts=firebase.firestore.FieldValue.serverTimestamp();
       const b=db.batch();
-      const meta={mapel:$("mapel").value,jenjang:$("jenjang").value,jenis,judul:jenis==="UH"?judul:"",periode,pg,essay,jumlahPG:pg.length,jumlahEssay:essay.length};
+      const meta={mapel:$("mapel").value,jenjang:$("jenjang").value,jenis,judul:jenis==="UH"?judul:"",periode,pg,essay,wacana,jumlahPG:pg.length,jumlahEssay:essay.length};
       if(editId)b.set(ref,{...meta,diubah:ts,diubahOleh:me.nama||""},{merge:true});
       else b.set(ref,{...meta,pembuat:uidSaya,namaPembuat:me.nama||"",dibuat:ts});
       b.set(db.collection("kunciJawaban").doc(ref.id),{kunci:hasil.pg.map(x=>x.kunci),kataEssay:hasil.essay.map(x=>(x.kata||[]).join(" ; ")),dibuat:ts});
@@ -432,7 +502,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       const [d,k,g]=await Promise.all([ref.get(),db.collection("kunciJawaban").doc(id).get(),ref.collection("gambar").get()]);
       const x=d.data(),kunci=k.data()?.kunci||[],kataE=k.data()?.kataEssay||[],img={};g.forEach(z=>img[z.id]=z.data().data);
       const ambil=a=>(a||[]).map(i=>img[i]).filter(Boolean);
-      hasil={pg:x.pg.map((q,i)=>({q:q.q,img:ambil(q.img),media:q.media||[],opsi:q.opsi.map(o=>({teks:o.teks,img:ambil(o.img)})),kunci:kunci[i]??null})),
+      hasil={wacana:(x.wacana||[]).map(w=>({teks:w.teks,img:ambil(w.img),media:w.media||[],masalah:[]})),pg:x.pg.map((q,i)=>({q:q.q,img:ambil(q.img),media:q.media||[],w:q.w??null,opsi:q.opsi.map(o=>({teks:o.teks,img:ambil(o.img)})),kunci:kunci[i]??null})),
              essay:(x.essay||[]).map((q,i)=>({q:q.q,img:ambil(q.img),media:q.media||[],kata:(kataE[i]||"").split(";").map(t=>t.trim()).filter(Boolean)}))};
       if(![...$("mapel").options].some(o=>o.value===x.mapel))$("mapel").insertAdjacentHTML("beforeend",`<option>${esc(x.mapel)}</option>`);
       $("mapel").value=x.mapel;$("jenjang").value=x.jenjang;$("jenis").value=x.jenis||"PTS";$("judul").value=x.judul||"";aturJenis(false);jumlahRumus=0;if(![...$("periode").options].some(o=>o.value===x.periode))$("periode").insertAdjacentHTML("afterbegin",`<option>${esc(x.periode)}</option>`);$("periode").value=x.periode;editId=id;$("err").textContent="";
