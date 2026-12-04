@@ -750,6 +750,7 @@ function mediaHtml(list){
   let sirene=null;
   function alarm(){
     try{APP?.volumeMaks();}catch(e){}
+    clearTimeout(window._sirTO);window._sirTO=setTimeout(()=>diamkan(),45000);   // berhenti sendiri setelah 45 detik; peringatan tetap tampil
     try{navigator.vibrate?.([600,200,600,200,600,200,600]);}catch(e){}
     if(NATIVE_BUNYI){if(!sirene){APP.sireneNyala();sirene={stop(){APP.sireneMati();sirene=null;}};}return;}
     if(LT.sirene){LT.sirene.nyala();sirene={stop(){LT.sirene.mati();sirene=null;}};return;}
@@ -763,7 +764,7 @@ function mediaHtml(list){
       o.onended=()=>{sirene=null;};
     }catch(e){}
   }
-  const diamkan=()=>{sirene?.stop();try{LT.sirene?.mati();}catch(e){}try{window.LimatestApp?.sireneMati?.();}catch(e){}try{navigator.vibrate?.(0);}catch(e){}};
+  const diamkan=()=>{clearTimeout(window._sirTO);sirene?.stop();try{LT.sirene?.mati();}catch(e){}try{window.LimatestApp?.sireneMati?.();}catch(e){}try{navigator.vibrate?.(0);}catch(e){}};
   // bunyikan lagi saat peserta didik kembali ke halaman setelah melanggar
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("ovWarn").hidden)alarm();});
 
