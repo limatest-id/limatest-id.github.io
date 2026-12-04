@@ -7,6 +7,10 @@ import android.app.NotificationManager;
 import android.content.Intent;
 import android.provider.Settings;
 import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioTrack;
+import android.os.Vibrator;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -161,37 +165,60 @@ public class Utama extends Activity {
     if (a == null) return;
     try { a.setStreamVolume(AudioManager.STREAM_ALARM, a.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0); } catch (Exception e) { }
   }
+  // sirene keras: gelombang kotak penuh yang berganti nada tinggi-rendah cepat (1700 Hz / 2900 Hz, frekuensi paling nyaring di speaker HP),
+  // lewat jalur ALARM dengan volume alarm dimaksimalkan, ditambah getar terus-menerus
+  AudioTrack trackSirene;
+  AudioTrack buatSirene() {
+    final int sr = 22050, n = sr * 2;            // 2 detik, diulang
+    short[] d = new short[n];
+    double fase = 0;
+    for (int i = 0; i < n; i++) {
+      double t = i / (double) sr;
+      double f = (((int) (t * 6)) % 2 == 0) ? 1700 : 2900;
+      fase += f / sr;
+      d[i] = (short) ((fase - Math.floor(fase)) < 0.5 ? 32000 : -32000);
+    }
+    AudioTrack t = new AudioTrack.Builder()
+      .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+      .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(sr).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+      .setBufferSizeInBytes(n * 2).setTransferMode(AudioTrack.MODE_STATIC).build();
+    t.write(d, 0, n);
+    t.setLoopPoints(0, n, -1);
+    t.setVolume(1.0f);
+    return t;
+  }
+  @SuppressWarnings("deprecation")
+  void getar(boolean nyala) {
+    try {
+      Vibrator vb = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+      if (vb == null) return;
+      if (nyala) vb.vibrate(new long[] { 0, 500, 150 }, 0); else vb.cancel();
+    } catch (Exception e) { }
+  }
   void sireneMulai() {
     h.post(() -> {
       try {
         maksAlarm();
-        if (sirene == null) sirene = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
-        sirene.startTone(ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK);
+        try {
+          if (trackSirene == null) trackSirene = buatSirene();
+          trackSirene.stop();
+          trackSirene.reloadStaticData();
+          trackSirene.play();
+        } catch (Exception e) {            // cadangan: nada darurat bawaan
+          if (sirene == null) sirene = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
+          sirene.startTone(ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK);
+        }
+        getar(true);
       } catch (Exception e) { }
     });
   }
-  // "Jangan Ganggu" (hanya alarm): telepon & notifikasi diam selama ujian, sirene tetap bunyi lewat jalur alarm
-  boolean dndIzin() {
-    NotificationManager n = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-    return n != null && n.isNotificationPolicyAccessGranted();
+  void sireneStop() {
+    h.post(() -> {
+      try { if (trackSirene != null) trackSirene.stop(); } catch (Exception e) { }
+      try { if (sirene != null) sirene.stopTone(); } catch (Exception e) { }
+      getar(false);
+    });
   }
-  void dndNyala() {
-    try {
-      NotificationManager n = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-      if (n == null || !n.isNotificationPolicyAccessGranted() || dndAwal != -1) return;
-      dndAwal = n.getCurrentInterruptionFilter();
-      n.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS);
-    } catch (Exception e) { dndAwal = -1; }
-  }
-  void dndMati() {
-    try {
-      NotificationManager n = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-      if (n != null && dndAwal != -1 && n.isNotificationPolicyAccessGranted()) n.setInterruptionFilter(dndAwal);
-    } catch (Exception e) { }
-    dndAwal = -1;
-  }
-  @Override protected void onDestroy() { dndMati(); super.onDestroy(); }
-  void sireneStop() { h.post(() -> { try { if (sirene != null) sirene.stopTone(); } catch (Exception e) { } }); }
   void tit(int n) {
     h.post(() -> {
       try {

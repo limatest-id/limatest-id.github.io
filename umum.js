@@ -86,12 +86,12 @@
   (function(){
     let el=null,siap=false,nyala=false;
     function buatWav(){
-      const sr=22050,dur=1.2,n=Math.floor(sr*dur),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+      const sr=22050,dur=2,n=Math.floor(sr*dur),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
       const tulis=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
       tulis(0,"RIFF");v.setUint32(4,36+n*2,true);tulis(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
       v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tulis(36,"data");v.setUint32(40,n*2,true);
-      let fase=0;for(let i=0;i<n;i++){const t=i/sr,f=t<0.9?600+900*t/0.9:600;fase+=f/sr;const saw=2*(fase%1)-1,sq=(fase*1.007%1)<0.5?1:-1;
-        v.setInt16(44+i*2,Math.max(-1,Math.min(1,(saw*0.6+sq*0.4)))*30000,true);}
+      let fase=0;for(let i=0;i<n;i++){const t=i/sr,f=Math.floor(t*6)%2===0?1700:2900;fase+=f/sr;
+        v.setInt16(44+i*2,(fase%1)<0.5?32000:-32000,true);}
       return URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
     }
     function siapkan(){
