@@ -62,7 +62,6 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
     <img src="logo.png?v=2" alt="Logo SMP Negeri 5 Kota Tangerang">
     <div class="brand-name"><span class="lt-merk">Lima<em>test</em></span></div>
     <div class="tag">Sistem Ujian Digital SMP Negeri 5 Kota Tangerang</div>
-    <span class="chip" id="periode"></span>
   </div>
   <div class="right">
     <section class="box" id="formView">
@@ -116,7 +115,6 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
   </div>
 </div>
 
-<script>{const d=new Date(),y=d.getFullYear(),m=d.getMonth()+1;document.getElementById("periode").textContent=`PTS ${m>=7?"Ganjil":"Genap"} ${m>=7?y+"/"+(y+1):(y-1)+"/"+y}`;}</script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
