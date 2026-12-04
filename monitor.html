@@ -164,7 +164,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       $("gate").hidden=true;$("app").hidden=false;
       // hemat kuota baca: daftar peserta didik (termasuk yang belum masuk) dimuat per kelas saat kelas dipilih
       dengarHadir();
-      sesiRef.onSnapshot(d=>{S=d.data();$("unduh").disabled=!S.dinilai;
+      sesiRef.onSnapshot(d=>{S=d.data();
         $("nilai").textContent=UHE?(S.dinilai?"Hitung ulang (belum terbit)":"Tutup sesi & hitung PG"):(S.dinilai?"Nilai ulang":"Nilai & tutup sesi");
         $("terbit").hidden=!UHE;$("buka").hidden=!S.dinilai||(UHE&&!!S.terbit);$("buka").disabled=!!S.nilaiTerbuka;
         $("buka").textContent=S.nilaiTerbuka?"✓ Nilai PG sudah terlihat peserta didik":UHE?"Tampilkan nilai PG dulu (essay menyusul)":"Tampilkan nilai ke peserta didik (hanya pilihan ganda)";$("terbit").textContent=S.terbit?"Terbitkan ulang nilai":"Terbitkan nilai ke peserta didik";
@@ -321,7 +321,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
           const nilai=pgSaja?(kunci.length?Math.round(benar/kunci.length*1000)/10:0):(penyebut?Math.round((benar+sE)/penyebut*1000)/10:0);
           batch.update(sesiRef.collection("peserta").doc(uid),{nilai,jumlahBenar:benar,...(uh&&mE?{totalEssay:sE}:{})});
           batch.set(db.collection("hasil").doc(sid+"_"+uid),{uid,sesi:sid,mapel:S.mapel,periode:S.periode||"",jenis:S.jenis||"PTS",judul:S.judul||"",jenjang:S.jenjang,kelas:p.kelas,nama:p.nama,nisn:p.nisn||"",
-            nilai,jumlahBenar:benar,jumlahPG:kunci.length,...(uh&&mE&&!pgSaja?{skorEssay:sE,maksEssay:mE}:{}),...(pgSaja?{tanpaEssay:true}:{}),terbuka:terbuka||pgSaja,...(!uh&&!terbuka?{tungguBuka:firebase.firestore.Timestamp.fromDate(tglBuka())}:{tungguBuka:FV.delete()}),tanggal:S.jadwalMulai||null,dinilai:ts});
+            nilai,jumlahBenar:benar,jumlahPG:kunci.length,...(uh&&mE&&!pgSaja?{skorEssay:sE,maksEssay:mE}:{}),...(pgSaja?{tanpaEssay:true}:{}),terbuka:terbuka||pgSaja,...(!uh&&!terbuka?{tungguBuka:firebase.firestore.Timestamp.fromDate(tglBuka())}:{tungguBuka:FV.delete()}),tanggal:S.jadwalMulai||null,dinilai:ts},{merge:true});
         }
         await batch.commit();
       }
@@ -336,10 +336,13 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   $("unduh").onclick=async()=>{
     const kunci=(await db.collection("kunciJawaban").doc(S.bankSoal).get()).data()?.kunci||[];
     const all=baris();
+    // belum dinilai: hitung nilai PG langsung dari jawaban (essay belum ikut)
+    if(!S.dinilai)all.forEach(r=>{if(!r.p)return;let b=0;kunci.forEach((k,qi)=>{if(r.p.jawaban?.[qi]===k)b++;});r.benar=b;r.nilai=kunci.length?Math.round(b/kunci.length*1000)/10:0;});
+    const KOLN=UHE&&S.dinilai?"Nilai":"Nilai PG";
     const ikut=all.filter(r=>r.p).sort((a,b)=>(b.nilai??-1)-(a.nilai??-1)||(a.kirim||9e15)-(b.kirim||9e15));
     const rank=new Map(ikut.map((r,i)=>[r.id,i+1]));
     const rekap=all.sort((a,b)=>a.kelas.localeCompare(b.kelas)||a.nama.localeCompare(b.nama)).map((r,i)=>({No:i+1,NISN:r.nisn,Nama:r.nama,Kelas:r.kelas,
-      Status:({belum:"tidak ikut",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[r.status]||r.status,"Jumlah benar":r.benar??"",...(UHE?{"Skor essay":r.p?totalE(r.p):""}:{}),[UHE?"Nilai":"Nilai PG"]:r.nilai??"",Pelanggaran:r.pelanggaran,
+      Status:({belum:"tidak ikut",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[r.status]||r.status,"Jumlah benar":r.benar??"",...(UHE?{"Skor essay":r.p?totalE(r.p):""}:{}),[KOLN]:r.nilai??"",Pelanggaran:r.pelanggaran,
       "Waktu kirim":r.kirim?new Date(r.kirim).toLocaleTimeString("id-ID"):"",Peringkat:rank.get(r.id)||""}));
     const butir=kunci.map((k,qi)=>{const jw=ikut.map(r=>r.p.jawaban?.[qi]);const isi=jw.filter(v=>v!==undefined);const b=isi.filter(v=>v===k).length;
       const row={"Soal ke-":qi+1,"Kunci":String.fromCharCode(65+k),"Menjawab":isi.length,"Benar":b,"% benar":isi.length?Math.round(b/isi.length*100):0};
@@ -349,7 +352,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const w1=XLSX.utils.json_to_sheet(rekap);w1["!cols"]=[{wch:5},{wch:13},{wch:34},{wch:7},{wch:11},{wch:13},{wch:9},{wch:12},{wch:12},{wch:10}];
     XLSX.utils.book_append_sheet(wb,w1,"Rekap Nilai");
     const per={};rekap.forEach(r=>{(per[r.Kelas]=per[r.Kelas]||[]).push(r);});
-    const w2=XLSX.utils.json_to_sheet(Object.entries(per).map(([k,rs])=>{const kol=UHE?"Nilai":"Nilai PG",n=rs.filter(r=>r[kol]!=="").map(r=>r[kol]);
+    const w2=XLSX.utils.json_to_sheet(Object.entries(per).map(([k,rs])=>{const kol=KOLN,n=rs.filter(r=>r[kol]!=="").map(r=>r[kol]);
       return {Kelas:k,"Peserta didik":rs.length,Ikut:n.length,"Rata-rata":n.length?Math.round(n.reduce((a,b)=>a+b,0)/n.length*10)/10:"",Tertinggi:n.length?Math.max(...n):"",Terendah:n.length?Math.min(...n):""};}));
     XLSX.utils.book_append_sheet(wb,w2,"Per Kelas");
     const w3=XLSX.utils.json_to_sheet(butir);XLSX.utils.book_append_sheet(wb,w3,"Analisis Butir");
