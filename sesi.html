@@ -64,8 +64,10 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
     <h2>Jadwalkan ujian</h2>
     <div class="grid">
       <div style="grid-column:1/-1"><label class="f" for="bank">Bank soal</label><select id="bank"></select></div>
-      <div><label class="f" for="tgl">Tanggal</label><input type="date" id="tgl"></div>
+      <div style="grid-column:1/-1"><label style="display:inline-flex;align-items:center;gap:8px;font-weight:600;cursor:pointer"><input type="checkbox" id="banyak" style="width:18px;height:18px"> Ujian beberapa hari (tanggal mulai dan selesai berbeda)</label></div>
+      <div><label class="f" for="tgl" id="lTgl">Tanggal</label><input type="date" id="tgl"></div>
       <div><label class="f" for="jm">Jam mulai</label><input type="time" id="jm" value="08:00"></div>
+      <div id="tgl2Box" hidden><label class="f" for="tgl2">Tanggal selesai</label><input type="date" id="tgl2"></div>
       <div><label class="f" for="js">Jam selesai</label><input type="time" id="js" value="09:30"></div>
       <div><label class="f" for="batas">Batas pelanggaran</label><input type="number" id="batas" value="3" min="1" max="20"></div>
       <div><label class="f" for="wk">Waktu mengerjakan per anak (menit)</label><input type="number" id="wk" min="0" max="600" placeholder="kosong = sampai jam selesai"></div>
@@ -98,6 +100,9 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
   const token=()=>{const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",n=new Uint32Array(6);crypto.getRandomValues(n);return [...n].map(x=>c[x%c.length]).join("");};
   let me=null,uidSaya=null,banks=[];
   {const d=new Date(Date.now()+864e5);$("tgl").value=d.toISOString().slice(0,10);}
+  const kunciHari=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  $("banyak").onchange=()=>{const b=$("banyak").checked;$("tgl2Box").hidden=!b;$("lTgl").textContent=b?"Tanggal mulai":"Tanggal";
+    if(b&&(!$("tgl2").value||$("tgl2").value<=$("tgl").value)){const d=new Date($("tgl").value+"T00:00");d.setDate(d.getDate()+1);$("tgl2").value=kunciHari(d);}};
 
   auth.onAuthStateChanged(async u=>{
     if(!u){$("gateMsg").innerHTML='Silakan <a href="./">masuk</a> dulu.';return;}
@@ -129,11 +134,14 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
 
   $("buat").onclick=async()=>{
     const b=banks[$("bank").value],kelas=[...$("kelas").querySelectorAll("input:checked")].map(i=>i.value);
-    const batas=+$("batas").value,tgl=$("tgl").value,a=$("jm").value,z=$("js").value,waktuKerja=Math.max(0,Math.round(+$("wk").value||0));
+    const batas=+$("batas").value,tgl=$("tgl").value,banyak=$("banyak").checked,tgl2=banyak?$("tgl2").value:$("tgl").value,a=$("jm").value,z=$("js").value,waktuKerja=Math.max(0,Math.round(+$("wk").value||0));
     if(!kelas.length){$("buatMsg").textContent="Pilih minimal satu kelas.";return;}
-    if(!tgl||!a||!z){$("buatMsg").textContent="Isi tanggal, jam mulai, dan jam selesai.";return;}
-    const mulai=new Date(tgl+"T"+a),selesai=new Date(tgl+"T"+z),durasi=Math.round((selesai-mulai)/60000);
-    if(durasi<10){$("buatMsg").textContent="Jam selesai harus setelah jam mulai (minimal 10 menit).";return;}
+    if(!tgl||!a||!z||!tgl2){$("buatMsg").textContent="Isi tanggal, jam mulai, dan jam selesai.";return;}
+    const mulai=new Date(tgl+"T"+a),selesai=new Date(tgl2+"T"+z),durasi=Math.round((selesai-mulai)/60000);
+    if(durasi<10){$("buatMsg").textContent=banyak?"Waktu selesai harus setelah waktu mulai.":"Jam selesai harus setelah jam mulai (minimal 10 menit).";return;}
+    if(banyak&&(selesai-mulai)/864e5>14){$("buatMsg").textContent="Ujian beberapa hari maksimal 14 hari.";return;}
+    // penanda "kelas|tanggal" untuk setiap hari berjalan, supaya peserta didik cukup mencari jadwal hari ini
+    const kelasHari=[];if(banyak){const d=new Date(mulai);d.setHours(0,0,0,0);while(d<=selesai){const k=kunciHari(d);kelas.forEach(c=>kelasHari.push(c+"|"+k));d.setDate(d.getDate()+1);}}
     if(selesai<new Date()){$("buatMsg").textContent="Jadwal itu sudah lewat.";return;}
     $("buat").disabled=true;$("buatMsg").textContent="Menyiapkan paket soal…";
     try{
@@ -144,7 +152,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
       batch.set(ref.collection("paket").doc("soal"),{pg:b.pg,essay:b.essay||[]});
       batch.set(ref.collection("rahasia").doc("token"),{token:token()});
       batch.set(ref,{mapel:b.mapel,jenjang:b.jenjang,periode:b.periode,jenis:b.jenis||"PTS",judul:b.judul||"",bankSoal:b.id,kelas,agama:agamaDari(b.mapel),durasi,waktuKerja,batasPelanggaran:batas,jadwalMulai:firebase.firestore.Timestamp.fromDate(mulai),jadwalSelesai:firebase.firestore.Timestamp.fromDate(selesai),
-        jumlahPG:b.jumlahPG,jumlahEssay:b.jumlahEssay||0,status:"aktif",dibuatOleh:uidSaya,namaPembuat:me.nama||"",dibuat:FV.serverTimestamp()});
+        jumlahPG:b.jumlahPG,jumlahEssay:b.jumlahEssay||0,banyakHari:banyak,...(banyak?{kelasHari}:{}),status:"aktif",dibuatOleh:uidSaya,namaPembuat:me.nama||"",dibuat:FV.serverTimestamp()});
       await batch.commit();$("buatMsg").textContent="Jadwal tersimpan ✓";
     }catch(e){$("buatMsg").textContent="Gagal: "+(e.code||e.message);}
     $("buat").disabled=false;
@@ -153,6 +161,9 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
   const tokens={};let rowsCache=[];
   const JM=x=>x.jadwalMulai?.toMillis?.()??0,JS=x=>x.jadwalSelesai?.toMillis?.()??0;
   const jam=ms=>new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+  const tglPendek=ms=>new Date(ms).toLocaleDateString("id-ID",{day:"numeric",month:"short"});
+  const beda=r=>new Date(JM(r)).toDateString()!==new Date(JS(r)).toDateString();
+  const rentang=r=>beda(r)?`${tglPendek(JM(r))} ${jam(JM(r))} – ${tglPendek(JS(r))} ${jam(JS(r))}`:`${jam(JM(r))}-${jam(JS(r))}`;
   const keadaan=r=>r.status==="selesai"||Date.now()>JS(r)?"selesai":Date.now()>=JM(r)?"berjalan":"terjadwal";
   function dengarSesi(){
     db.collection("sesi").orderBy("dibuat","desc").limit(40).onSnapshot(async snap=>{
@@ -166,7 +177,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
   function waToken(r){
     const tk=tokens[r.id];if(!tk)return "";
     const tgl=new Date(JM(r)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"});
-    const teks=`*Token ujian Limatest*\n${r.jenis==="UH"?(r.judul||"Ulangan Harian")+" - ":""}${r.mapel} - Kelas ${r.kelas.join(", ")}\n${tgl}, ${jam(JM(r))}-${jam(JS(r))}${r.waktuKerja?`\nWaktu mengerjakan: ${r.waktuKerja} menit sejak memasukkan token`:""}\n\nToken: *${tk}*\n\nLogin di https://limatest-id.github.io`;
+    const teks=`*Token ujian Limatest*\n${r.jenis==="UH"?(r.judul||"Ulangan Harian")+" - ":""}${r.mapel} - Kelas ${r.kelas.join(", ")}\n${beda(r)?`${tgl} ${jam(JM(r))} s.d. ${new Date(JS(r)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})} ${jam(JS(r))}`:`${tgl}, ${jam(JM(r))}-${jam(JS(r))}`}${r.waktuKerja?`\nWaktu mengerjakan: ${r.waktuKerja} menit sejak memasukkan token`:""}\n\nToken: *${tk}*\n\nLogin di https://limatest-id.github.io`;
     return `<a class="btn sm wa" href="https://wa.me/?text=${encodeURIComponent(teks)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path fill="none" stroke="#fff" stroke-width="2" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/><path fill="#fff" d="M9.1 7.6c.3 0 .5 0 .7.5l.8 1.9c.1.2 0 .5-.1.6l-.6.7c-.1.2-.2.3 0 .6.5.9 1.5 2 2.8 2.6.3.1.4.1.6-.1l.8-.9c.2-.2.4-.2.6-.1l1.8.9c.3.1.4.2.4.4 0 .7-.5 1.6-1.4 1.8-.9.2-2.2 0-4.1-1.1-2.2-1.4-3.4-3.4-3.6-4.3-.3-1.3.4-2.2.9-2.5.1-.1.3-.2.6-.2z"/></svg>Bagikan ke WA</a>`;
   }
   function gambarDaftar(){
@@ -174,7 +185,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
     const rows=rowsCache.filter(r=>lihat||!r.arsip),hari={};rows.forEach(r=>{const k=new Date(JM(r)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});(hari[k]=hari[k]||[]).push(r);});
     $("list").innerHTML=rows.length?Object.entries(hari).map(([h,rs])=>`<h3 style="margin:10px 0 4px;font-size:16px">${esc(h)}</h3>`+rs.map(r=>{const k=keadaan(r);
       return `<div class="s"><div><b>${r.jenis==="UH"?esc(r.judul||"UH")+" · ":""}${esc(r.mapel)} · Kelas ${esc(r.jenjang)}</b><span class="st ${k==="terjadwal"?"menunggu":k}">${k}</span>
-        <small>${jam(JM(r))}-${jam(JS(r))} · ${esc(r.kelas.join(", "))}${r.agama?" · peserta didik "+esc(r.agama):""} · ${r.jumlahPG} PG · batas pelanggaran ${r.batasPelanggaran}${r.waktuKerja?" · "+r.waktuKerja+" menit/anak":""}</small></div>
+        <small>${rentang(r)} · ${esc(r.kelas.join(", "))}${r.agama?" · peserta didik "+esc(r.agama):""} · ${r.jumlahPG} PG · batas pelanggaran ${r.batasPelanggaran}${r.waktuKerja?" · "+r.waktuKerja+" menit/anak":""}</small></div>
         ${k!=="selesai"?`<div class="tok" title="Token">${esc(tokens[r.id]||"······")}</div>`:"<div></div>"}
         <div class="acts">
           ${k!=="terjadwal"?`<a class="btn ${k==="berjalan"?"ok":"ghost"} sm" href="monitor.html?id=${r.id}" style="text-decoration:none">${k==="berjalan"?"Monitor":"Monitor & nilai"}</a>`:""}

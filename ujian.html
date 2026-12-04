@@ -327,7 +327,9 @@ function mediaHtml(list){
   const ringkasan=()=>({dijawab:Object.keys(jaw).length,total:order.length});
   const JM=x=>x.jadwalMulai?.toMillis?.()??0, JS=x=>x.jadwalSelesai?.toMillis?.()??0, AWAL=15*60000;
   const jam=ms=>new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
-  const jadwalTeks=x=>new Date(JM(x)).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+", "+jam(JM(x))+"-"+jam(JS(x));
+  const tglPjg=ms=>new Date(ms).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"});
+  const jadwalTeks=x=>new Date(JM(x)).toDateString()!==new Date(JS(x)).toDateString()?tglPjg(JM(x))+" "+jam(JM(x))+" s.d. "+tglPjg(JS(x))+" "+jam(JS(x)):tglPjg(JM(x))+", "+jam(JM(x))+"-"+jam(JS(x));
+  const kunciHari=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   let dev;try{dev=localStorage.getItem("limatest_dev");if(!dev){dev=crypto.randomUUID?.()||String(Math.random()).slice(2);localStorage.setItem("limatest_dev",dev);}}catch(e){dev="x"+Math.random();}
 
   // jam server (dari header Date situs), supaya mengubah jam HP tidak berpengaruh
@@ -359,16 +361,22 @@ function mediaHtml(list){
     // hemat kuota baca: hanya jadwal HARI INI yang belum selesai (bukan semua jadwal setahun)
     const akhirHari=new Date(sekarang());akhirHari.setHours(23,59,59,999);
     let q=db.collection("sesi").where("kelas","array-contains",me.kelas).where("jadwalSelesai",">",new Date(sekarang())).where("jadwalSelesai","<=",akhirHari);
-    const dengarSesi=qq=>qq.onSnapshot(snap=>{
-      sesiList=[];snap.forEach(d=>{const x=d.data();if(x.status!=="selesai"&&JS(x)>sekarang()&&(!x.agama||x.agama===me.agama))sesiList.push({id:d.id,...x});});sesiList.sort((a,b)=>JM(a)-JM(b));
+    // jadwal beberapa hari: dicari lewat penanda "kelas|tanggal" (tanpa indeks tambahan)
+    const src={A:[],B:[]};
+    const qB=db.collection("sesi").where("kelasHari","array-contains",me.kelas+"|"+kunciHari(new Date(sekarang())));
+    const ambil=(snap,k)=>{src[k]=[];snap.forEach(d=>src[k].push({id:d.id,...d.data()}));tampil();};
+    const tampil=()=>{
+      const gab=new Map();[...src.A,...src.B].forEach(x=>gab.set(x.id,x));
+      sesiList=[...gab.values()].filter(x=>x.status!=="selesai"&&JS(x)>sekarang()&&(!x.agama||x.agama===me.agama));sesiList.sort((a,b)=>JM(a)-JM(b));
       const st=x=>sekarang()>=JM(x)?["on","Berlangsung"]:["","Terjadwal"];
       $("daftar").innerHTML=sesiList.length?sesiList.map((x,i)=>{const [k,t]=st(x);return `<div class="uj ${k}"><div class="tx"><b>${esc(namaUjian(x))}</b><small>${esc(jadwalTeks(x))} · ${x.jumlahPG} soal PG${x.jumlahEssay?" + "+x.jumlahEssay+" essay":""}</small><br><span class="stt">${t}</span></div><button class="btn masuk" data-i="${i}">Masuk</button></div>`;}).join("")
         :'<div class="card"><p class="sub" style="margin:0">Belum ada ujian hari ini untuk kelas '+esc(me.kelas)+'. Tunggu arahan pengawas.</p></div>';
-    },e=>{
+    };
+    const dengarSesi=qq=>qq.onSnapshot(snap=>ambil(snap,"A"),e=>{
       // indeks belum dibuat admin: pakai cara lama supaya peserta didik tetap bisa ujian
       if(e.code==="failed-precondition"&&q){console.warn("Indeks sesi belum ada:",e.message);q=null;return dengarSesi(db.collection("sesi").where("kelas","array-contains",me.kelas));}
       $("daftar").innerHTML='<p class="msg">Gagal memuat: '+esc(e.code||e.message)+'</p>';});
-    dengarSesi(q);
+    dengarSesi(q);qB.onSnapshot(snap=>ambil(snap,"B"),()=>{});
   }
   // ---------- profil & kartu ujian ----------
   let rahasiaSaya=null,fotoUrl=null,fotoDoc=null;

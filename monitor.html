@@ -126,7 +126,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   }
   // kehadiran per HARI per kelas: satu dokumen per kelas, berlaku untuk semua mapel hari itu
   const hadirH={};let unsubH=[];
-  const tglUjian=()=>{const d=S?.jadwalMulai?.toDate?.()||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+  const tglUjian=()=>{const d=S?.banyakHari?new Date():(S?.jadwalMulai?.toDate?.()||new Date());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
   const hadirRef=k=>db.collection("hadirHarian").doc(tglUjian()+"_"+k);
   function dengarHadir(){
     unsubH.forEach(f=>f());unsubH=(S.kelas||[]).map(k=>hadirRef(k).onSnapshot(d=>{hadirH[k]=d.data()?.h||{};gambar();},()=>{}));
@@ -159,7 +159,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       $("judul").textContent=`${S.jenis==="UH"?(S.judul||"Ulangan Harian")+" · ":""}${S.mapel} · Kelas ${S.jenjang}`;
       UHE=S.jenis==="UH"&&S.jumlahEssay>0;
       const jm=S.jadwalMulai?.toDate(),js=S.jadwalSelesai?.toDate();
-      $("info").textContent=(jm?jm.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+", "+jam(S.jadwalMulai)+"-"+jam(S.jadwalSelesai)+" · ":"")+`${S.jumlahPG} soal · batas pelanggaran ${S.batasPelanggaran}`+(S.agama?` · peserta didik ${S.agama}`:"");
+      $("info").textContent=(jm?(js&&jm.toDateString()!==js.toDateString()?jm.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+" "+jam(S.jadwalMulai)+" s.d. "+js.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+" "+jam(S.jadwalSelesai):jm.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+", "+jam(S.jadwalMulai)+"-"+jam(S.jadwalSelesai))+" · ":"")+`${S.jumlahPG} soal · batas pelanggaran ${S.batasPelanggaran}`+(S.agama?` · peserta didik ${S.agama}`:"");
       $("fKelas").innerHTML+=S.kelas.map(k=>`<option>${esc(k)}</option>`).join("");
       $("gate").hidden=true;$("app").hidden=false;
       // hemat kuota baca: daftar peserta didik (termasuk yang belum masuk) dimuat per kelas saat kelas dipilih
