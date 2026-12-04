@@ -765,6 +765,7 @@ function mediaHtml(list){
     }catch(e){}
   }
   const diamkan=()=>{clearTimeout(window._sirTO);sirene?.stop();try{LT.sirene?.mati();}catch(e){}try{window.LimatestApp?.sireneMati?.();}catch(e){}try{navigator.vibrate?.(0);}catch(e){}};
+  diamkan();addEventListener("pagehide",diamkan);   // sirene native bisa masih menyala dari halaman sebelumnya: matikan saat halaman dibuka/ditinggalkan
   // bunyikan lagi saat peserta didik kembali ke halaman setelah melanggar
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("ovWarn").hidden)alarm();});
 

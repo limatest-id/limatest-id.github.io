@@ -283,6 +283,7 @@ header.appbar button.keluar{display:none}
     }catch(e){}
   }
   const diamkan=()=>{clearTimeout(window._sirTO);sirene?.stop();try{LT.sirene?.mati();}catch(e){}try{window.LimatestApp?.sireneMati?.();}catch(e){}try{navigator.vibrate?.(0);}catch(e){}};
+  diamkan();addEventListener("pagehide",diamkan);   // sirene native bisa masih menyala dari halaman sebelumnya: matikan saat halaman dibuka/ditinggalkan
   const APP=window.LimatestApp&&typeof window.LimatestApp.kunci==="function"?window.LimatestApp:null;
   let jedaSemat=0;
   const EAR=()=>{try{return !!(APP&&typeof APP.earphone==="function"&&APP.earphone());}catch(e){return false;}};
@@ -318,7 +319,7 @@ header.appbar button.keluar{display:none}
     for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,500));if(APP.terkunci()){jedaSemat=Date.now()+3000;return true;}}return false;}
 
   // ---------- mulai ----------
-  $("mulai").onclick=async()=>{
+  $("mulai").onclick=async()=>{diamkan();
     if(!tbLolos){$("msg").textContent="Selesaikan tes suara dulu.";$("tesBunyi").scrollIntoView({behavior:"smooth",block:"center"});return;}
     if($("tok").value.trim().toUpperCase()!=="LATIH"){$("msg").textContent="Token salah. Token latihan: LATIH";return;}
     if(APP){
