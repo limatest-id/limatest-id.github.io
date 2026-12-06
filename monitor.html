@@ -227,7 +227,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   function perluasKata(teks){
     let t=normalisasi(teks);
     // "tidak gampang/mudah dibobol" setara secara leksikal dengan "sulit dibobol".
-    t=t.replace(/\\b(tidak|tak)\\s+(gampang|mudah)\\b/g,"sulit");
+    t=t.replace(/\b(tidak|tak)\s+(gampang|mudah)\b/g,"sulit");
     const dasar=t.split(" ").filter(Boolean);
     const hasil=new Set(dasar);
     dasar.forEach(k=>{
@@ -293,13 +293,13 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const alts=hasil.kelompok.map(k=>k.split("/").map(a=>a.trim()).filter(Boolean));
     const semua=alts.flat().sort((a,b)=>b.length-a.length);
     const html=semua.length?aman.replace(new RegExp(semua.map(rxEsc).join("|"),"gi"),m=>`<mark class="kk">${m}</mark>`):aman;
-    return {html,info:`<div class="kkinfo">🔑 ${hasil.jumlah}/${hasil.total} konsep cocok · saran skor ${hasil.skor}/${maks()}<br>${hasil.kelompok.map((k,n)=>`<span class="${hasil.cocok[n]?"ya":"tdk"}">${hasil.cocok[n]?"✓":"✗"} ${esc(k)}</span>`).join(" ")}</div>`};
+    return {html,info:`<div class="kkinfo">🔑 ${hasil.jumlah}/${hasil.total} cocok penuh · ${hasil.jumlahParsial} parsial · saran skor ${hasil.skor}/${maks()}<br>${hasil.kelompok.map((k,n)=>`<span class="${hasil.penuh[n]?"ya":"tdk"}" style="${hasil.parsial[n]?"color:#A66A00":""}">${hasil.penuh[n]?"✓":hasil.parsial[n]?"≈":"✗"} ${esc(k)}</span>`).join(" ")}</div>`};
   }
   const totalE=p=>Object.values(p?.skorEssay||{}).reduce((a,b)=>a+(+b||0),0);
   function infoEssay(){
     const ps=[...peserta.values()].filter(p=>p.status!=="belum");
     const lengkap=ps.filter(p=>soalE.every((_,i)=>p.skorEssay?.[i]!=null)).length;
-    $("essInfo").textContent=`${lengkap} dari ${ps.length} peserta sudah dinilai lengkap. Nilai akhir = (jumlah PG benar + skor essay) ÷ (${S.jumlahPG} + ${soalE.length}×${maks()}) × 100. Skor otomatis membandingkan kelompok kata kunci secara utuh (abaikan kapital/tanda baca; "/" = sinonim; bobot tiap kelompok sama). Guru tetap dapat mengubah skor. Soal tanpa kata kunci dinilai manual.`;
+    $("essInfo").textContent=`${lengkap} dari ${ps.length} peserta sudah dinilai lengkap. Nilai akhir = (jumlah PG benar + skor essay) ÷ (${S.jumlahPG} + ${soalE.length}×${maks()}) × 100. Skor otomatis mencocokkan frasa/kata inti, variasi kata umum, dan memberi setengah poin untuk kecocokan sebagian. Ini bukan penilaian makna; guru tetap memeriksa dan dapat mengubah skor. Soal tanpa kata kunci dinilai manual.`;
   }
   function gambarEssay(){
     const fk=$("fKelas").value,q=$("cari").value.trim().toLowerCase();
