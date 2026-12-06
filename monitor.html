@@ -135,6 +135,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     unsub?.();awal=true;const k=$("fKelas")?.value;
     const q=k?sesiRef.collection("peserta").where("kelas","==",k):sesiRef.collection("peserta");
     unsub=q.onSnapshot(s=>{const lama=peserta;peserta=new Map();s.forEach(d=>peserta.set(d.id,d.data()));
+      if(UHE)peserta.forEach((p,uid)=>autoNilaiEssay(uid,p));
       if(!awal){const baru=[...peserta.entries()].filter(([u,p])=>(p.pelanggaran||0)>(lama.get(u)?.pelanggaran||0));
         if(baru.length){bip(baru.some(([,p])=>p.status==="terkunci"));LT.toast("⚠ Pelanggaran: "+baru.map(([,p])=>p.nama+" ("+p.kelas+") ke-"+p.pelanggaran+(p.status==="terkunci"?", TERKUNCI":"")).join(" · "),"gagal");}}
       awal=false;gambar();if(UHE&&!essDigambar){essDigambar=true;gambarEssay();}else if(UHE){gambarEssay();}},e=>{$("nMsg").textContent="Gagal memuat peserta: "+(e.code||e.message);});
@@ -171,7 +172,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         if(UHE&&document.activeElement!==$("maksE"))$("maksE").value=S.maksEssay||10;});
       if(UHE){$("essCard").hidden=false;
         try{soalE=(await sesiRef.collection("paket").doc("soal").get()).data()?.essay||[];}catch(e){soalE=[];}
-        try{if(S.bankSoal)kataE=((await db.collection("kunciJawaban").doc(S.bankSoal).get()).data()?.kataEssay||[]).map(t=>t.split(";").map(x=>x.trim()).filter(Boolean));}catch(e){kataE=[];}
+        try{if(S.bankSoal)kataE=((await db.collection("kunciJawaban").doc(S.bankSoal).get()).data()?.kataEssay||[]).map(t=>String(t??"").split(/[;,]/).map(x=>x.trim()).filter(Boolean));}catch(e){kataE=[];}
         $("essSoal").innerHTML=soalE.map((q,i)=>`<div style="margin-bottom:8px"><b>${i+1}.</b> <span style="white-space:pre-wrap">${esc(q.q)}</span>${(kataE[i]||[]).length?`<div style="color:var(--muted);font-size:13.5px">🔑 ${esc(kataE[i].join(", "))}</div>`:""}</div>`).join("");LT.rumus($("essSoal"));}
       dengar();
       // hemat kuota: berhenti mendengarkan saat tab tidak dilihat, dan hanya kelas yang dipilih
@@ -209,23 +210,99 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   }
   $("fKelas").onchange=()=>{dengar();muatSiswa($("fKelas").value);};$("fStatus").onchange=()=>{gambar();if(UHE)gambarEssay();};$("cari").oninput=()=>{gambar();if(UHE)gambarEssay();};
 
-  // ---------- nilai essay (Ulangan Harian) ----------
-  // sorot kata kunci di jawaban (huruf besar/kecil diabaikan; "a/b" = sinonim) dan hitung berapa yang muncul
-  const rxEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-  function sorot(jw,i){
-    const kk=kataE[i]||[],aman=esc(jw);if(!kk.length)return {html:aman,info:""};
-    const alts=kk.map(k=>k.split("/").map(a=>esc(a.trim())).filter(Boolean));
-    const semua=alts.flat().sort((a,b)=>b.length-a.length);
-    const ada=alts.map(a=>a.some(x=>aman.toLowerCase().includes(x.toLowerCase())));
-    const html=semua.length?aman.replace(new RegExp(semua.map(rxEsc).join("|"),"gi"),m=>`<mark class="kk">${m}</mark>`):aman;
-    return {html,info:`<div class="kkinfo">🔑 ${ada.filter(Boolean).length}/${kk.length}: ${kk.map((k,n)=>`<span class="${ada[n]?"ya":"tdk"}">${ada[n]?"✓":"✗"} ${esc(k)}</span>`).join(" ")}</div>`};
-  }
+  // ---------- nilai essay otomatis (Ulangan Harian) ----------
+  // Satu kelompok kata kunci = satu konsep; tanda "/" memisahkan sinonim.
+  const rxEsc=t=>t.replace(/[.*+?^\x24()|[\]\\]/g,"\\$&");
+  const normalisasi=t=>String(t??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
   const maks=()=>Math.max(1,+S.maksEssay||10);
+  // Padanan leksikal terbatas untuk variasi bahasa Indonesia yang umum.
+  // Ini membantu variasi kata, tetapi bukan pengganti pemeriksaan makna oleh guru.
+  const padananKata={
+    bobol:["retas","jebol"],retas:["bobol","hack"],jebol:["bobol","retas"],hack:["retas","bobol"],
+    gampang:["mudah"],mudah:["gampang"],susah:["sulit","sukar"],sulit:["susah","sukar"],
+    opini:["pendapat"],pendapat:["opini"],fakta:["kenyataan"],kenyataan:["fakta"],
+    privasi:["pribadi"],pribadi:["privasi"],berkas:["file"],file:["berkas"]
+  };
+  const kataUmum=new Set(["yang","dan","atau","dengan","untuk","dari","pada","dalam","adalah","agar","karena","sebagai","secara","dapat","bisa","akan","oleh","ke","di","tidak","tak"]);
+  function perluasKata(teks){
+    let t=normalisasi(teks);
+    // "tidak gampang/mudah dibobol" setara secara leksikal dengan "sulit dibobol".
+    t=t.replace(/\b(tidak|tak)\s+(gampang|mudah)\b/g,"sulit");
+    const dasar=t.split(" ").filter(Boolean);
+    const hasil=new Set(dasar);
+    dasar.forEach(k=>{
+      (padananKata[k]||[]).forEach(v=>hasil.add(v));
+      // Lepas awalan pasif/aktif sederhana: dibobol -> bobol, diretas -> retas.
+      for(const awalan of ["di","me","mem","men","meng","meny","ber","ter"]){
+        if(k.startsWith(awalan)&&k.length-awalan.length>=4)hasil.add(k.slice(awalan.length));
+      }
+    });
+    return {teks:t,kata:hasil};
+  }
+  function evaluasiKata(jw,i){
+    const kelompok=kataE[i]||[],jawaban=perluasKata(jw);
+    const penuh=[],parsial=[];
+    kelompok.forEach(k=>{
+      const alts=k.split("/").map(a=>normalisasi(a)).filter(Boolean);
+      let tepat=false,paruh=false;
+      for(const alt of alts){
+        const tokens=alt.split(" ").filter(x=>x&&!kataUmum.has(x));
+        if(!tokens.length)continue;
+        // Perluas kata kunci juga agar imbuhan/padanan diperiksa dua arah.
+        const kunciLuasan=perluasKata(alt).kata;
+        const inti=[...new Set([...tokens,...kunciLuasan])].filter(x=>x&&!kataUmum.has(x));
+        // Penuh jika frasa ditemukan atau seluruh konsep inti cocok setelah normalisasi.
+        if((" "+jawaban.teks+" ").includes(" "+alt+" ")||inti.every(x=>jawaban.kata.has(x))){tepat=true;break;}
+        // Setengah poin untuk frasa multi-kata jika sebagian konsep spesifik disebut.
+        const spesifik=inti.filter(x=>x.length>=5);
+        if(inti.length>=2&&spesifik.length&&spesifik.some(x=>jawaban.kata.has(x)))paruh=true;
+      }
+      penuh.push(tepat);parsial.push(!tepat&&paruh);
+    });
+    const jumlah=penuh.filter(Boolean).length;
+    const jumlahParsial=parsial.filter(Boolean).length;
+    const poin=jumlah+jumlahParsial*0.5;
+    const skor=kelompok.length?Math.round((poin/kelompok.length*maks())*2)/2:null;
+    return {kelompok,cocok:penuh.map((v,n)=>v||parsial[n]),penuh,parsial,jumlah,jumlahParsial,total:kelompok.length,skor};
+  }
+  async function autoNilaiEssay(uid,p){
+    if(!UHE||!p?.jawabanEssay)return;
+    const updates={};
+    Object.entries(p.jawabanEssay).forEach(([i,jw])=>{
+      if(jw==null||/\D/.test(String(i)))return;
+      if((p.skorEssay?.[i]!=null&&p.sumberSkorEssay?.[i]!=="otomatis")||!(kataE[+i]||[]).length)return;
+      const hasil=evaluasiKata(jw,+i);
+      if(hasil.skor!=null)updates[i]=hasil.skor;
+    });
+    if(!Object.keys(updates).length)return;
+    const ref=sesiRef.collection("peserta").doc(uid);
+    try{
+      await db.runTransaction(async tx=>{
+        const snap=await tx.get(ref);if(!snap.exists)return;
+        const terbaru=snap.data(),aman={};
+        Object.entries(updates).forEach(([i,skor])=>{
+          if(terbaru.skorEssay?.[i]==null||terbaru.sumberSkorEssay?.[i]==="otomatis"){
+            aman["skorEssay."+i]=skor;
+            aman["sumberSkorEssay."+i]="otomatis";
+          }
+        });
+        if(Object.keys(aman).length)tx.update(ref,aman);
+      });
+    }catch(e){console.warn("Gagal memberi skor essay otomatis:",e);}
+  }
+  function sorot(jw,i){
+    const hasil=evaluasiKata(jw,i),aman=esc(jw);
+    if(!hasil.total)return {html:aman,info:'<div class="kkinfo">Belum ada kata kunci; nilai perlu diberikan manual.</div>'};
+    const alts=hasil.kelompok.map(k=>k.split("/").map(a=>a.trim()).filter(Boolean));
+    const semua=alts.flat().sort((a,b)=>b.length-a.length);
+    const html=semua.length?aman.replace(new RegExp(semua.map(rxEsc).join("|"),"gi"),m=>`<mark class="kk">${m}</mark>`):aman;
+    return {html,info:`<div class="kkinfo">🔑 ${hasil.jumlah}/${hasil.total} cocok penuh · ${hasil.jumlahParsial} parsial · saran skor ${hasil.skor}/${maks()}<br>${hasil.kelompok.map((k,n)=>`<span class="${hasil.penuh[n]?"ya":"tdk"}" style="${hasil.parsial[n]?"color:#A66A00":""}">${hasil.penuh[n]?"✓":hasil.parsial[n]?"≈":"✗"} ${esc(k)}</span>`).join(" ")}</div>`};
+  }
   const totalE=p=>Object.values(p?.skorEssay||{}).reduce((a,b)=>a+(+b||0),0);
   function infoEssay(){
     const ps=[...peserta.values()].filter(p=>p.status!=="belum");
     const lengkap=ps.filter(p=>soalE.every((_,i)=>p.skorEssay?.[i]!=null)).length;
-    $("essInfo").textContent=`${lengkap} dari ${ps.length} peserta sudah dinilai lengkap. Nilai akhir = (jumlah PG benar + skor essay) ÷ (${S.jumlahPG} + ${soalE.length}×${maks()}) × 100.`;
+    $("essInfo").textContent=`${lengkap} dari ${ps.length} peserta sudah dinilai lengkap. Nilai akhir = (jumlah PG benar + skor essay) ÷ (${S.jumlahPG} + ${soalE.length}×${maks()}) × 100. Skor otomatis mencocokkan frasa/kata inti, variasi kata umum, dan memberi setengah poin untuk kecocokan sebagian. Ini bukan penilaian makna; guru tetap memeriksa dan dapat mengubah skor. Soal tanpa kata kunci dinilai manual.`;
   }
   function gambarEssay(){
     const fk=$("fKelas").value,q=$("cari").value.trim().toLowerCase();
@@ -233,19 +310,19 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       .sort(([,a],[,b])=>String(a.kelas).localeCompare(b.kelas)||String(a.nama).localeCompare(b.nama,"id"));
     $("essList").innerHTML=ps.map(([uid,p])=>`<div class="es"><div class="hd"><b>${esc(p.nama)}</b><small>${esc(p.kelas)} · ${({essay:"masih tahap essay",mengerjakan:"masih mengerjakan PG"})[p.status]||p.status}</small><span class="tot" id="tot_${esc(uid)}">${totalE(p)} / ${soalE.length*maks()}</span></div>`+
       soalE.map((_,i)=>{const jw=p.jawabanEssay?.[i],sk=p.skorEssay?.[i],sr=jw?sorot(jw,i):null;return `<div class="ej"><div><small>Essay ${i+1}</small><div class="jw">${jw?sr.html:"<i>tidak dijawab</i>"}</div>${sr?.info||""}</div>
-        <input type="number" min="0" max="${maks()}" step="0.5" inputmode="decimal" data-u="${esc(uid)}" data-i="${i}" value="${sk??""}" class="${sk!=null?"isi":""}" aria-label="Skor essay ${i+1} ${esc(p.nama)}"></div>`;}).join("")+`</div>`).join("")
+        <div><input type="number" min="0" max="${maks()}" step="0.5" inputmode="decimal" data-u="${esc(uid)}" data-i="${i}" value="${sk??""}" class="${sk!=null?"isi":""}" aria-label="Skor essay ${i+1} ${esc(p.nama)}"><small style="display:block;color:var(--muted);font-size:11px">${sk==null?"Menunggu penilaian":p.sumberSkorEssay?.[i]==="otomatis"?"Nilai otomatis":"Nilai tersimpan / koreksi guru"}</small></div></div>`;}).join("")+`</div>`).join("")
       ||'<p class="sub">Belum ada peserta.</p>';
     LT.rumus($("essList"));infoEssay();
   }
   $("essList").addEventListener("change",async e=>{
     const t=e.target;if(!t.dataset?.u)return;const uid=t.dataset.u,i=t.dataset.i;
     let v=t.value===""?null:Math.min(maks(),Math.max(0,+t.value));if(v!==null&&isNaN(v))v=null;if(v!==null)t.value=v;
-    try{await sesiRef.collection("peserta").doc(uid).update({["skorEssay."+i]:v===null?FV.delete():v});
-      t.classList.toggle("isi",v!==null);const p=peserta.get(uid);if(p){p.skorEssay={...(p.skorEssay||{})};v===null?delete p.skorEssay[i]:p.skorEssay[i]=v;$("tot_"+uid).textContent=totalE(p)+" / "+soalE.length*maks();}infoEssay();}
+    try{await sesiRef.collection("peserta").doc(uid).update({["skorEssay."+i]:v===null?FV.delete():v,["sumberSkorEssay."+i]:v===null?FV.delete():"guru"});
+      t.classList.toggle("isi",v!==null);const p=peserta.get(uid);if(p){p.skorEssay={...(p.skorEssay||{})};p.sumberSkorEssay={...(p.sumberSkorEssay||{})};v===null?delete p.skorEssay[i]:p.skorEssay[i]=v;v===null?delete p.sumberSkorEssay[i]:p.sumberSkorEssay[i]="guru";$("tot_"+uid).textContent=totalE(p)+" / "+soalE.length*maks();}infoEssay();gambarEssay();}
     catch(err){LT.toast("Skor gagal disimpan: "+(err.code||err.message),"gagal");}
   });
   $("maksE").onchange=async()=>{const v=Math.min(100,Math.max(1,Math.round(+$("maksE").value||10)));$("maksE").value=v;
-    try{await sesiRef.update({maksEssay:v});S.maksEssay=v;gambarEssay();LT.toast("Skor maks diubah menjadi "+v,"ok");}catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}};
+    try{await sesiRef.update({maksEssay:v});S.maksEssay=v;peserta.forEach((p,uid)=>autoNilaiEssay(uid,p));gambarEssay();LT.toast("Skor maks diubah menjadi "+v,"ok");}catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}};
   $("muatEss").onclick=gambarEssay;
   document.querySelector("thead").onclick=e=>{const k=e.target.dataset?.k;if(!k||k==="no")return;sortDir=sortK===k?-sortDir:1;sortK=k;gambar();};
 
