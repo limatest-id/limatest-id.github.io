@@ -259,7 +259,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   function infoEssay(){
     const ps=[...peserta.values()].filter(p=>p.status!=="belum");
     const lengkap=ps.filter(p=>soalE.every((_,i)=>p.skorEssay?.[i]!=null)).length;
-    $("essInfo").textContent=`${lengkap} dari ${ps.length} peserta sudah dinilai lengkap. Nilai akhir = (jumlah PG benar + skor essay) ÷ (${S.jumlahPG} + ${soalE.length}×${maks()}) × 100.`;
+    $("essInfo").textContent=`${lengkap} dari ${ps.length} peserta sudah dinilai lengkap. Nilai akhir = (jumlah PG benar + skor essay) ÷ (${S.jumlahPG} + ${soalE.length}×${maks()}) × 100. Skor otomatis membandingkan kelompok kata kunci secara utuh (abaikan kapital/tanda baca; "/" = sinonim; bobot tiap kelompok sama). Guru tetap dapat mengubah skor. Soal tanpa kata kunci dinilai manual.`;
   }
   function gambarEssay(){
     const fk=$("fKelas").value,q=$("cari").value.trim().toLowerCase();
