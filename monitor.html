@@ -252,8 +252,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     if(!hasil.total)return {html:aman,info:'<div class="kkinfo">Belum ada kata kunci; nilai perlu diberikan manual.</div>'};
     const alts=hasil.kelompok.map(k=>k.split("/").map(a=>a.trim()).filter(Boolean));
     const semua=alts.flat().sort((a,b)=>b.length-a.length);
-    const html=semua.length?aman.replace(new RegExp(semua.map(rxEsc).join("|"),"gi"),m=>\`<mark class="kk">${m}</mark>\`):aman;
-    return {html,info:\`<div class="kkinfo">🔑 ${hasil.jumlah}/${hasil.total} konsep cocok · saran skor ${hasil.skor}/${maks()}<br>${hasil.kelompok.map((k,n)=>\`<span class="${hasil.cocok[n]?"ya":"tdk"}">${hasil.cocok[n]?"✓":"✗"} ${esc(k)}</span>\`).join(" ")}</div>\`};
+    const html=semua.length?aman.replace(new RegExp(semua.map(rxEsc).join("|"),"gi"),m=>`<mark class="kk">${m}</mark>`):aman;
+    return {html,info:`<div class="kkinfo">🔑 ${hasil.jumlah}/${hasil.total} konsep cocok · saran skor ${hasil.skor}/${maks()}<br>${hasil.kelompok.map((k,n)=>`<span class="${hasil.cocok[n]?"ya":"tdk"}">${hasil.cocok[n]?"✓":"✗"} ${esc(k)}</span>`).join(" ")}</div>`};
   }
   const totalE=p=>Object.values(p?.skorEssay||{}).reduce((a,b)=>a+(+b||0),0);
   function infoEssay(){
