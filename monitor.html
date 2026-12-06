@@ -215,12 +215,52 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   const rxEsc=t=>t.replace(/[.*+?^\x24()|[\]\\]/g,"\\$&");
   const normalisasi=t=>String(t??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
   const maks=()=>Math.max(1,+S.maksEssay||10);
+  // Padanan leksikal terbatas untuk variasi bahasa Indonesia yang umum.
+  // Ini membantu variasi kata, tetapi bukan pengganti pemeriksaan makna oleh guru.
+  const padananKata={
+    bobol:["retas","jebol"],retas:["bobol","hack"],jebol:["bobol","retas"],hack:["retas","bobol"],
+    gampang:["mudah"],mudah:["gampang"],susah:["sulit","sukar"],sulit:["susah","sukar"],
+    opini:["pendapat"],pendapat:["opini"],fakta:["kenyataan"],kenyataan:["fakta"],
+    privasi:["pribadi"],pribadi:["privasi"],berkas:["file"],file:["berkas"]
+  };
+  const kataUmum=new Set(["yang","dan","atau","dengan","untuk","dari","pada","dalam","adalah","agar","karena","sebagai","secara","dapat","bisa","akan","oleh","ke","di","tidak","tak"]);
+  function perluasKata(teks){
+    let t=normalisasi(teks);
+    // "tidak gampang/mudah dibobol" setara secara leksikal dengan "sulit dibobol".
+    t=t.replace(/\\b(tidak|tak)\\s+(gampang|mudah)\\b/g,"sulit");
+    const dasar=t.split(" ").filter(Boolean);
+    const hasil=new Set(dasar);
+    dasar.forEach(k=>{
+      (padananKata[k]||[]).forEach(v=>hasil.add(v));
+      // Lepas awalan pasif/aktif sederhana: dibobol -> bobol, diretas -> retas.
+      for(const awalan of ["di","me","mem","men","meng","meny","ber","ter"]){
+        if(k.startsWith(awalan)&&k.length-awalan.length>=4)hasil.add(k.slice(awalan.length));
+      }
+    });
+    return {teks:t,kata:hasil};
+  }
   function evaluasiKata(jw,i){
-    const kelompok=kataE[i]||[],teks=" "+normalisasi(jw)+" ";
-    const cocok=kelompok.map(k=>k.split("/").map(normalisasi).filter(Boolean).some(a=>teks.includes(" "+a+" ")));
-    const jumlah=cocok.filter(Boolean).length;
-    const skor=kelompok.length?Math.round((jumlah/kelompok.length*maks())*2)/2:null;
-    return {kelompok,cocok,jumlah,total:kelompok.length,skor};
+    const kelompok=kataE[i]||[],jawaban=perluasKata(jw);
+    const penuh=[],parsial=[];
+    kelompok.forEach(k=>{
+      const alts=k.split("/").map(a=>normalisasi(a)).filter(Boolean);
+      let tepat=false,paruh=false;
+      for(const alt of alts){
+        const tokens=alt.split(" ").filter(x=>x&&!kataUmum.has(x));
+        if(!tokens.length)continue;
+        // Penuh jika frasa ditemukan atau seluruh kata inti sinonim ditemukan.
+        if((" "+jawaban.teks+" ").includes(" "+alt+" ")||tokens.every(x=>jawaban.kata.has(x))){tepat=true;break;}
+        // Setengah poin untuk jawaban yang menyebut sebagian konsep spesifik.
+        const inti=tokens.filter(x=>x.length>=5);
+        if(tokens.length>=2&&inti.length&&inti.some(x=>jawaban.kata.has(x)))paruh=true;
+      }
+      penuh.push(tepat);parsial.push(!tepat&&paruh);
+    });
+    const jumlah=penuh.filter(Boolean).length;
+    const jumlahParsial=parsial.filter(Boolean).length;
+    const poin=jumlah+jumlahParsial*0.5;
+    const skor=kelompok.length?Math.round((poin/kelompok.length*maks())*2)/2:null;
+    return {kelompok,cocok:penuh.map((v,n)=>v||parsial[n]),penuh,parsial,jumlah,jumlahParsial,total:kelompok.length,skor};
   }
   async function autoNilaiEssay(uid,p){
     if(!UHE||!p?.jawabanEssay)return;
