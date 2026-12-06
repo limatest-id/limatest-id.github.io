@@ -212,19 +212,9 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 
   // ---------- nilai essay otomatis (Ulangan Harian) ----------
   // Satu kelompok kata kunci = satu konsep; tanda "/" memisahkan sinonim.
-  const rxEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\  // ---------- nilai essay (Ulangan Harian) ----------
-  // sorot kata kunci di jawaban (huruf besar/kecil diabaikan; "a/b" = sinonim) dan hitung berapa yang muncul
-  const rxEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-  function sorot(jw,i){
-    const kk=kataE[i]||[],aman=esc(jw);if(!kk.length)return {html:aman,info:""};
-    const alts=kk.map(k=>k.split("/").map(a=>esc(a.trim())).filter(Boolean));
-    const semua=alts.flat().sort((a,b)=>b.length-a.length);
-    const ada=alts.map(a=>a.some(x=>aman.toLowerCase().includes(x.toLowerCase())));
-    const html=semua.length?aman.replace(new RegExp(semua.map(rxEsc).join("|"),"gi"),m=>`<mark class="kk">${m}</mark>`):aman;
-    return {html,info:`<div class="kkinfo">🔑 ${ada.filter(Boolean).length}/${kk.length}: ${kk.map((k,n)=>`<span class="${ada[n]?"ya":"tdk"}">${ada[n]?"✓":"✗"} ${esc(k)}</span>`).join(" ")}</div>`};
-  }
-  const maks=()=>Math.max(1,+S.maksEssay||10);");
-  const normalisasi=t=>String(t??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+  const rxEsc=t=>t.replace(/[.*+?^\x24()|[\]\\]/g,"\\$&");
+  const normalisasi=t=>String(t??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const maks=()=>Math.max(1,+S.maksEssay||10);
   function evaluasiKata(jw,i){
     const kelompok=kataE[i]||[],teks=" "+normalisasi(jw)+" ";
     const cocok=kelompok.map(k=>k.split("/").map(normalisasi).filter(Boolean).some(a=>teks.includes(" "+a+" ")));
@@ -236,10 +226,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     if(!UHE||!p?.jawabanEssay)return;
     const updates={};
     Object.entries(p.jawabanEssay).forEach(([i,jw])=>{
-      if(jw==null||String(i).match(/\\D/))return;
+      if(jw==null||/\D/.test(String(i)))return;
       if(p.skorEssay?.[i]!=null||!(kataE[+i]||[]).length)return;
       const hasil=evaluasiKata(jw,+i);
-      if(hasil.skor!=null)updates["skorEssay."+i]=hasil.skor;
+      if(hasil.skor!=null)updates[i]=hasil.skor;
     });
     if(!Object.keys(updates).length)return;
     const ref=sesiRef.collection("peserta").doc(uid);
@@ -247,9 +237,11 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       await db.runTransaction(async tx=>{
         const snap=await tx.get(ref);if(!snap.exists)return;
         const terbaru=snap.data(),aman={};
-        Object.keys(updates).forEach(k=>{
-          const i=k.split(".")[1];
-          if(terbaru.skorEssay?.[i]==null)aman[k]=updates[k];
+        Object.entries(updates).forEach(([i,skor])=>{
+          if(terbaru.skorEssay?.[i]==null){
+            aman["skorEssay."+i]=skor;
+            aman["sumberSkorEssay."+i]="otomatis";
+          }
         });
         if(Object.keys(aman).length)tx.update(ref,aman);
       });
@@ -257,13 +249,12 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   }
   function sorot(jw,i){
     const hasil=evaluasiKata(jw,i),aman=esc(jw);
-    if(!hasil.total)return {html:aman,info:"<div class=\\"kkinfo\\">Belum ada kata kunci; nilai perlu diberikan manual.</div>"};
+    if(!hasil.total)return {html:aman,info:'<div class="kkinfo">Belum ada kata kunci; nilai perlu diberikan manual.</div>'};
     const alts=hasil.kelompok.map(k=>k.split("/").map(a=>a.trim()).filter(Boolean));
     const semua=alts.flat().sort((a,b)=>b.length-a.length);
-    const html=semua.length?aman.replace(new RegExp(semua.map(rxEsc).join("|"),"gi"),m=>`<mark class="kk">${m}</mark>`):aman;
-    return {html,info:`<div class="kkinfo">🔑 ${hasil.jumlah}/${hasil.total} konsep cocok · saran skor ${hasil.skor}/${maks()}<br>${hasil.kelompok.map((k,n)=>`<span class="${hasil.cocok[n]?"ya":"tdk"}">${hasil.cocok[n]?"✓":"✗"} ${esc(k)}</span>`).join(" ")}</div>`};
+    const html=semua.length?aman.replace(new RegExp(semua.map(rxEsc).join("|"),"gi"),m=>\`<mark class="kk">${m}</mark>\`):aman;
+    return {html,info:\`<div class="kkinfo">🔑 ${hasil.jumlah}/${hasil.total} konsep cocok · saran skor ${hasil.skor}/${maks()}<br>${hasil.kelompok.map((k,n)=>\`<span class="${hasil.cocok[n]?"ya":"tdk"}">${hasil.cocok[n]?"✓":"✗"} ${esc(k)}</span>\`).join(" ")}</div>\`};
   }
-  const maks=()=>Math.max(1,+S.maksEssay||10);
   const totalE=p=>Object.values(p?.skorEssay||{}).reduce((a,b)=>a+(+b||0),0);
   function infoEssay(){
     const ps=[...peserta.values()].filter(p=>p.status!=="belum");
