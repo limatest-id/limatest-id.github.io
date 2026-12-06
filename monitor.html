@@ -253,15 +253,18 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         const inti=[...new Set([...tokens,...kunciLuasan])].filter(x=>x&&!kataUmum.has(x));
         // Penuh jika frasa ditemukan atau seluruh konsep inti cocok setelah normalisasi.
         if((" "+jawaban.teks+" ").includes(" "+alt+" ")||inti.every(x=>jawaban.kata.has(x))){tepat=true;break;}
-        // Setengah poin untuk frasa multi-kata jika sebagian konsep spesifik disebut.
+        // Poin parsial diberikan lebih hati-hati: perlu jawaban yang cukup kontekstual.
+        // Panjang karakter bukan bonus nilai; hanya menjadi syarat agar satu kata yang kebetulan cocok
+        // tidak langsung dianggap sebagai pemahaman sebagian.
         const spesifik=inti.filter(x=>x.length>=5);
-        if(inti.length>=2&&spesifik.length&&spesifik.some(x=>jawaban.kata.has(x)))paruh=true;
+        const cukupKonteks=jawaban.teks.length>=35&&jawaban.teks.split(" ").filter(Boolean).length>=5;
+        if(cukupKonteks&&inti.length>=2&&spesifik.length&&spesifik.some(x=>jawaban.kata.has(x)))paruh=true;
       }
       penuh.push(tepat);parsial.push(!tepat&&paruh);
     });
     const jumlah=penuh.filter(Boolean).length;
     const jumlahParsial=parsial.filter(Boolean).length;
-    const poin=jumlah+jumlahParsial*0.5;
+    const poin=jumlah+jumlahParsial*0.6;
     const skor=kelompok.length?Math.round((poin/kelompok.length*maks())*2)/2:null;
     return {kelompok,cocok:penuh.map((v,n)=>v||parsial[n]),penuh,parsial,jumlah,jumlahParsial,total:kelompok.length,skor};
   }
