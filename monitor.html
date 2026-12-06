@@ -264,8 +264,11 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     });
     const jumlah=penuh.filter(Boolean).length;
     const jumlahParsial=parsial.filter(Boolean).length;
-    const poin=jumlah+jumlahParsial*0.6;
-    const skor=kelompok.length?Math.round((poin/kelompok.length*maks())*2)/2:null;
+    const poin=jumlah+jumlahParsial*0.7;
+    const adaKecocokan=jumlah+jumlahParsial>0;
+    const cukupUsaha=jawaban.teks.length>=35&&jawaban.teks.split(" ").filter(Boolean).length>=5;
+    const bonusUsaha=adaKecocokan&&cukupUsaha?maks()*0.05:0;
+    const skor=kelompok.length&&adaKecocokan?Math.min(maks(),Math.round(((poin/kelompok.length*maks())+bonusUsaha)*2)/2):null;
     return {kelompok,cocok:penuh.map((v,n)=>v||parsial[n]),penuh,parsial,jumlah,jumlahParsial,total:kelompok.length,skor};
   }
   async function autoNilaiEssay(uid,p){
@@ -305,7 +308,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   function infoEssay(){
     const ps=[...peserta.values()].filter(p=>p.status!=="belum");
     const lengkap=ps.filter(p=>soalE.every((_,i)=>p.skorEssay?.[i]!=null)).length;
-    $("essInfo").textContent=`${lengkap} dari ${ps.length} peserta sudah dinilai lengkap. Nilai akhir = (jumlah PG benar + skor essay) ÷ (${S.jumlahPG} + ${soalE.length}×${maks()}) × 100. Skor otomatis mencocokkan frasa/kata inti, variasi kata umum, dan memberi setengah poin untuk kecocokan sebagian. Ini bukan penilaian makna; guru tetap memeriksa dan dapat mengubah skor. Soal tanpa kata kunci dinilai manual.`;
+    $("essInfo").textContent=`${lengkap} dari ${ps.length} peserta sudah dinilai lengkap. Nilai akhir menggabungkan PG 80% dan essay 20%; skor essay dinormalisasi terhadap skor maksimal seluruh soal. Kecocokan parsial bernilai 0,7 dari konsep penuh. Bonus usaha maksimal 5% skor soal diberikan jika ada konsep yang cocok dan jawaban minimal 35 karakter/5 kata. Jawaban yang tidak terdeteksi tidak diberi skor otomatis dan perlu diperiksa guru.`;
   }
   function gambarEssay(){
     const fk=$("fKelas").value,q=$("cari").value.trim().toLowerCase();
@@ -313,7 +316,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       .sort(([,a],[,b])=>String(a.kelas).localeCompare(b.kelas)||String(a.nama).localeCompare(b.nama,"id"));
     $("essList").innerHTML=ps.map(([uid,p])=>`<div class="es"><div class="hd"><b>${esc(p.nama)}</b><small>${esc(p.kelas)} · ${({essay:"masih tahap essay",mengerjakan:"masih mengerjakan PG"})[p.status]||p.status}</small><span class="tot" id="tot_${esc(uid)}">${totalE(p)} / ${soalE.length*maks()}</span></div>`+
       soalE.map((_,i)=>{const jw=p.jawabanEssay?.[i],sk=p.skorEssay?.[i],sr=jw?sorot(jw,i):null;return `<div class="ej"><div><small>Essay ${i+1}</small><div class="jw">${jw?sr.html:"<i>tidak dijawab</i>"}</div>${sr?.info||""}</div>
-        <div><input type="number" min="0" max="${maks()}" step="0.5" inputmode="decimal" data-u="${esc(uid)}" data-i="${i}" value="${sk??""}" class="${sk!=null?"isi":""}" aria-label="Skor essay ${i+1} ${esc(p.nama)}"><small style="display:block;color:var(--muted);font-size:11px">${sk==null?"Menunggu penilaian":p.sumberSkorEssay?.[i]==="otomatis"?"Nilai otomatis":"Nilai tersimpan / koreksi guru"}</small></div></div>`;}).join("")+`</div>`).join("")
+        <div><input type="number" min="0" max="${maks()}" step="0.5" inputmode="decimal" data-u="${esc(uid)}" data-i="${i}" value="${sk??""}" class="${sk!=null?"isi":""}" aria-label="Skor essay ${i+1} ${esc(p.nama)}"><small style="display:block;color:var(--muted);font-size:11px">${sk==null?(jw&&kataE[i]?.length?"Perlu diperiksa guru":"Menunggu penilaian"):p.sumberSkorEssay?.[i]==="otomatis"?"Nilai otomatis":"Nilai tersimpan / koreksi guru"}</small></div></div>`;}).join("")+`</div>`).join("")
       ||'<p class="sub">Belum ada peserta.</p>';
     LT.rumus($("essList"));infoEssay();
   }
@@ -398,7 +401,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         for(const [uid,p] of ps.slice(i,i+200)){
           const j=p.jawaban||{};let benar=0;kunci.forEach((k,qi)=>{if(j[qi]===k)benar++;});
           const sE=uh?Math.min(mE,totalE(p)):0,penyebut=kunci.length+mE;
-          const nilai=pgSaja?(kunci.length?Math.round(benar/kunci.length*1000)/10:0):(penyebut?Math.round((benar+sE)/penyebut*1000)/10:0);
+          const nilai=pgSaja?(kunci.length?Math.round(benar/kunci.length*1000)/10:0):(uh&&mE?(Math.round(((kunci.length?benar/kunci.length*80:0)+(sE/mE*20))*10)/10):(kunci.length?Math.round(benar/kunci.length*1000)/10:0));
           batch.update(sesiRef.collection("peserta").doc(uid),{nilai,jumlahBenar:benar,...(uh&&mE?{totalEssay:sE}:{})});
           batch.set(db.collection("hasil").doc(sid+"_"+uid),{uid,sesi:sid,mapel:S.mapel,periode:S.periode||"",jenis:S.jenis||"PTS",judul:S.judul||"",jenjang:S.jenjang,kelas:p.kelas,nama:p.nama,nisn:p.nisn||"",
             nilai,jumlahBenar:benar,jumlahPG:kunci.length,...(uh&&mE&&!pgSaja?{skorEssay:sE,maksEssay:mE}:{}),...(pgSaja?{tanpaEssay:true}:{}),terbuka:terbuka||pgSaja,...(!uh&&!terbuka?{tungguBuka:firebase.firestore.Timestamp.fromDate(tglBuka())}:{tungguBuka:FV.delete()}),tanggal:S.jadwalMulai||null,dinilai:ts},{merge:true});
