@@ -227,7 +227,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const updates={};
     Object.entries(p.jawabanEssay).forEach(([i,jw])=>{
       if(jw==null||/\D/.test(String(i)))return;
-      if(p.skorEssay?.[i]!=null||!(kataE[+i]||[]).length)return;
+      if((p.skorEssay?.[i]!=null&&p.sumberSkorEssay?.[i]!=="otomatis")||!(kataE[+i]||[]).length)return;
       const hasil=evaluasiKata(jw,+i);
       if(hasil.skor!=null)updates[i]=hasil.skor;
     });
@@ -238,7 +238,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         const snap=await tx.get(ref);if(!snap.exists)return;
         const terbaru=snap.data(),aman={};
         Object.entries(updates).forEach(([i,skor])=>{
-          if(terbaru.skorEssay?.[i]==null){
+          if(terbaru.skorEssay?.[i]==null||terbaru.sumberSkorEssay?.[i]==="otomatis"){
             aman["skorEssay."+i]=skor;
             aman["sumberSkorEssay."+i]="otomatis";
           }
@@ -279,7 +279,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     catch(err){LT.toast("Skor gagal disimpan: "+(err.code||err.message),"gagal");}
   });
   $("maksE").onchange=async()=>{const v=Math.min(100,Math.max(1,Math.round(+$("maksE").value||10)));$("maksE").value=v;
-    try{await sesiRef.update({maksEssay:v});S.maksEssay=v;gambarEssay();LT.toast("Skor maks diubah menjadi "+v,"ok");}catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}};
+    try{await sesiRef.update({maksEssay:v});S.maksEssay=v;peserta.forEach((p,uid)=>autoNilaiEssay(uid,p));gambarEssay();LT.toast("Skor maks diubah menjadi "+v,"ok");}catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}};
   $("muatEss").onclick=gambarEssay;
   document.querySelector("thead").onclick=e=>{const k=e.target.dataset?.k;if(!k||k==="no")return;sortDir=sortK===k?-sortDir:1;sortK=k;gambar();};
 
