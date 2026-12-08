@@ -1,0 +1,24 @@
+{
+  "name": "limatest",
+  "version": "1.0.0",
+  "description": "Ujian digital SMP Negeri 5 Kota Tangerang",
+  "scripts": {
+    "lint": "eslint .",
+    "test:rules": "firebase emulators:exec --only firestore --project limatest-rules-test \"jest test/ --runInBand\"",
+    "test": "npm run lint && npm run test:rules"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/limatest-id/limatest-id.github.io.git"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "eslint": "^9.39.5",
+    "firebase": "^13.4.0",
+    "firebase-tools": "^15.38.1",
+    "globals": "^17.15.0",
+    "jest": "^30.5.2"
+  }
+}

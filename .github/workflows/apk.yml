@@ -1,6 +1,10 @@
 name: Rakit APK Limatest
+# Hanya jalan di push ke main: langkah terakhir mendorong APK langsung ke main,
+# jadi kalau dibiarkan jalan di branch lain, build dari branch itu akan ikut
+# terdorong ke main lewat `git push origin HEAD:main`.
 on:
   push:
+    branches: [main]
     paths: ['android/**', '.github/workflows/apk.yml']
   workflow_dispatch: {}
 permissions:
