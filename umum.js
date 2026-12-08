@@ -54,10 +54,13 @@
     await muatKatex();
     try{window.renderMathInElement?.(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false},{left:"\\(",right:"\\)",display:false},{left:"\\[",right:"\\]",display:true}],throwOnError:false,ignoredTags:["script","noscript","style","textarea","pre","code","option","input"]});}catch(e){}
   }
-  // catat "terakhir aktif" (paling sering 5 menit sekali per akun)
-  function catatAktif(db,uid,jeda=5*60000){
-    if(!db||!uid)return;const k="limatest_aktif_"+uid;
-    try{if(Date.now()-(+localStorage.getItem(k)||0)<jeda)return;localStorage.setItem(k,Date.now());}catch(e){}
+  // catat "terakhir aktif" sekali sehari per akun (hemat kuota tulis Firebase).
+  // Daftar di beranda admin memang harian, jadi satu catatan per hari sudah cukup.
+  function catatAktif(db,uid){
+    if(!db||!uid)return;
+    const k="limatest_aktif_"+uid;
+    const hariIni=new Date().toLocaleDateString("en-CA");   // cth. 2026-12-08, mengikuti waktu HP
+    try{if(localStorage.getItem(k)===hariIni)return;localStorage.setItem(k,hariIni);}catch(e){}
     db.collection("users").doc(uid).update({terakhirAktif:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
   }
   function lalu(ms){if(!ms)return "-";const m=Math.floor((Date.now()-ms)/60000);if(m<1)return "baru saja";if(m<60)return m+" mnt lalu";const j=Math.floor(m/60);if(j<24)return j+" jam lalu";
