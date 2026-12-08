@@ -88,7 +88,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
       const peran=x=>x.peran==="siswa"?"Peserta didik "+(x.kelas||""):x.peran==="admin"?"Admin":"Guru";
       $("aktifList").innerHTML=baru.length?baru.map(x=>`<div class="item"><div class="tx"><b>${esc(x.nama)}</b><small>${esc(peran(x))}</small></div><span class="st ${Date.now()-x.t<15*60000?"berjalan":"terjadwal"}">${esc(LT.lalu(x.t))}</span></div>`).join("")
         :'<div class="empty">Belum ada yang masuk hari ini.</div>';
-      $("aktifNote").textContent="Daftar hari ini, diperbarui tiap 5 menit, dan kosong kembali selepas pukul 23.59. Daftar lengkap ada di Data peserta didik & guru → Daftar akun.";
+      $("aktifNote").textContent="Daftar hari ini, kosong kembali selepas pukul 23.59. Muat ulang halaman untuk memperbarui. Daftar lengkap ada di Data peserta didik & guru → Daftar akun.";
     }catch(e){$("aktifNote").textContent="Gagal memuat: "+(e.code||e.message);}
   }
 
@@ -127,11 +127,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
         :'<div class="empty">Tidak ada ujian hari ini.</div>';
       bukaNilaiOtomatis();
       // panel "Aktif hari ini", hanya untuk admin. Daftar kosong kembali tiap lewat pukul 23.59.
-      if(me.peran==="admin"){
-        $("aktifBox").hidden=false;muatAktif();
-        setInterval(muatAktif,5*60000);
-        document.addEventListener("visibilitychange",()=>{if(!document.hidden)muatAktif();});
-      }
+      if(me.peran==="admin"){$("aktifBox").hidden=false;muatAktif();}
     }catch(e){$("gateMsg").textContent="Gagal memuat: "+(e.code||e.message);$("gate").hidden=false;}
   });
 })();
