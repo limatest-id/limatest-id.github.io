@@ -5,6 +5,18 @@
     ],
     "target": {
       "namespace": "android_app",
+      "package_name": "id.limatest.app",
+      "sha256_cert_fingerprints": [
+        "B4:22:56:04:FB:C1:7C:D2:EC:F0:18:9F:41:DE:92:4E:06:7B:0D:37:75:AC:36:D2:0D:56:6B:3E:8B:F8:A6:B3"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
       "package_name": "io.github.limatest_id.twa",
       "sha256_cert_fingerprints": [
         "9F:73:84:58:ED:11:74:50:43:5C:43:70:01:E2:C4:BA:BF:78:A9:6B:A2:8B:DB:4B:79:DD:EE:9E:BF:98:92:CF"
