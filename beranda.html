@@ -50,7 +50,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
   <div class="hero"><div><h1 id="halo"></h1><p id="tgl"></p></div><span class="chip" id="peran"></span></div>
   <div class="steps" id="steps"></div>
   <section id="aktifBox" hidden>
-    <h2>Aktif 15 menit terakhir <span class="st selesai" id="nAktif" style="vertical-align:middle"></span></h2>
+    <h2>Aktif hari ini <span class="st selesai" id="nAktif" style="vertical-align:middle"></span></h2>
     <div class="list" id="aktifList"></div>
     <p style="font-size:13px;color:var(--muted);margin:6px 0 0" id="aktifNote"></p>
   </section>
@@ -79,15 +79,16 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
   }
   async function muatAktif(){
     try{
-      // hemat kuota: hanya yang aktif 15 menit terakhir, maks. 30 orang (dulu: semua yang login hari ini, tiap menit)
-      const awal=new Date(Date.now()-15*60000);
-      const snap=await db.collection("users").where("terakhirAktif",">=",firebase.firestore.Timestamp.fromDate(awal)).orderBy("terakhirAktif","desc").limit(30).get();
+      // daftar sehari: sejak pukul 00.00 hari ini, jadi kosong kembali tiap lewat pukul 23.59
+      const awal=new Date();awal.setHours(0,0,0,0);
+      const BATAS=60;
+      const snap=await db.collection("users").where("terakhirAktif",">=",firebase.firestore.Timestamp.fromDate(awal)).orderBy("terakhirAktif","desc").limit(BATAS).get();
       const baru=snap.docs.map(d=>d.data()).map(x=>({...x,t:x.terakhirAktif?.toMillis?.()||0}));
-      $("nAktif").textContent=baru.length>=30?"30+ orang":baru.length+" orang";
+      $("nAktif").textContent=baru.length>=BATAS?BATAS+"+ orang":baru.length+" orang";
       const peran=x=>x.peran==="siswa"?"Peserta didik "+(x.kelas||""):x.peran==="admin"?"Admin":"Guru";
-      $("aktifList").innerHTML=baru.length?baru.slice(0,30).map(x=>`<div class="item"><div class="tx"><b>${esc(x.nama)}</b><small>${esc(peran(x))}</small></div><span class="st ${Date.now()-x.t<3*60000?"berjalan":"terjadwal"}">${esc(LT.lalu(x.t))}</span></div>`).join("")+(baru.length>30?`<div class="empty">+${baru.length-30} lainnya</div>`:"")
-        :'<div class="empty">Belum ada yang aktif dalam 15 menit terakhir.</div>';
-      $("aktifNote").textContent="Diperbarui tiap 5 menit. Daftar lengkap ada di Data peserta didik & guru → Daftar akun.";
+      $("aktifList").innerHTML=baru.length?baru.map(x=>`<div class="item"><div class="tx"><b>${esc(x.nama)}</b><small>${esc(peran(x))}</small></div><span class="st ${Date.now()-x.t<15*60000?"berjalan":"terjadwal"}">${esc(LT.lalu(x.t))}</span></div>`).join("")
+        :'<div class="empty">Belum ada yang masuk hari ini.</div>';
+      $("aktifNote").textContent="Daftar hari ini, diperbarui tiap 5 menit, dan kosong kembali selepas pukul 23.59. Daftar lengkap ada di Data peserta didik & guru → Daftar akun.";
     }catch(e){$("aktifNote").textContent="Gagal memuat: "+(e.code||e.message);}
   }
 
@@ -125,7 +126,12 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
         ${k!=="terjadwal"?`<a class="mini" href="monitor.html?id=${esc(x.id)}">Monitor</a>`:""}</div>`;}).join("")
         :'<div class="empty">Tidak ada ujian hari ini.</div>';
       bukaNilaiOtomatis();
-      // panel "Aktif 15 menit terakhir" dihapus untuk hemat kuota (terakhir aktif tetap ada di Daftar akun)
+      // panel "Aktif hari ini", hanya untuk admin. Daftar kosong kembali tiap lewat pukul 23.59.
+      if(me.peran==="admin"){
+        $("aktifBox").hidden=false;muatAktif();
+        setInterval(muatAktif,5*60000);
+        document.addEventListener("visibilitychange",()=>{if(!document.hidden)muatAktif();});
+      }
     }catch(e){$("gateMsg").textContent="Gagal memuat: "+(e.code||e.message);$("gate").hidden=false;}
   });
 })();
