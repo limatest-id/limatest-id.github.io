@@ -25,6 +25,7 @@ Perlu [Node.js](https://nodejs.org) (≥ 18) dan Java (untuk emulator Firestore 
 
 ```bash
 npm install        # sekali saja, memasang alat lint & test
+npm audit            # cek dependensi lint/test dari lubang keamanan dikenal
 npm run lint        # cek JS dari typo/variabel tak dikenal (ESLint)
 npm run test:rules   # jalankan test firestore.rules di emulator lokal
 npm test             # lint + test:rules
@@ -38,8 +39,9 @@ Untuk membuka web app-nya sendiri secara lokal, jalankan server statis apa saja 
 
 ## Otomasi (GitHub Actions)
 
-- **`.github/workflows/ci.yml`** — jalan di setiap push & pull request: lint JS + test `firestore.rules` di emulator. Kalau ini merah, berarti ada aturan keamanan yang kebuka atau kode JS error.
-- **`.github/workflows/apk.yml`** — jalan saat ada push ke `main` yang menyentuh folder `android/`: merakit APK dan menyimpannya otomatis ke `unduh/Limatest.apk`.
+- **`.github/workflows/ci.yml`** — jalan di setiap push & pull request: cek `npm audit`, lint JS, lalu test `firestore.rules` di emulator. Kalau ini merah, berarti ada aturan keamanan yang kebuka atau kode JS error.
+- **`.github/workflows/apk.yml`** — jalan saat ada push ke `main` yang menyentuh folder `android/`: merakit APK dan menerbitkannya sebagai [GitHub Release bertag `android-latest`](https://github.com/limatest-id/limatest-id.github.io/releases/tag/android-latest) (bukan di-commit ke `unduh/`, supaya git history tidak terus menggelembung tiap build). Link unduh aplikasi di `index.html`, `ujian.html`, dan `manifest.webmanifest` mengarah ke tag ini.
+- **`.github/dependabot.yml`** — tiap minggu otomatis buka pull request kalau ada dependensi (npm, Gradle di `android/`, atau GitHub Actions) yang punya versi baru/ketahuan ada lubang keamanan.
 
 Disarankan mengaktifkan *branch protection* di Settings → Branches untuk `main` agar `ci.yml` wajib hijau sebelum pull request bisa digabung — ini tidak bisa diatur lewat file, harus lewat pengaturan repo di GitHub.
 

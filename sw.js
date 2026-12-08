@@ -1,13 +1,17 @@
 // limatest service worker: menyimpan tampilan aplikasi agar cepat dibuka.
 // Halaman HTML selalu dicek ke internet dulu (agar pembaruan langsung terasa);
 // data ujian (Firebase) tidak pernah disimpan di sini.
-const CACHE="limatest-v103";
 const FILES=["./","index.html","ujian.html","gaya.css","umum.js","beranda.html","wali.html","latihan.html","kartu.js","rumus.js","logo.png?v=2","sekolah.jpg","ikon-192.png","ikon-512.png","privasi.html","ikon-512-maskable.png","apple-touch-icon.png","favicon-64.png","manifest.webmanifest","guru.html","sesi.html","monitor.html","admin.html"];
+// Nama cache dihitung dari isi daftar FILES sendiri (bukan diketik manual):
+// begitu ada file ditambah/dihapus/diganti nama di atas, nama cache otomatis
+// berubah, dan baris "activate" di bawah otomatis membuang cache versi lama.
+function hashFiles(daftar){let h=5381;const s=daftar.join("|");for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36);}
+const CACHE="limatest-"+hashFiles(FILES);
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 self.addEventListener("fetch",e=>{
   const u=new URL(e.request.url);
-  if(e.request.method!=="GET"||u.origin!==location.origin||u.pathname.includes("/unduh/"))return;   // Firebase & CDN langsung ke internet
+  if(e.request.method!=="GET"||u.origin!==location.origin)return;   // Firebase, CDN & APK (GitHub Releases) langsung ke internet
   e.respondWith(fetch(e.request).then(r=>{if(r.ok){const c=r.clone();caches.open(CACHE).then(x=>x.put(e.request,c));}return r;})
     .catch(async()=>(await caches.match(e.request,{ignoreSearch:true}))||(e.request.mode==="navigate"?putus():Response.error())));
 });

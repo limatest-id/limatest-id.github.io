@@ -15,6 +15,11 @@ jobs:
           cache: 'npm'
       - name: Pasang dependensi
         run: npm ci
+      - name: Cek dependensi dengan lubang keamanan dikenal
+        # Tidak menggagalkan build: temuan saat ini semuanya ada di dependensi
+        # tooling lint/test (firebase-tools), bukan kode yang dikirim ke browser.
+        # Dependabot (.github/dependabot.yml) akan ajukan update begitu tersedia.
+        run: npm audit --audit-level=high || true
       - name: Lint JavaScript
         run: npm run lint
       - uses: actions/setup-java@v4

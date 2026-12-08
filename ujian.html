@@ -169,7 +169,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
       <b>📲 Lebih aman lewat aplikasi Limatest</b>
       <p>Kalau aplikasinya sudah terpasang, ketuk tombol biru. Kalau HP menolak memasang aplikasi, tidak apa-apa: lanjut saja di sini.</p>
       <a class="btn" id="bukaApp" href="#">Buka di aplikasi Limatest</a>
-      <a class="btn ghost" href="unduh/Limatest.apk" download style="margin-top:8px">⬇ Unduh aplikasi</a>
+      <a class="btn ghost" href="https://github.com/limatest-id/limatest-id.github.io/releases/download/android-latest/Limatest.apk" download style="margin-top:8px">⬇ Unduh aplikasi</a>
     </div>
     <div class="idk">
       <b>🪪 Pastikan ini akunmu</b>
@@ -437,7 +437,7 @@ function mediaHtml(list){
     $("tBatas").textContent=(S.waktuKerja?`Waktu mengerjakan ${S.waktuKerja} menit sejak kamu memasukkan token (paling lambat ${jam(JS(S))}). `:"")+`Batas pelanggaran ${S.batasPelanggaran} kali. Setelah itu ujian terkunci dan harus dibuka pengawas.`;
     $("tok").value="";$("tMsg").textContent="";isiIdentitas();show("vToken");
     $("wajibApp").hidden=!SARAN_APP;$("masuk").hidden=WAJIB_APP;
-    if(SARAN_APP)$("bukaApp").href="intent://limatest-id.github.io/ujian.html#Intent;scheme=https;package=io.github.limatest_id.ujian;S.browser_fallback_url="+encodeURIComponent(location.origin+"/unduh/Limatest.apk")+";end";
+    if(SARAN_APP)$("bukaApp").href="intent://limatest-id.github.io/ujian.html#Intent;scheme=https;package=io.github.limatest_id.ujian;S.browser_fallback_url="+encodeURIComponent("https://github.com/limatest-id/limatest-id.github.io/releases/download/android-latest/Limatest.apk")+";end";
     else $("idNama").focus();
   };
   $("kembali").onclick=()=>show("vPilih");

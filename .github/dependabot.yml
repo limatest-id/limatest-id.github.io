@@ -1,0 +1,23 @@
+version: 2
+updates:
+  # Dependensi lint/test (devDependencies). Tidak pernah ikut di-deploy ke situs,
+  # tapi tetap baik diperbarui biar emulator & tooling tetap aman.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  # Android (pembungkus WebView yang dirakit jadi APK).
+  - package-ecosystem: "gradle"
+    directory: "/android"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  # Versi actions yang dipakai di workflow CI/CD.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
