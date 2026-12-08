@@ -22,7 +22,9 @@ h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:0 0 4px}
 .sub{color:var(--muted);margin:0 0 14px;font-size:15px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin-bottom:14px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;text-align:left;cursor:pointer;-webkit-appearance:none;appearance:none;width:100%}
+.stat:hover{border-color:var(--brick)}
+.stat.aktif{border-color:var(--brick);border-width:2px;background:color-mix(in srgb,var(--brick) 7%,var(--card))}
 .stat b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
 .stat span{color:var(--muted);font-size:13px}
 .stat.ok b{color:var(--ok)}.stat.warn b{color:var(--warn)}.stat.bad b{color:var(--danger)}
@@ -90,6 +92,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     <p class="sub" id="nMsg" style="margin:10px 0 0"></p>
   </div>
 
+  <div class="scroll"><table><thead><tr>
+    <th data-k="no">No</th><th data-k="nama">Nama</th><th data-k="kelas">Kelas</th><th data-k="hadir" title="Centang peserta didik yang ada di ruangan">Hadir</th><th data-k="status">Status</th><th data-k="dijawab">Dijawab</th>
+    <th data-k="pelanggaran">Pelanggaran</th><th data-k="nilai">Nilai</th><th data-k="aktif">Aktif terakhir</th><th>Tindakan</th></tr></thead><tbody id="tb"></tbody></table></div>
+
   <div class="card" id="essCard" hidden>
     <div class="row"><h2 style="margin:0;margin-right:auto;font-size:19px">Nilai essay</h2>
       <label style="font-size:14px;color:var(--muted)">Skor maks tiap essay <input type="number" id="maksE" min="1" max="100" value="10" style="width:70px;font:inherit;font-size:15px;padding:6px;border:1px solid var(--line);border-radius:8px;text-align:center"></label>
@@ -98,10 +104,6 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     <details><summary style="cursor:pointer;font-weight:700;color:var(--blue-d)">Lihat soal essay</summary><div id="essSoal" style="margin-top:8px"></div></details>
     <div id="essList" style="margin-top:8px"></div>
   </div>
-
-  <div class="scroll"><table><thead><tr>
-    <th data-k="no">No</th><th data-k="nama">Nama</th><th data-k="kelas">Kelas</th><th data-k="hadir" title="Centang peserta didik yang ada di ruangan">Hadir</th><th data-k="status">Status</th><th data-k="dijawab">Dijawab</th>
-    <th data-k="pelanggaran">Pelanggaran</th><th data-k="nilai">Nilai</th><th data-k="aktif">Aktif terakhir</th><th>Tindakan</th></tr></thead><tbody id="tb"></tbody></table></div>
 </section>
 </main>
 
@@ -144,7 +146,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   document.addEventListener("pointerdown",()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}},{capture:true});
   function bip(kunci){if(!$("bunyiOn").checked||!actx)return;try{const t=actx.currentTime;[0,0.25,...(kunci?[0.5,0.75]:[])].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=kunci?1046:784;
     g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.3,t+d+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.2);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+0.22);});}catch(e){}}
-  let S=null,siswa=new Map(),peserta=new Map(),sortK="kelas",sortDir=1,UHE=false,soalE=[],kataE=[],essDigambar=false;
+  let S=null,siswa=new Map(),peserta=new Map(),sortK="kelas",sortDir=1,UHE=false,soalE=[],kataE=[],essDigambar=false,aktifStat=null;
   const jam=t=>t?.toDate?t.toDate().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"";
 
   auth.onAuthStateChanged(async u=>{
@@ -190,12 +192,21 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         aktif:p?.terakhir?.toMillis?.()||0,hadir:hadirH[p?.kelas||s.kelas]?.[id]?1:0,hadirOleh:hadirH[p?.kelas||s.kelas]?.[id]?.oleh||"",kirim:p?.kirim?.toMillis?.()||0,p});}
     return out;
   }
+  // Kartu statistik berfungsi juga sebagai tombol filter (data-f="<status atau kunci khusus>").
+  // "pelanggaran" & "belumHadir" bukan nilai status peserta, jadi ditangani lewat aktifStat,
+  // bukan lewat <select id="fStatus"> (yang hanya tau status seperti "mengerjakan"/"selesai"/dst).
   function gambar(){
-    const all=baris(),c=k=>all.filter(r=>r.status===k).length;
-    $("stats").innerHTML=[["Peserta",all.length,""],["Belum masuk",$("fKelas").value?c("belum"):"pilih kelas",""],["Mengerjakan PG",c("mengerjakan"),"warn"],["Tahap essay",c("essay"),""],["Selesai",c("selesai"),"ok"],["Terkunci",c("terkunci"),"bad"],
-      ["Pelanggaran",all.reduce((n,r)=>n+r.pelanggaran,0),"bad"],["Masuk, belum dicek hadir",all.filter(r=>r.p&&!r.hadir).length,"bad"]].map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
+    const all=baris(),c=k=>all.filter(r=>r.status===k).length,fsNow=$("fStatus").value;
+    const def=[["Peserta","semua",all.length,""],["Belum masuk","belum",$("fKelas").value?c("belum"):"pilih kelas",""],
+      ["Mengerjakan PG","mengerjakan",c("mengerjakan"),"warn"],["Tahap essay","essay",c("essay"),""],["Selesai","selesai",c("selesai"),"ok"],["Terkunci","terkunci",c("terkunci"),"bad"],
+      ["Pelanggaran","pelanggaran",all.reduce((n,r)=>n+r.pelanggaran,0),"bad"],["Masuk, belum dicek hadir","belumHadir",all.filter(r=>r.p&&!r.hadir).length,"bad"]];
+    $("stats").innerHTML=def.map(([l,f,n,k])=>{
+      const aktif=f==="semua"?!fsNow&&!aktifStat:(f==="pelanggaran"||f==="belumHadir")?aktifStat===f:fsNow===f;
+      return `<button type="button" class="stat ${k}${aktif?" aktif":""}" data-f="${f}"><b>${n}</b><span>${l}</span></button>`;
+    }).join("");
     const fk=$("fKelas").value,fs=$("fStatus").value,q=$("cari").value.trim().toLowerCase();
-    let rows=all.filter(r=>(!fk||r.kelas===fk)&&(!fs||r.status===fs)&&(!q||r.nama.toLowerCase().includes(q)||r.nisn.includes(q)));
+    let rows=all.filter(r=>(!fk||r.kelas===fk)&&(!fs||r.status===fs)&&(!q||r.nama.toLowerCase().includes(q)||r.nisn.includes(q))
+      &&(aktifStat!=="pelanggaran"||r.pelanggaran>0)&&(aktifStat!=="belumHadir"||(r.p&&!r.hadir)));
     rows.sort((a,b)=>{const x=a[sortK],y=b[sortK];return (x>y?1:x<y?-1:a.nama.localeCompare(b.nama))*sortDir;});
     const now=Date.now();
     $("tb").innerHTML=rows.map((r,i)=>`<tr><td class="n">${i+1}</td><td>${esc(r.nama)}<br><small style="color:var(--muted)">${esc(r.nisn)}</small></td><td>${esc(r.kelas)}</td>
@@ -209,6 +220,16 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     rowsTampil=rows;
   }
   $("fKelas").onchange=()=>{dengar();muatSiswa($("fKelas").value);};$("fStatus").onchange=()=>{gambar();if(UHE)gambarEssay();};$("cari").oninput=()=>{gambar();if(UHE)gambarEssay();};
+  // Ketuk kartu statistik untuk memfilter tabel; ketuk lagi kartu yang sama untuk membatalkan filter.
+  $("stats").addEventListener("click",e=>{
+    const f=e.target.closest("[data-f]")?.dataset.f;if(!f)return;
+    if(f==="belum"&&!$("fKelas").value){LT.toast("Pilih kelas dulu di atas, baru bisa lihat peserta didik yang belum masuk","gagal");return;}
+    if(f==="semua"){$("fStatus").value="";aktifStat=null;sortK="kelas";sortDir=1;}
+    else if(f==="pelanggaran"||f==="belumHadir"){$("fStatus").value="";aktifStat=aktifStat===f?null:f;
+      if(f==="pelanggaran"){sortK="pelanggaran";sortDir=aktifStat?-1:1;}}
+    else{aktifStat=null;$("fStatus").value=$("fStatus").value===f?"":f;}
+    gambar();if(UHE)gambarEssay();
+  });
 
   // ---------- nilai essay otomatis (Ulangan Harian) ----------
   // Satu kelompok kata kunci = satu konsep; tanda "/" memisahkan sinonim.
