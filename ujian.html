@@ -439,7 +439,7 @@ function mediaHtml(list){
     $("tBatas").textContent=(S.waktuKerja?`Waktu mengerjakan ${S.waktuKerja} menit sejak kamu memasukkan token (paling lambat ${jam(JS(S))}). `:"")+`Batas pelanggaran ${S.batasPelanggaran} kali. Setelah itu ujian terkunci dan harus dibuka pengawas.`;
     $("tok").value="";$("tMsg").textContent="";isiIdentitas();show("vToken");
     $("wajibApp").hidden=!SARAN_APP;$("masuk").hidden=WAJIB_APP;
-    if(SARAN_APP)$("bukaApp").href="intent://limatest-id.github.io/ujian.html#Intent;scheme=https;package=io.github.limatest_id.ujian;S.browser_fallback_url="+encodeURIComponent("https://github.com/limatest-id/limatest-id.github.io/releases/download/android-latest/Limatest.apk")+";end";
+    if(SARAN_APP)pasangTautanApp();
     else $("idNama").focus();
   };
   $("kembali").onclick=()=>show("vPilih");
@@ -454,6 +454,22 @@ function mediaHtml(list){
   function tolak(i,j,t){info(i,j,t);$("iBtn").onclick=e=>{e.preventDefault();show("vPilih");};}
 
   // ---------- token & ruang tunggu ----------
+  // Dua aplikasi Android: APK GitHub (punya sirene & pengatur volume asli) dan
+  // aplikasi Play Store (pembungkus browser). Pilih yang benar-benar terpasang,
+  // dan utamakan APK GitHub karena hanya versi itu yang bisa menaikkan volume.
+  async function pasangTautanApp(){
+    const a=$("bukaApp");if(!a)return;
+    const ASLI="io.github.limatest_id.ujian",PLAY="id.limatest.app";
+    const CADANGAN="https://play.google.com/store/apps/details?id="+PLAY;
+    let pkg=ASLI;
+    try{
+      const t=(await navigator.getInstalledRelatedApps?.())||[];
+      if(!t.some(x=>x.id===ASLI)&&t.some(x=>x.id===PLAY))pkg=PLAY;
+    }catch(e){}
+    a.href="intent://limatest-id.github.io/ujian.html#Intent;scheme=https;package="+pkg
+      +";S.browser_fallback_url="+encodeURIComponent(CADANGAN)+";end";
+  }
+
   // ---------- tes suara: pastikan sirene terdengar (mode senyap/volume kecil tidak lolos) ----------
   let tbJumlah=0,tbLolos=false;
   try{tbLolos=sessionStorage.getItem("limatest_tesbunyi")==="1";}catch(e){}

@@ -250,8 +250,15 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
   if(diAplikasi)return ada("Kamu sudah memakai aplikasi Limatest");
   if(android){
     // buka aplikasi lewat intent (Chrome Android); tanpa fallback = tidak terjadi apa-apa bila belum terpasang
-    const buka="intent://limatest-id.github.io/#Intent;scheme=https;package=io.github.limatest_id.ujian;end";
-    try{const r=await navigator.getInstalledRelatedApps?.();if(r&&r.length){el.outerHTML=`<a class="pasang ada" id="pasang" href="${buka}">✓ <span>Aplikasi Limatest sudah terpasang<br><small>Ketuk untuk membuka aplikasi</small></span><span class="pn">›</span></a>`;return;}}catch(e){}
+    // dua aplikasi Android: APK GitHub (fitur asli) dan aplikasi Play Store (pembungkus browser)
+    const PKG_ASLI="io.github.limatest_id.ujian",PKG_PLAY="id.limatest.app";
+    const intent=pkg=>`intent://limatest-id.github.io/#Intent;scheme=https;package=${pkg};end`;
+    let terpasang=[];
+    try{terpasang=(await navigator.getInstalledRelatedApps?.())||[];}catch(e){}
+    const punya=p=>terpasang.some(a=>a.id===p);
+    // APK GitHub lebih diutamakan: hanya versi itu yang bisa mengatur volume sirene
+    const buka=intent(punya(PKG_ASLI)?PKG_ASLI:punya(PKG_PLAY)?PKG_PLAY:PKG_ASLI);
+    if(terpasang.length){el.outerHTML=`<a class="pasang ada" id="pasang" href="${buka}">✓ <span>Aplikasi Limatest sudah terpasang<br><small>Ketuk untuk membuka aplikasi</small></span><span class="pn">›</span></a>`;return;}
     el.outerHTML='<a class="pasang unduh" id="pasang" href="https://github.com/limatest-id/limatest-id.github.io/releases/download/android-latest/Limatest.apk" download>📲 <span>Unduh aplikasi Android<br><small>Opsional · kalau HP menolak memasang, cukup pakai Chrome</small></span><span class="pn">⬇</span></a>'+
       `<a class="pasang-ios" href="${buka}" style="display:block;text-align:center;font-weight:700;color:var(--blue-d)">Sudah memasang aplikasinya? Buka di aplikasi ›</a>`;return;
   }

@@ -38,6 +38,11 @@
     {
       "platform": "play",
       "id": "id.limatest.app",
+      "url": "https://play.google.com/store/apps/details?id=id.limatest.app"
+    },
+    {
+      "platform": "play",
+      "id": "io.github.limatest_id.ujian",
       "url": "https://github.com/limatest-id/limatest-id.github.io/releases/download/android-latest/Limatest.apk"
     }
   ],

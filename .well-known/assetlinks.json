@@ -17,18 +17,6 @@
     ],
     "target": {
       "namespace": "android_app",
-      "package_name": "io.github.limatest_id.twa",
-      "sha256_cert_fingerprints": [
-        "9F:73:84:58:ED:11:74:50:43:5C:43:70:01:E2:C4:BA:BF:78:A9:6B:A2:8B:DB:4B:79:DD:EE:9E:BF:98:92:CF"
-      ]
-    }
-  },
-  {
-    "relation": [
-      "delegate_permission/common.handle_all_urls"
-    ],
-    "target": {
-      "namespace": "android_app",
       "package_name": "io.github.limatest_id.ujian",
       "sha256_cert_fingerprints": [
         "21:EE:9C:63:D0:71:2F:9E:D1:A0:3B:1C:5D:15:F7:3A:B7:C9:9B:9B:F0:D3:FB:53:CF:3F:33:BE:3D:BE:42:0C"
