@@ -265,13 +265,21 @@ header.appbar button.keluar{display:none}
   const acak=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 
   // ---------- suara ----------
-  let actx=null,sirene=null;
+  let actx=null,sirene=null,getarTO=null;
+  // getaran berulang sampai peringatan ditutup. Tombol volume tidak mematikannya.
+  function getarTerus(){
+    stopGetar();
+    const pola=[700,250,700,250,700,600];
+    const sekali=()=>{try{navigator.vibrate?.(pola);}catch(e){}};
+    sekali();getarTO=setInterval(sekali,pola.reduce((a,b)=>a+b,0));
+  }
+  function stopGetar(){clearInterval(getarTO);getarTO=null;try{navigator.vibrate?.(0);}catch(e){}}
   const bukaSuara=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}};
   document.addEventListener("pointerdown",bukaSuara,{capture:true});
   function alarm(detik=60){
     try{APP?.volumeMaks();}catch(e){}
     clearTimeout(window._sirTO);window._sirTO=setTimeout(()=>diamkan(),45000);   // berhenti sendiri setelah 45 detik; peringatan tetap tampil
-    try{navigator.vibrate?.([600,200,600,200,600]);}catch(e){}
+    getarTerus();
     if(APP&&typeof APP.sireneNyala==="function"){if(!sirene){APP.sireneNyala();sirene={stop(){APP.sireneMati();sirene=null;}};}return;}
     if(LT.sirene){LT.sirene.nyala();sirene={stop(){LT.sirene.mati();sirene=null;}};return;}
     try{bukaSuara();if(!actx||sirene)return;
@@ -282,7 +290,7 @@ header.appbar button.keluar{display:none}
       sirene={stop(){try{g.gain.cancelScheduledValues(actx.currentTime);g.gain.setValueAtTime(0.0001,actx.currentTime);o.stop();o2.stop();}catch(e){}sirene=null;}};o.onended=()=>{sirene=null;};
     }catch(e){}
   }
-  const diamkan=()=>{clearTimeout(window._sirTO);sirene?.stop();try{LT.sirene?.mati();}catch(e){}try{window.LimatestApp?.sireneMati?.();}catch(e){}try{navigator.vibrate?.(0);}catch(e){}};
+  const diamkan=()=>{clearTimeout(window._sirTO);stopGetar();sirene?.stop();try{LT.sirene?.mati();}catch(e){}try{window.LimatestApp?.sireneMati?.();}catch(e){}try{navigator.vibrate?.(0);}catch(e){}};
   diamkan();addEventListener("pagehide",diamkan);   // sirene native bisa masih menyala dari halaman sebelumnya: matikan saat halaman dibuka/ditinggalkan
   const APP=window.LimatestApp&&typeof window.LimatestApp.kunci==="function"?window.LimatestApp:null;
   let jedaSemat=0;

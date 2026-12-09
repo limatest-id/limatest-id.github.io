@@ -755,12 +755,21 @@ function mediaHtml(list){
   let actx=null;
   const bukaSuara=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}};
   document.addEventListener("pointerdown",bukaSuara,{capture:true});document.addEventListener("keydown",bukaSuara,{capture:true});
+  // getaran berulang sampai peringatan ditutup. Tombol volume tidak mematikannya.
+  let getarTO=null;
+  function getarTerus(){
+    stopGetar();
+    const pola=[700,250,700,250,700,600];
+    const sekali=()=>{try{navigator.vibrate?.(pola);}catch(e){}};
+    sekali();getarTO=setInterval(sekali,pola.reduce((a,b)=>a+b,0));
+  }
+  function stopGetar(){clearInterval(getarTO);getarTO=null;try{navigator.vibrate?.(0);}catch(e){}}
   // sirene kebakaran: bunyi naik-turun terus sampai peserta didik menekan tombol di peringatan
   let sirene=null;
   function alarm(){
     try{APP?.volumeMaks();}catch(e){}
     clearTimeout(window._sirTO);window._sirTO=setTimeout(()=>diamkan(),45000);   // berhenti sendiri setelah 45 detik; peringatan tetap tampil
-    try{navigator.vibrate?.([600,200,600,200,600,200,600]);}catch(e){}
+    getarTerus();   // getaran tidak bisa dikecilkan dengan tombol volume
     if(NATIVE_BUNYI){if(!sirene){APP.sireneNyala();sirene={stop(){APP.sireneMati();sirene=null;}};}return;}
     if(LT.sirene){LT.sirene.nyala();sirene={stop(){LT.sirene.mati();sirene=null;}};return;}
     try{if(!actx||sirene)return;if(actx.state==="suspended")actx.resume();
@@ -773,7 +782,7 @@ function mediaHtml(list){
       o.onended=()=>{sirene=null;};
     }catch(e){}
   }
-  const diamkan=()=>{clearTimeout(window._sirTO);sirene?.stop();try{LT.sirene?.mati();}catch(e){}try{window.LimatestApp?.sireneMati?.();}catch(e){}try{navigator.vibrate?.(0);}catch(e){}};
+  const diamkan=()=>{clearTimeout(window._sirTO);stopGetar();sirene?.stop();try{LT.sirene?.mati();}catch(e){}try{window.LimatestApp?.sireneMati?.();}catch(e){}try{navigator.vibrate?.(0);}catch(e){}};
   diamkan();addEventListener("pagehide",diamkan);   // sirene native bisa masih menyala dari halaman sebelumnya: matikan saat halaman dibuka/ditinggalkan
   // bunyikan lagi saat peserta didik kembali ke halaman setelah melanggar
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("ovWarn").hidden)alarm();});
