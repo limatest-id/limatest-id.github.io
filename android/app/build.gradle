@@ -2,13 +2,13 @@ plugins { id 'com.android.application' }
 
 android {
   namespace 'id.limatest.ujian'
-  compileSdk 34
+  compileSdk 36
   defaultConfig {
     // Paket dapat diganti lewat env APP_ID: Play memakai id.limatest.app,
     // sedangkan APK GitHub tetap io.github.limatest_id.ujian.
     applicationId System.getenv('APP_ID') ?: 'io.github.limatest_id.ujian'
     minSdk 24
-    targetSdk 34
+    targetSdk 36
     versionCode((System.getenv('VERSI') ?: '1').toInteger())
     versionName "2." + (System.getenv('VERSI') ?: '0')
   }
