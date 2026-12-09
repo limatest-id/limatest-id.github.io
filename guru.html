@@ -102,7 +102,7 @@ code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 5px;
       <span id="fname" class="sub" style="margin:0"></span>
     </div>
     <details style="margin-top:14px"><summary>Format penulisan soal</summary>
-      <p class="sub" style="margin-top:8px">Tulis nomor dan huruf opsi secara manual (bukan penomoran otomatis Word). Opsi boleh A-D atau A-E. Setiap soal PG diakhiri baris <code>Kunci: B</code>. Essay ditulis di bawah judul <code>ESSAY</code>; kata kunci penilaian boleh ditambahkan di bawah soal essay, cth. <code>Kata kunci: algoritma, urut/berurutan, langkah</code> (tanda <code>/</code> = sinonim, tidak terlihat peserta didik). Gambar boleh disisipkan di bawah teks soal. Rumus dari Equation Word (Insert → Equation) otomatis terbaca. Rumus juga boleh diketik LaTeX di antara tanda dolar, cth. <code>$\frac{1}{2}$</code> atau <code>$x^2$</code>. Rumus MathType dan tabel sebaiknya dijadikan gambar. Video atau gambar dari internet: tempel link lengkap YouTube, TikTok, atau alamat gambar di baris soal.</p>
+      <p class="sub" style="margin-top:8px">Tulis nomor dan huruf opsi secara manual (bukan penomoran otomatis Word). Opsi boleh A-D atau A-E. Setiap soal PG diakhiri baris <code>Kunci: B</code>. Essay ditulis di bawah judul <code>ESSAY</code>; kata kunci penilaian boleh ditambahkan di bawah soal essay, cth. <code>Kata kunci: algoritma, urut/berurutan, langkah</code> (tanda <code>/</code> = sinonim, tidak terlihat peserta didik). Gambar boleh disisipkan di bawah teks soal. Rumus dari Equation Word (Insert → Equation) otomatis terbaca. Rumus juga boleh diketik LaTeX di antara tanda dolar, cth. <code>$\frac{1}{2}$</code> atau <code>$x^2$</code>. Tabel dari Word otomatis digambar ulang, jadi boleh ditulis langsung. Rumus MathType sebaiknya dijadikan gambar. Video atau gambar dari internet: tempel link lengkap YouTube, TikTok, atau alamat gambar di baris soal.</p>
       <pre style="white-space:pre-wrap;font-size:14px;margin:0">1. Teks pertanyaan ...
 A. Opsi pertama
 B. Opsi kedua
@@ -324,12 +324,81 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.78));};
       im.onerror=()=>res(null);im.src=src;});
   }
+  // Tabel Word digambar menjadi gambar. Mammoth hanya menyisakan teks tiap sel,
+  // sehingga baris dan kolomnya hilang dan sel seperti "A. ..." bisa salah
+  // terbaca sebagai opsi. Digambar begini, tabelnya tampil utuh di layar ujian.
+  function tabelKeGambar(tabel){
+    const baris=[...tabel.querySelectorAll("tr")].map(tr=>
+      [...tr.children].filter(c=>c.tagName==="TD"||c.tagName==="TH")
+        .map(c=>({teks:(c.textContent||"").replace(/\s+/g," ").trim(),
+                  tebal:c.tagName==="TH",
+                  rentang:Math.max(1,+(c.getAttribute("colspan")||1))})));
+    if(!baris.length)return null;
+    const kolom=Math.max(...baris.map(r=>r.reduce((n,c)=>n+c.rentang,0)));
+    if(!kolom)return null;
+
+    const PAD=10,TB=15,LB=20,MAKS=900,FONT=p=>`${p?"700 ":""}15px Roboto,system-ui,sans-serif`;
+    const uk=document.createElement("canvas").getContext("2d");
+
+    // lebar tiap kolom mengikuti isi terpanjang, lalu dipangkas bila melebihi MAKS
+    const lebar=new Array(kolom).fill(40);
+    baris.forEach(r=>{let i=0;r.forEach(c=>{
+      uk.font=FONT(c.tebal);
+      const w=Math.ceil(uk.measureText(c.teks).width/c.rentang)+PAD*2;
+      for(let k=0;k<c.rentang;k++)lebar[i+k]=Math.max(lebar[i+k],Math.min(w,320));
+      i+=c.rentang;});});
+    let total=lebar.reduce((a,b)=>a+b,0);
+    if(total>MAKS){const f=MAKS/total;for(let i=0;i<kolom;i++)lebar[i]=Math.floor(lebar[i]*f);
+      total=lebar.reduce((a,b)=>a+b,0);}
+
+    // pecah teks tiap sel sesuai lebar kolomnya
+    const potong=(teks,lb,tebal)=>{
+      uk.font=FONT(tebal);const kata=teks.split(" "),hasil=[];let kini="";
+      for(const k of kata){const coba=(kini?kini+" ":"")+k;
+        if(uk.measureText(coba).width<=lb-PAD*2||!kini)kini=coba;
+        else{hasil.push(kini);kini=k;}}
+      hasil.push(kini);return hasil.length?hasil:[""];
+    };
+    const isi=baris.map(r=>{let i=0;return r.map(c=>{
+      const lb=lebar.slice(i,i+c.rentang).reduce((a,b)=>a+b,0),o={...c,lb,x:i,baris:potong(c.teks,lb,c.tebal)};
+      i+=c.rentang;return o;});});
+    const tinggiBaris=isi.map(r=>Math.max(...r.map(c=>c.baris.length))*LB+PAD*2);
+
+    const c=document.createElement("canvas");
+    c.width=total+2;c.height=tinggiBaris.reduce((a,b)=>a+b,0)+2+TB;
+    const g=c.getContext("2d");
+    g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);
+    g.strokeStyle="#9aa3ad";g.lineWidth=1;g.textBaseline="top";
+
+    let y=1;
+    isi.forEach((r,ri)=>{
+      const h=tinggiBaris[ri];
+      r.forEach(sel=>{
+        const x=1+lebar.slice(0,sel.x).reduce((a,b)=>a+b,0);
+        if(sel.tebal){g.fillStyle="#eef2f7";g.fillRect(x,y,sel.lb,h);}
+        g.strokeRect(x+.5,y+.5,sel.lb,h);
+        g.fillStyle="#13202e";g.font=FONT(sel.tebal);
+        sel.baris.forEach((t,i)=>g.fillText(t,x+PAD,y+PAD+i*LB));
+      });
+      y+=h;
+    });
+    return c.toDataURL("image/jpeg",.85);
+  }
+
   let jumlahRumus=0;
   async function keBlok(buf){
     try{const x=await docxRumus(buf);buf=x.buf;jumlahRumus=x.jumlah;}catch(e){jumlahRumus=0;}
     const r=await mammoth.convertToHtml({arrayBuffer:buf});
     const doc=new DOMParser().parseFromString("<div>"+r.value+"</div>","text/html");
     const out=[];
+    // tabel digambar lebih dulu, lalu dikeluarkan dari dokumen supaya selnya
+    // tidak ikut terbaca sebagai baris teks biasa
+    for(const tb of [...doc.body.querySelectorAll("table")]){
+      let d=null;try{d=tabelKeGambar(tb);}catch(e){}
+      const ganti=doc.createElement("p");
+      if(d){const im=doc.createElement("img");im.setAttribute("src",d);ganti.appendChild(im);}
+      tb.replaceWith(ganti);
+    }
     for(const el of doc.body.querySelectorAll("p,li,h1,h2,h3,h4,h5,h6,td")){
       if(el.closest("li")!==el&&el.tagName!=="LI"&&el.closest("li"))continue;
       if(el.tagName==="TD"&&el.querySelector("p"))continue;
