@@ -163,7 +163,7 @@ select,input[type=number],input[type=text],input[type=date],input[type=time]{wid
   const jam=ms=>new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
   const tglPendek=ms=>new Date(ms).toLocaleDateString("id-ID",{day:"numeric",month:"short"});
   const beda=r=>new Date(JM(r)).toDateString()!==new Date(JS(r)).toDateString();
-  const rentang=r=>beda(r)?`${tglPendek(JM(r))} ${jam(JM(r))} – ${tglPendek(JS(r))} ${jam(JS(r))}`:`${jam(JM(r))}-${jam(JS(r))}`;
+  const rentang=r=>beda(r)?`${tglPendek(JM(r))} ${jam(JM(r))} - ${tglPendek(JS(r))} ${jam(JS(r))}`:`${jam(JM(r))}-${jam(JS(r))}`;
   const keadaan=r=>r.status==="selesai"||Date.now()>JS(r)?"selesai":Date.now()>=JM(r)?"berjalan":"terjadwal";
   function dengarSesi(){
     db.collection("sesi").orderBy("dibuat","desc").limit(40).onSnapshot(async snap=>{
