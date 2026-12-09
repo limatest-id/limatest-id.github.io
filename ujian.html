@@ -168,8 +168,9 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
       <li>Ketuk <b>Mulai</b>.</li>
       <li>Setelah ujian selesai, tekan tombol samping 3 kali lagi dan masukkan kode sandi.</li></ol></details>
     <div class="wajib" id="wajibApp" hidden>
-      <b>📲 Lebih aman lewat aplikasi Limatest</b>
-      <p>Kalau aplikasinya sudah terpasang, ketuk tombol biru. Kalau HP menolak memasang aplikasi, tidak apa-apa: lanjut saja di sini.</p>
+      <b>📲 Ujian di Android harus lewat aplikasi Limatest</b>
+      <p>Di HP Android, ujian hanya bisa dikerjakan di dalam aplikasi. Kalau aplikasinya sudah terpasang, ketuk tombol biru. Kalau belum, unduh dulu lewat tombol di bawahnya.</p>
+      <p>Lewat komputer atau iPhone, ujian tetap bisa dikerjakan di browser. Kalau HP menolak memasang aplikasi, lapor ke pengawas.</p>
       <a class="btn" id="bukaApp" href="#">Buka di aplikasi Limatest</a>
       <a class="btn ghost" href="https://github.com/limatest-id/limatest-id.github.io/releases/download/android-latest/Limatest.apk" download style="margin-top:8px">⬇ Unduh aplikasi</a>
     </div>
@@ -314,8 +315,8 @@ function mediaHtml(list){
   const NATIVE_BUNYI=!!(APP&&typeof APP.bunyiTit==="function");
   const EAR=()=>{try{return !!(APP&&typeof APP.earphone==="function"&&APP.earphone());}catch(e){return false;}};
   const ANDROID=(()=>{const ua=navigator.userAgent;return /Android/i.test(ua)||navigator.userAgentData?.platform==="Android"||(/Linux/.test(ua)&&navigator.maxTouchPoints>1&&!/CrOS/.test(ua));})();
-  // sementara TIDAK wajib aplikasi: Android baru memblokir APK dari developer yang belum terverifikasi
-  const SARAN_APP=ANDROID&&!APP,WAJIB_APP=false;
+  // Android wajib memakai aplikasi Limatest; komputer dan iPhone tetap boleh lewat browser.
+  const SARAN_APP=ANDROID&&!APP,WAJIB_APP=SARAN_APP;
   const VIEWS=["vGate","vPilih","vProfil","vToken","vTunggu","vInfo"];
   {const ua=navigator.userAgent,sentuh=navigator.maxTouchPoints>1;
    const android=/Android/i.test(ua)||(navigator.userAgentData?.platform==="Android")||(/Linux/.test(ua)&&sentuh&&!/CrOS/.test(ua));
@@ -507,7 +508,7 @@ function mediaHtml(list){
     return true;
   }
   $("masuk").onclick=()=>{
-    if(WAJIB_APP){$("tMsg").textContent="Buka lewat aplikasi Limatest.";return;}
+    if(WAJIB_APP){$("tMsg").textContent="Di HP Android, ujian harus dibuka lewat aplikasi Limatest.";return;}
     if(!tbLolos){$("tMsg").textContent="Lakukan tes suara dulu di atas.";$("tesBunyi").scrollIntoView({behavior:"smooth",block:"center"});return;}
     if(!cekIdentitas())return;
     tokenInput=$("tok").value.trim().toUpperCase();
