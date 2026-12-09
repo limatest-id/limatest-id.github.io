@@ -4,7 +4,9 @@ android {
   namespace 'id.limatest.ujian'
   compileSdk 34
   defaultConfig {
-    applicationId 'io.github.limatest_id.ujian'
+    // Paket dapat diganti lewat env APP_ID: Play memakai id.limatest.app,
+    // sedangkan APK GitHub tetap io.github.limatest_id.ujian.
+    applicationId System.getenv('APP_ID') ?: 'io.github.limatest_id.ujian'
     minSdk 24
     targetSdk 34
     versionCode((System.getenv('VERSI') ?: '1').toInteger())
@@ -14,7 +16,7 @@ android {
     rilis {
       storeFile file(System.getenv('KS_PATH') ?: 'tidak-ada.jks')
       storePassword System.getenv('KS_PW')
-      keyAlias 'limatest'
+      keyAlias System.getenv('KS_ALIAS') ?: 'limatest'
       keyPassword System.getenv('KS_PW')
     }
   }

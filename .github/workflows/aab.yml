@@ -1,0 +1,50 @@
+name: Rakit AAB untuk Play Store
+# Merakit berkas .aab paket id.limatest.app, yaitu aplikasi Limatest yang sama
+# dengan APK GitHub, lengkap dengan sirene, pengatur volume, sematan layar, dan
+# blokir tangkapan layar. Berkasnya diunggah sebagai artifact, lalu diunggah
+# sendiri ke Play Console. Kuncinya kunci PWABuilder, karena Play hanya
+# menerima berkas yang ditandatangani kunci yang sama dengan unggahan pertama.
+on:
+  workflow_dispatch:
+    inputs:
+      versi:
+        description: 'Kode versi (harus lebih besar dari versi terakhir di Play)'
+        required: true
+        default: '2'
+permissions:
+  contents: read
+concurrency: { group: aab, cancel-in-progress: true }
+jobs:
+  rakit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '8.9' }
+      - name: Buka kunci tanda tangan Play
+        env: { PLAY_KS_PW: '${{ secrets.PLAY_KS_PW }}' }
+        run: |
+          if [ -z "$PLAY_KS_PW" ]; then echo "::error::Secret PLAY_KS_PW belum diisi"; exit 1; fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 \
+            -in android/play.jks.enc -out "$RUNNER_TEMP/play.jks" -pass env:PLAY_KS_PW
+      - name: Rakit AAB
+        working-directory: android
+        env:
+          APP_ID: id.limatest.app
+          KS_ALIAS: my-key-alias
+          KS_PW: '${{ secrets.PLAY_KS_PW }}'
+          KS_PATH: '${{ runner.temp }}/play.jks'
+          VERSI: '${{ inputs.versi }}'
+        run: gradle bundleRelease --no-daemon -q
+      - name: Siapkan berkas
+        run: |
+          rm -f "$RUNNER_TEMP/play.jks"
+          cp android/app/build/outputs/bundle/release/app-release.aab Limatest-play.aab
+      - name: Unggah sebagai artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Limatest-play-aab-v${{ inputs.versi }}
+          path: Limatest-play.aab
+          retention-days: 30
