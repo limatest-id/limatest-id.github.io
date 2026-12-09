@@ -23,12 +23,17 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v6
         with: { gradle-version: '8.11.1' }
-      - name: Buka kunci tanda tangan Play
-        env: { PLAY_KS_PW: '${{ secrets.PLAY_KS_PW }}' }
+      - name: Siapkan kunci tanda tangan Play
+        # Kuncinya tidak disimpan di repo, melainkan di GitHub Secret PLAY_KS_B64
+        # (isi berkas signing.keystore dalam bentuk base64).
+        env:
+          PLAY_KS_B64: '${{ secrets.PLAY_KS_B64 }}'
+          PLAY_KS_PW: '${{ secrets.PLAY_KS_PW }}'
         run: |
+          if [ -z "$PLAY_KS_B64" ]; then echo "::error::Secret PLAY_KS_B64 belum diisi"; exit 1; fi
           if [ -z "$PLAY_KS_PW" ]; then echo "::error::Secret PLAY_KS_PW belum diisi"; exit 1; fi
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 \
-            -in android/play.jks.enc -out "$RUNNER_TEMP/play.jks" -pass env:PLAY_KS_PW
+          printf '%s' "$PLAY_KS_B64" | base64 -d > "$RUNNER_TEMP/play.jks"
+          if [ ! -s "$RUNNER_TEMP/play.jks" ]; then echo "::error::PLAY_KS_B64 tidak terbaca"; exit 1; fi
       - name: Rakit AAB
         working-directory: android
         env:
