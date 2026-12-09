@@ -23,6 +23,9 @@ h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:0 0 4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin-bottom:14px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat.klik{cursor:pointer;text-align:left;width:100%;font:inherit;transition:border-color .15s,box-shadow .15s}
+.stat.klik:hover{border-color:var(--blue)}
+.stat.pilih{border-color:var(--blue);box-shadow:0 0 0 2px rgba(29,95,191,.18)}
 .stat b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
 .stat span{color:var(--muted);font-size:13px}
 .stat.ok b{color:var(--ok)}.stat.warn b{color:var(--warn)}.stat.bad b{color:var(--danger)}
@@ -90,6 +93,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     <p class="sub" id="nMsg" style="margin:10px 0 0"></p>
   </div>
 
+  <div class="scroll"><table><thead><tr>
+    <th data-k="no">No</th><th data-k="nama">Nama</th><th data-k="kelas">Kelas</th><th data-k="hadir" title="Centang peserta didik yang ada di ruangan">Hadir</th><th data-k="status">Status</th><th data-k="dijawab">Dijawab</th>
+    <th data-k="pelanggaran">Pelanggaran</th><th data-k="nilai">Nilai</th><th data-k="aktif">Aktif terakhir</th><th>Tindakan</th></tr></thead><tbody id="tb"></tbody></table></div>
+
   <div class="card" id="essCard" hidden>
     <div class="row"><h2 style="margin:0;margin-right:auto;font-size:19px">Nilai essay</h2>
       <label style="font-size:14px;color:var(--muted)">Skor maks tiap essay <input type="number" id="maksE" min="1" max="100" value="10" style="width:70px;font:inherit;font-size:15px;padding:6px;border:1px solid var(--line);border-radius:8px;text-align:center"></label>
@@ -98,10 +105,6 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     <details><summary style="cursor:pointer;font-weight:700;color:var(--blue-d)">Lihat soal essay</summary><div id="essSoal" style="margin-top:8px"></div></details>
     <div id="essList" style="margin-top:8px"></div>
   </div>
-
-  <div class="scroll"><table><thead><tr>
-    <th data-k="no">No</th><th data-k="nama">Nama</th><th data-k="kelas">Kelas</th><th data-k="hadir" title="Centang peserta didik yang ada di ruangan">Hadir</th><th data-k="status">Status</th><th data-k="dijawab">Dijawab</th>
-    <th data-k="pelanggaran">Pelanggaran</th><th data-k="nilai">Nilai</th><th data-k="aktif">Aktif terakhir</th><th>Tindakan</th></tr></thead><tbody id="tb"></tbody></table></div>
 </section>
 </main>
 
@@ -190,12 +193,25 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         aktif:p?.terakhir?.toMillis?.()||0,hadir:hadirH[p?.kelas||s.kelas]?.[id]?1:0,hadirOleh:hadirH[p?.kelas||s.kelas]?.[id]?.oleh||"",kirim:p?.kirim?.toMillis?.()||0,p});}
     return out;
   }
+  let saring="semua";   // kotak statistik yang sedang dipilih
   function gambar(){
     const all=baris(),c=k=>all.filter(r=>r.status===k).length;
-    $("stats").innerHTML=[["Peserta",all.length,""],["Belum masuk",$("fKelas").value?c("belum"):"pilih kelas",""],["Mengerjakan PG",c("mengerjakan"),"warn"],["Tahap essay",c("essay"),""],["Selesai",c("selesai"),"ok"],["Terkunci",c("terkunci"),"bad"],
-      ["Pelanggaran",all.reduce((n,r)=>n+r.pelanggaran,0),"bad"],["Masuk, belum dicek hadir",all.filter(r=>r.p&&!r.hadir).length,"bad"]].map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
+    // tiap kotak bisa diketuk untuk menyaring daftar di bawahnya
+    const belumHadir=all.filter(r=>r.p&&!r.hadir).length;
+    $("stats").innerHTML=[
+      ["Peserta",all.length,"","semua"],
+      ["Belum masuk",$("fKelas").value?c("belum"):"pilih kelas","","belum"],
+      ["Mengerjakan PG",c("mengerjakan"),"warn","mengerjakan"],
+      ["Tahap essay",c("essay"),"","essay"],
+      ["Selesai",c("selesai"),"ok","selesai"],
+      ["Terkunci",c("terkunci"),"bad","terkunci"],
+      ["Pelanggaran",all.reduce((n,r)=>n+r.pelanggaran,0),"bad","pelanggaran"],
+      ["Masuk, belum dicek hadir",belumHadir,"bad","belumHadir"]
+    ].map(([l,n,k,f])=>`<button type="button" class="stat klik ${k} ${saring===f?"pilih":""}" data-f="${f}"><b>${n}</b><span>${l}</span></button>`).join("");
     const fk=$("fKelas").value,fs=$("fStatus").value,q=$("cari").value.trim().toLowerCase();
     let rows=all.filter(r=>(!fk||r.kelas===fk)&&(!fs||r.status===fs)&&(!q||r.nama.toLowerCase().includes(q)||r.nisn.includes(q)));
+    if(saring==="pelanggaran")rows=rows.filter(r=>r.pelanggaran>0);
+    else if(saring==="belumHadir")rows=rows.filter(r=>r.p&&!r.hadir);
     rows.sort((a,b)=>{const x=a[sortK],y=b[sortK];return (x>y?1:x<y?-1:a.nama.localeCompare(b.nama))*sortDir;});
     const now=Date.now();
     $("tb").innerHTML=rows.map((r,i)=>`<tr><td class="n">${i+1}</td><td>${esc(r.nama)}<br><small style="color:var(--muted)">${esc(r.nisn)}</small></td><td>${esc(r.kelas)}</td>
@@ -208,7 +224,19 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       ||'<tr><td colspan="10" class="sub" style="padding:16px">Tidak ada data.</td></tr>';
     rowsTampil=rows;
   }
-  $("fKelas").onchange=()=>{dengar();muatSiswa($("fKelas").value);};$("fStatus").onchange=()=>{gambar();if(UHE)gambarEssay();};$("cari").oninput=()=>{gambar();if(UHE)gambarEssay();};
+  $("fKelas").onchange=()=>{dengar();muatSiswa($("fKelas").value);};
+  $("fStatus").onchange=()=>{saring=$("fStatus").value||"semua";gambar();if(UHE)gambarEssay();};
+  $("cari").oninput=()=>{gambar();if(UHE)gambarEssay();};
+
+  // ketuk kotak statistik untuk menyaring daftar peserta
+  $("stats").addEventListener("click",e=>{
+    const b=e.target.closest("[data-f]");if(!b)return;
+    const f=b.dataset.f;
+    saring=(saring===f&&f!=="semua")?"semua":f;
+    $("fStatus").value=["belum","mengerjakan","essay","selesai","terkunci"].includes(saring)?saring:"";
+    gambar();if(UHE)gambarEssay();
+    document.querySelector(".scroll")?.scrollIntoView({behavior:"smooth",block:"start"});
+  });
 
   // ---------- nilai essay otomatis (Ulangan Harian) ----------
   // Satu kelompok kata kunci = satu konsep; tanda "/" memisahkan sinonim.
