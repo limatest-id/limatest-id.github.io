@@ -69,7 +69,14 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 .navb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;min-height:42px}
 .prog{height:4px;background:var(--line)}.prog i{display:block;height:100%;background:var(--brick);width:0;transition:width .3s}
 .qno{color:var(--muted);font-weight:700;font-size:15px;margin-bottom:6px}
-.qtx{font-size:18px;white-space:pre-wrap}
+.qtx{font-size:var(--qsz,18px);white-space:pre-wrap}
+.op{font-size:var(--qsz,18px)}
+.barisQno{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:6px}
+.zoom{display:flex;gap:6px;flex:0 0 auto}
+.zoom button{min-width:40px;height:34px;border:1px solid var(--line);background:var(--card);border-radius:10px;font:600 15px/1 Roboto,system-ui,sans-serif;color:var(--blue-d);cursor:pointer}
+.zoom button:disabled{opacity:.4;cursor:default}
+#putus{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#8A2B2B;color:#fff;padding:10px 16px;font-size:14px;line-height:1.45;text-align:center;box-shadow:0 -2px 10px rgba(0,0,0,.2)}
+#putus b{display:block;font-size:15px}
 .wcn{background:#FFFBEF;border:1px solid #EFDDA0;border-radius:12px;padding:10px 14px;margin:0 0 14px}.wcn>summary{font-weight:700;cursor:pointer;color:#5C4A10}.wcn .qtx{font-size:17px;margin-top:8px}
 .qtx img,.op img{display:block;max-width:100%;border-radius:8px;margin:10px 0;border:1px solid var(--line);background:#fff}
 .ops{display:grid;gap:10px;margin-top:16px}
@@ -210,7 +217,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
    <div id="tahapPG">
     <div class="langkah" data-n="2"></div>
     <div class="card">
-      <div class="qno" id="qNo"></div>
+      <div class="barisQno"><div class="qno" id="qNo"></div><div class="zoom"><button type="button" id="zKecil" aria-label="Perkecil tulisan">A-</button><button type="button" id="zBesar" aria-label="Perbesar tulisan">A+</button></div></div>
       <details class="wcn" id="wcn" open hidden><summary>📖 Teks bacaan (ketuk untuk menutup atau membuka)</summary><div class="qtx" id="wcnTx"></div></details>
       <div class="qtx" id="qTx"></div>
       <div class="ops" id="ops"></div>
@@ -268,6 +275,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
   <button class="btn" id="mOk">Mulai mengerjakan</button>
 </div></div>
 
+<div id="putus" hidden role="status"><b>Internet terputus</b>Tenang, jawabanmu tersimpan di HP. Terus kerjakan saja. Nanti terkirim otomatis saat internet tersambung lagi.</div>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
@@ -604,7 +612,7 @@ function mediaHtml(list){
     // hemat kuota: perangkat sudah tercatat saat masuk; tulis ulang hanya bila HP direset pengawas
     if(P?.perangkat!==dev){try{await pRef.update({perangkat:dev,terakhir:FV.serverTimestamp()});P.perangkat=dev;}catch(e){}}
     $("pre").hidden=true;$("vUjian").hidden=false;$("uMapel").textContent=S.mapel;$("bEss").hidden=!soal?.essay?.length;
-    history.pushState({u:1},"");aktif=true;lastV=sekarang();
+    history.pushState({u:1},"");aktif=true;lastV=sekarang();cekJaringan();
     $("uMapel").textContent=namaUjian(S);$("essNote").textContent=isUH()?"Ketik jawaban di kotak bawah tiap soal. Jawaban tersimpan otomatis.":"Tulis jawaban di lembar kertas. Tetap di halaman ini sampai selesai.";
     $("ovEssNote").textContent=isUH()?"Essay dijawab setelah jawaban PG dikirim.":"Tulis jawabannya di lembar jawaban kertas.";
     if(P?.status==="essay"||!order.length)masukEssay();else{tahap="pg";$("tahapPG").hidden=false;$("tahapEssay").hidden=true;render();}
@@ -673,7 +681,7 @@ function mediaHtml(list){
     const qImg=await gambar(q.img);if(n!==cur)return;$("qTx").insertAdjacentHTML("beforeend",qImg+mediaHtml(q.media));
     for(const b of $("ops").children){const oi=+b.dataset.o,h=await gambar(q.opsi[oi].img);if(n!==cur)return;if(h)b.insertAdjacentHTML("beforeend",h);}
   }
-  const prog=()=>{const n=Object.keys(jaw).length;$("uProg").textContent=`${n}/${order.length} dijawab`;$("progFill").style.width=(n/order.length*100)+"%";};
+  const prog=()=>{const n=Object.keys(jaw).length;$("uProg").textContent=`Terjawab ${n}/${order.length}`;$("progFill").style.width=(n/order.length*100)+"%";};
   $("ops").onclick=e=>{
     const b=e.target.closest(".op");if(!b||!aktif)return;const qi=order[cur],oi=+b.dataset.o;
     jaw[qi]=oi;for(const x of $("ops").children)x.setAttribute("aria-pressed",x===b);prog();
@@ -760,7 +768,7 @@ function mediaHtml(list){
   $("selesaiEssay").onclick=async e=>{
     if(await LT.konfirmasi("Selesai mengerjakan essay?","Ujian ditutup dan kamu tidak bisa kembali ke halaman ini.","Ya, selesai"))selesaiAkhir();
   };
-  function keluarUjian(){clearInterval(tick);try{APP?.siagaUjian?.(false);APP?.lepas();APP?.aman(false);}catch(e){}cekT.forEach(clearTimeout);cekT=[];clearInterval(cekHitung);$("ovCek").hidden=true;$("wmUjian").hidden=true;try{wake?.release();}catch(e){}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});document.querySelectorAll(".ov").forEach(o=>o.hidden=true);}
+  function keluarUjian(){clearInterval(tick);{const e=$("putus");if(e)e.hidden=true;}try{APP?.siagaUjian?.(false);APP?.lepas();APP?.aman(false);}catch(e){}cekT.forEach(clearTimeout);cekT=[];clearInterval(cekHitung);$("ovCek").hidden=true;$("wmUjian").hidden=true;try{wake?.release();}catch(e){}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});document.querySelectorAll(".ov").forEach(o=>o.hidden=true);}
 
   function waktu(){
     if(!JS(S))return;
@@ -768,6 +776,34 @@ function mediaHtml(list){
     $("timer").textContent=`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("low",sisa<5*60000);
     if(sisa<=0&&aktif)kirim(true);
   }
+
+  // ---------- perbesar / perkecil tulisan soal ----------
+  // Ukuran dipakai untuk teks soal, teks wacana, dan pilihan jawaban.
+  const UKURAN=[16,18,20,23,26],U_KUNCI="limatest_ukuran";
+  let uIdx=1;
+  try{const v=+localStorage.getItem(U_KUNCI);if(UKURAN.includes(v))uIdx=UKURAN.indexOf(v);}catch(e){}
+  function pasangUkuran(){
+    document.documentElement.style.setProperty("--qsz",UKURAN[uIdx]+"px");
+    const k=$("zKecil"),b=$("zBesar");
+    if(k)k.disabled=uIdx<=0;
+    if(b)b.disabled=uIdx>=UKURAN.length-1;
+    try{localStorage.setItem(U_KUNCI,UKURAN[uIdx]);}catch(e){}
+  }
+  $("zKecil")?.addEventListener("click",()=>{if(uIdx>0){uIdx--;pasangUkuran();}});
+  $("zBesar")?.addEventListener("click",()=>{if(uIdx<UKURAN.length-1){uIdx++;pasangUkuran();}});
+  pasangUkuran();
+
+  // ---------- papan "internet terputus" ----------
+  // Jawaban PG memang disimpan di HP dan baru dikirim saat PG dikumpulkan,
+  // jadi ujian tetap bisa dikerjakan walau internet putus sejenak. Papan ini
+  // hanya memberi tahu peserta didik supaya tidak panik.
+  function cekJaringan(){
+    const putus=navigator.onLine===false;
+    const el=$("putus");if(el)el.hidden=!putus||!aktif;
+  }
+  window.addEventListener("offline",cekJaringan);
+  window.addEventListener("online",()=>{cekJaringan();if(aktif&&tahap==="pg")sinkron();});
+  setInterval(cekJaringan,5000);
 
   // ---------- proteksi ----------
   // ---------- alarm pelanggaran (suara sirene + getar) ----------
