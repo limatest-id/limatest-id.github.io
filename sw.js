@@ -12,7 +12,11 @@ self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.a
 self.addEventListener("fetch",e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=="GET"||u.origin!==location.origin)return;   // Firebase, CDN & APK (GitHub Releases) langsung ke internet
-  e.respondWith(fetch(e.request).then(r=>{if(r.ok){const c=r.clone();caches.open(CACHE).then(x=>x.put(e.request,c));}return r;})
+  // Selalu tanya server apakah berkasnya berubah. Tanpa ini, browser memakai
+  // simpanannya sendiri sampai 10 menit, jadi pembaruan aplikasi telat terasa.
+  let minta=e.request;
+  try{minta=new Request(e.request.url,{cache:"no-cache",credentials:"same-origin"});}catch(err){}
+  e.respondWith(fetch(minta).then(r=>{if(r.ok){const c=r.clone();caches.open(CACHE).then(x=>x.put(e.request,c));}return r;})
     .catch(async()=>(await caches.match(e.request,{ignoreSearch:true}))||(e.request.mode==="navigate"?putus():Response.error())));
 });
 // halaman ramah saat internet putus dan halaman belum tersimpan; mencoba lagi otomatis
