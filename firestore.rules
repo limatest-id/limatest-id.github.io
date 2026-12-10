@@ -81,11 +81,27 @@ service cloud.firestore {
     }
 
     // ---------- Bank soal & kunci: hanya guru/admin ----------
+    // Semua guru boleh membaca. Yang boleh mengubah hanya: admin, guru yang
+    // membuatnya, kolaborator yang ditambahkan pembuat, dan khusus Ulangan
+    // Harian, sesama guru mapel yang sama. Soal PTS/ASTS terkunci untuk
+    // pembuatnya kecuali ia mengundang rekannya sebagai kolaborator.
+    function bolehUbahBank(b) {
+      return admin()
+        || b.get('pembuat', '') == uidSaya()
+        || b.get('kolaborator', []).hasAny([uidSaya()])
+        || (b.get('jenis', 'PTS') == 'UH' && profil().get('mapel', []).hasAny([b.get('mapel', '')]));
+    }
     match /bankSoal/{id} {
-      allow read, write: if guru();
+      allow read: if guru();
+      allow create: if guru() && request.resource.data.get('pembuat', '') == uidSaya();
+      allow update, delete: if guru() && bolehUbahBank(resource.data);
       match /gambar/{g} { allow read, write: if guru(); }
     }
-    match /kunciJawaban/{id} { allow read, write: if guru(); }
+    match /kunciJawaban/{id} {
+      allow read: if guru();
+      allow write: if guru() && (!exists(/databases/$(database)/documents/bankSoal/$(id))
+        || bolehUbahBank(get(/databases/$(database)/documents/bankSoal/$(id)).data));
+    }
 
     // Kehadiran harian per kelas (dicentang guru/pengawas di monitor)
     match /hadirHarian/{id} { allow read, write: if guru(); }
