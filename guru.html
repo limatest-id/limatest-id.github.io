@@ -58,6 +58,9 @@ label.file input{display:none}
 .item div{flex:1}
 .item small{display:block;color:var(--muted)}
 details summary{cursor:pointer;font-weight:600}
+.dua{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}
+.dua>details{flex:1 1 340px;min-width:0}
+.ubah{color:var(--danger);font-weight:700;background:color-mix(in srgb,var(--danger) 10%,transparent);border-radius:4px;padding:0 2px}
 .q .vid{position:relative;width:100%;max-width:560px;aspect-ratio:16/9;margin:10px 0;border-radius:10px;overflow:hidden;background:#000}
 .q .vid.tt{aspect-ratio:9/16;max-width:325px}
 .q .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -101,7 +104,8 @@ code{background:color-mix(in srgb,var(--muted) 15%,transparent);padding:1px 5px;
       <button class="btn ghost" id="manual" type="button">✏️ Tulis soal satu per satu</button>
       <span id="fname" class="sub" style="margin:0"></span>
     </div>
-    <details style="margin-top:14px"><summary>Format penulisan soal</summary>
+    <div class="dua">
+    <details><summary>Format penulisan soal</summary>
       <p class="sub" style="margin-top:8px">Tulis nomor dan huruf opsi secara manual (bukan penomoran otomatis Word). Opsi boleh A-D atau A-E. Setiap soal PG diakhiri baris <code>Kunci: B</code>. Essay ditulis di bawah judul <code>ESSAY</code>; kata kunci penilaian boleh ditambahkan di bawah soal essay, cth. <code>Kata kunci: algoritma, urut/berurutan, langkah</code> (tanda <code>/</code> = sinonim, tidak terlihat peserta didik). Gambar boleh disisipkan di bawah teks soal. Rumus dari Equation Word (Insert → Equation) otomatis terbaca. Rumus juga boleh diketik LaTeX di antara tanda dolar, cth. <code>$\frac{1}{2}$</code> atau <code>$x^2$</code>. Tabel dari Word otomatis digambar ulang, jadi boleh ditulis langsung. Rumus MathType sebaiknya dijadikan gambar. Video atau gambar dari internet: tempel link lengkap YouTube, TikTok, atau alamat gambar di baris soal.</p>
       <pre style="white-space:pre-wrap;font-size:14px;margin:0">1. Teks pertanyaan ...
 A. Opsi pertama
@@ -129,6 +133,67 @@ WACANA
 (teks bacaan kedua ...)
 3. ...</pre>
     </details>
+    <details><summary>Prompt membuat soal dengan AI</summary>
+      <p class="sub" style="margin-top:8px">Salin prompt di bawah ke Gemini, ChatGPT, atau Claude, lalu ganti bagian <span class="ubah">[yang berwarna]</span> sesuai ulangan Anda. Hasilnya salin ke Word, lalu unggah di halaman ini. Periksa dulu kunci dan isi soalnya sebelum dipakai.</p>
+      <button class="btn ghost" type="button" id="salinPrompt" style="margin-bottom:10px">📋 Salin prompt</button>
+      <pre id="promptAI" style="white-space:pre-wrap;font-size:14px;margin:0">Kamu adalah guru <span class="ubah">[mata pelajaran]</span> SMP berpengalaman. Buatkan soal <span class="ubah">[Ulangan Harian / Penilaian Tengah Semester]</span> untuk peserta didik SMP dengan ketentuan berikut.
+
+DATA
+- Mata pelajaran: <span class="ubah">[mata pelajaran]</span>
+- Kelas: <span class="ubah">[kelas]</span>, Fase D
+- Materi: <span class="ubah">[materi]</span>
+- Tujuan pembelajaran: <span class="ubah">[tujuan pembelajaran]</span>
+- Pilihan ganda biasa: <span class="ubah">[jumlah]</span> soal
+- Pilihan ganda berstimulus (pakai wacana): <span class="ubah">[jumlah]</span> soal
+- Essay: <span class="ubah">[jumlah]</span> soal
+
+PRINSIP
+1. Terapkan prinsip pembelajaran mendalam: soal mengajak peserta didik berpikir, bukan sekadar mengingat.
+2. Sebaran tingkat kesulitan: 30% mudah, 40% sedang, 30% HOTS.
+3. Sertakan minimal 2 soal bermuatan literasi-numerasi.
+4. Pengecoh harus masuk akal, bukan jawaban asal.
+5. Sebar kunci jawaban merata ke A, B, C, dan D.
+
+ATURAN PENULISAN
+6. Tulis nomor soal dan huruf opsi secara manual, bukan penomoran otomatis.
+7. Opsi selalu A sampai D.
+8. Rumus ditulis dengan LaTeX di antara tanda dolar, contoh $\frac{1}{2}$ atau $x^2$.
+9. Tabel boleh ditulis sebagai tabel biasa. Data yang sangat kecil cukup ditulis sebagai teks, contoh "Senin: 5 buku; Selasa: 7 buku".
+10. Jangan menaruh baris berawalan angka di dalam teks wacana. Kalau terpaksa, akhiri teks wacananya dengan satu baris berisi: SOAL
+11. Kalau butuh gambar, tulis keterangannya dalam kurung siku, contoh [sisipkan gambar kerucut].
+
+FORMAT
+Pilihan ganda biasa:
+1. Teks pertanyaan
+A. Opsi pertama
+B. Opsi kedua
+C. Opsi ketiga
+D. Opsi keempat
+Kunci: B
+
+Pilihan ganda berstimulus, letakkan setelah semua soal biasa dan nomornya lanjut:
+WACANA
+(teks bacaan)
+12. Pertanyaan tentang teks
+A. Opsi
+B. Opsi
+C. Opsi
+D. Opsi
+Kunci: C
+AKHIR WACANA
+
+Essay, diawali satu baris berisi ESSAY dan nomornya mulai dari 1:
+ESSAY
+1. Teks pertanyaan
+Kata kunci: kata1/sinonim1, kata2, kata3
+
+PENUTUP
+- Tiap soal essay diakhiri baris Kata kunci berisi 3 sampai 5 kelompok kata. Pisahkan sinonim dengan garis miring.
+- Penilaian essay otomatis hanya mencocokkan kata, jadi pilih kata yang pasti muncul kalau jawabannya benar.
+- Periksa ulang setiap kunci jawaban sebelum hasilnya ditampilkan.
+- Tulis sebagai teks biasa yang siap disalin ke Word. Tulis hanya soalnya, tanpa penjelasan tambahan.</pre>
+    </details>
+    </div>
     <div class="msg" id="err"></div>
   </div>
 
@@ -459,6 +524,15 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     $("preview").hidden=false;
   }
   $("cancel").onclick=()=>{$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;editId=null;};
+  $("salinPrompt").onclick=async e=>{
+    const t=$("promptAI").textContent,b=e.target;
+    try{await navigator.clipboard.writeText(t);}
+    catch(_){
+      const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";
+      document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e2){}ta.remove();
+    }
+    b.textContent="✅ Tersalin";setTimeout(()=>{b.textContent="📋 Salin prompt";},1600);
+  };
   $("manual").onclick=()=>{editId=null;hasil={pg:[],essay:[],wacana:[]};$("err").textContent="";$("saveMsg").textContent="";tampil();bukaEditor("pg",-1);};
 
   $("qs").onclick=async e=>{
