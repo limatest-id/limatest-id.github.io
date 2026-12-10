@@ -135,8 +135,68 @@ WACANA
     </details>
     <details><summary>Prompt membuat soal dengan AI</summary>
       <p class="sub" style="margin-top:8px">Salin prompt di bawah ke Gemini, ChatGPT, atau Claude, lalu ganti bagian <span class="ubah">[yang berwarna]</span> sesuai ulangan Anda. Hasilnya salin ke Word, lalu unggah di halaman ini. Periksa dulu kunci dan isi soalnya sebelum dipakai.</p>
-      <button class="btn ghost" type="button" id="salinPrompt" style="margin-bottom:10px">📋 Salin prompt</button>
-      <pre id="promptAI" style="white-space:pre-wrap;font-size:14px;margin:0">Kamu adalah guru <span class="ubah">[mata pelajaran]</span> SMP berpengalaman. Buatkan soal <span class="ubah">[Ulangan Harian / Penilaian Tengah Semester]</span> untuk peserta didik SMP dengan ketentuan berikut.
+      <div class="row" style="gap:8px;margin:10px 0" id="tabPrompt">
+        <button class="btn" type="button" data-p="uh">Ulangan Harian</button>
+        <button class="btn ghost" type="button" data-p="asts">Sumatif Tengah Semester</button>
+        <button class="btn ghost" type="button" id="salinPrompt">📋 Salin prompt</button>
+      </div>
+      <pre id="p-asts" class="prompt" hidden style="white-space:pre-wrap;font-size:14px;margin:0">Kamu adalah guru <span class="ubah">[nama mata pelajaran]</span> SMP berpengalaman. Buatkan soal Sumatif Tengah Semester untuk peserta didik SMP dengan ketentuan berikut.
+
+Mata pelajaran: <span class="ubah">[nama mata pelajaran]</span>
+Kelas: <span class="ubah">[7/8/9]</span>
+Fase: D
+Materi: <span class="ubah">[materi 1: jumlah soal; materi 2: jumlah soal; ...]</span> (jumlah soal per materi mengikuti bobotnya)
+Tujuan pembelajaran yang diujikan: <span class="ubah">[tempel TP atau CP]</span>
+
+Jumlah soal:
+- Soal pilihan ganda: <span class="ubah">[40, atau 30 untuk IPA dan Matematika]</span>
+- Soal essay: <span class="ubah">[5]</span> (dikerjakan di kertas)
+- Dari seluruh soal PG, soal berstimulus (teks, data, atau kasus bersama): <span class="ubah">[jumlah kelompok stimulus, boleh 0]</span>, masing-masing <span class="ubah">[jumlah soal per stimulus, contoh 3]</span> soal. Jumlahnya sudah termasuk dalam total PG.
+
+Soal berorientasi pembelajaran mendalam (berkesadaran, bermakna, dan menggembirakan):
+- Setiap soal menguji satu konsep dengan pemahaman, bukan hafalan.
+- Soal sedang dan HOTS memakai konteks nyata yang dekat dengan kehidupan peserta didik, bukan cerita panjang.
+- Pengecoh dibuat dari kesalahan konsep yang umum. Panjang opsi seimbang, tanpa opsi "semua benar" atau "semua salah", dan jawaban benar tidak selalu opsi terpanjang.
+- Bahasa sesuai jenjang kelas. Soal tidak bergantung pada gambar.
+
+Sebaran PG: 30% mudah, 40% sedang, 30% HOTS (menganalisis, mengevaluasi, menalar). Sisipkan sedikitnya 5 soal literasi dan numerasi (membaca data atau pola kecil lalu menalar). Essay menuntut penalaran dan penjelasan alasan, bukan sekadar menyebutkan.
+
+Aturan penulisan:
+- Rumus ditulis dengan tanda dolar, contoh $x^2$ atau $\frac{1}{2}$.
+- Tabel boleh ditulis sebagai tabel biasa. Data yang sangat kecil cukup ditulis sebagai teks, contoh "Senin: 5 buku; Selasa: 7 buku".
+- Teks, data, atau kasus yang dipakai bersama beberapa soal ditulis sebagai wacana. Jangan menaruh baris berawalan angka di dalam wacana. Kalau terpaksa, akhiri teks wacananya dengan satu baris berisi: SOAL
+
+FORMAT (teks biasa, tanpa huruf tebal, tanpa penomoran otomatis; nomor dan huruf opsi diketik manual; nomor soal berlanjut terus):
+
+Soal PG biasa:
+1. Teks pertanyaan
+A. Opsi
+B. Opsi
+C. Opsi
+D. Opsi
+Kunci: B
+
+Soal PG berstimulus (kalau ada), ditulis setelah semua soal PG biasa:
+WACANA
+(teks, data, atau kasus yang dipakai bersama)
+2. Pertanyaan tentang stimulus
+A. Opsi
+B. Opsi
+C. Opsi
+D. Opsi
+Kunci: C
+3. Pertanyaan berikutnya tentang stimulus yang sama
+...
+AKHIR WACANA
+
+Setelah semua soal PG, tulis satu baris:
+ESSAY
+
+1. Teks pertanyaan essay
+(Essay tanpa kata kunci.)
+
+Sebelum menjawab, periksa ulang setiap kunci PG dan setiap hitungan. Pastikan kunci tersebar merata A sampai D. Tulis sebagai teks biasa yang siap disalin ke Word, dengan paragraf biasa. Tulis hanya soalnya, tanpa penjelasan tambahan.</pre>
+      <pre id="p-uh" class="prompt" style="white-space:pre-wrap;font-size:14px;margin:0">Kamu adalah guru <span class="ubah">[mata pelajaran]</span> SMP berpengalaman. Buatkan soal Ulangan Harian untuk peserta didik SMP dengan ketentuan berikut.
 
 DATA
 - Mata pelajaran: <span class="ubah">[mata pelajaran]</span>
@@ -524,8 +584,13 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     $("preview").hidden=false;
   }
   $("cancel").onclick=()=>{$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;editId=null;};
+  $("tabPrompt").addEventListener("click",e=>{
+    const b=e.target.closest("button[data-p]");if(!b)return;
+    [...$("tabPrompt").querySelectorAll("button[data-p]")].forEach(x=>x.classList.toggle("ghost",x!==b));
+    document.querySelectorAll("pre.prompt").forEach(p=>{p.hidden=p.id!=="p-"+b.dataset.p;});
+  });
   $("salinPrompt").onclick=async e=>{
-    const t=$("promptAI").textContent,b=e.target;
+    const t=[...document.querySelectorAll("pre.prompt")].find(p=>!p.hidden).textContent,b=e.target;
     try{await navigator.clipboard.writeText(t);}
     catch(_){
       const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";
