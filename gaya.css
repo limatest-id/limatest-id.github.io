@@ -222,6 +222,13 @@ a.latih{border-width:2px;box-shadow:0 3px 0 var(--alas-butter)}
 .lima{display:inline-block;flex:none;width:var(--lima,72px);height:var(--lima,72px);line-height:0;vertical-align:middle}
 .lima svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 0 rgba(22,62,122,.12));animation:lt-lima 3.2s ease-in-out infinite;transform-origin:50% 80%}
 .lima-sedih svg{animation-duration:5s}
+/* tanda petik kilau: pindah-pindah di sekitar kepala Lima */
+@keyframes lt-kilau-pindah{0%,28%{transform:translate(88px,13px);opacity:1}31%,33%{opacity:0;transform:translate(88px,13px)}
+  34%{opacity:0;transform:translate(14px,10px) scale(-1,1)}37%,61%{opacity:1;transform:translate(14px,10px) scale(-1,1)}64%,66%{opacity:0;transform:translate(14px,10px) scale(-1,1)}
+  67%{opacity:0;transform:translate(94px,36px) rotate(55deg)}70%,95%{opacity:1;transform:translate(94px,36px) rotate(55deg)}98%,100%{opacity:0;transform:translate(94px,36px) rotate(55deg)}}
+.lima-kilau{fill:#F5D27A;stroke-width:2.2;animation:lt-kilau-pindah 3.6s infinite}
+.lima-semangat .lima-kilau{animation-duration:2.4s}
+@media (prefers-reduced-motion:reduce){.lima-kilau{display:none}}
 .lima-tenang svg{animation-duration:4s}
 .napas .lima{position:relative;z-index:1}
 /* layar selesai: Lima di kiri lingkaran centang, cap TERKIRIM di kanan */
