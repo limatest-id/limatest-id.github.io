@@ -1,5 +1,5 @@
 /* limatest - gaya bersama: putih bersih, biru resmi, aksen kuning butter */
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300..900&family=Cherry+Bomb+One&family=Comic+Neue:wght@700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300..900&family=Cherry+Bomb+One&family=Comic+Neue:wght@700&family=Lexend:wght@400..800&family=Fraunces:ital,wght@0,600;1,600&family=Caveat:wght@600&display=swap");
 :root{
   color-scheme:light;
   --bg:#FFFCF2;--card:#fff;--ink:#1B2433;--muted:#5F6A7D;--line:#DCE3ED;
@@ -10,7 +10,7 @@
   --pink:#FFD9E2;--pink-d:#F2A6BB;--pink-ink:#8A2E4C;--mint:#D9F2E6;--mint-d:#8FD0B0;--mint-ink:#17603F;
   --aksen:var(--butter-d);--aksen-w:var(--butter);
 }
-body{font-family:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif!important;background:var(--bg)}
+body{font-family:"Lexend","Outfit",system-ui,-apple-system,"Segoe UI",sans-serif!important;background:var(--bg)}
 /* tombol navigasi di pojok (Beranda / Jadwal / Keluar) */
 header a,.brand>a,.navbtn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--blue-d)!important;font-weight:700;font-size:14px;text-decoration:none!important;box-shadow:0 1px 2px rgba(22,62,122,.06);min-height:40px;white-space:nowrap}
 @media(hover:hover){header a:hover,.brand>a:hover,.navbtn:hover{border-color:var(--brick);background:var(--field)}}
@@ -389,22 +389,54 @@ body.fokus .ops .op[aria-pressed=true]{box-shadow:0 2px 0 var(--brick)}
   animation:lt-konfeti 2.6s ease-out .2s both}
 .rayakan>*{position:relative;z-index:1}
 
-/* ---- gradasi pastel "aurora" (butter, pink, biru muda) untuk halaman di luar layar soal ---- */
-html body{background:radial-gradient(circle at 12% 8%,#FFF1B8 0,transparent 45%),radial-gradient(circle at 92% 22%,#FFD9E2 0,transparent 42%),radial-gradient(circle at 35% 100%,#CFE3FF 0,transparent 55%),var(--bg);background-attachment:fixed}
-body.fokus{background:#FFFDF6}
-header.appbar{background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-html body .shell .left{background:linear-gradient(165deg,#FFF1B8 0%,#FFD9E2 55%,#CFE3FF 115%);border-right-color:rgba(255,255,255,.6)}
-/* tulisan merek: gradasi biru */
-.lt-merk,.lt-merk em{background:linear-gradient(100deg,#163E7A 0%,#1D5FBF 55%,#2FA8E0 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent!important}
-.lt-merk em{background:none;-webkit-background-clip:border-box;background-clip:border-box}
-.np-logo .lt-merk,.np-logo .lt-merk em{background:none;-webkit-text-fill-color:#fff;color:#fff!important}
-.np-logo .lt-merk em{-webkit-text-fill-color:var(--butter);color:var(--butter)!important}
-
-/* ---- header & panel login: butter -> biru terang -> biru tua berangsur ---- */
-header.appbar{background:linear-gradient(100deg,#FFE08A 0%,#A9D8D6 28%,#4F8CE0 62%,#163E7A 100%);-webkit-backdrop-filter:none;backdrop-filter:none;border-color:rgba(255,255,255,.6);box-shadow:0 6px 16px rgba(22,62,122,.18)}
-header.appbar .who{color:#fff}
-header.appbar .tt span{color:#33415C}
-header.appbar .logo{background:#fff;border-radius:12px;padding:3px}
-html body .shell .left{background:linear-gradient(170deg,#FFE08A 0%,#A9D8D6 38%,#4F8CE0 100%);border-right-color:rgba(255,255,255,.5)}
-html body .shell .left .tag{color:#1B2F52}
-header.appbar .lt-merk{background-image:linear-gradient(100deg,#0F2F66 0%,#163E7A 55%,#1D5FBF 100%)}
+/* ================= TEMA "BUKU TULIS" =================
+   kertas bergaris, pulpen biru, stabilo kuning, bulatan lembar jawaban; Nelita jadi stiker */
+:root{--bg:#FBF6E6;--card:#FFFEF9;--ink:#1D2B5E;--muted:#55628F;--line:#C9DAF0;--brick:#2A47B5;--blue-d:#1D2B5E;--field:#EEF2FD;
+  --ok:#1F7F4E;--warn:#8A6508;--danger:#B4443A;--butter:#FFE45C;--butter-d:#E8C93A;--butter-s:#FFF4B8;--sel:#FFF4B8;
+  --alas-biru:#1D2B5E;--alas-abu:#C9DAF0;--alas-butter:#D9B94E;--alas-hijau:#14603F;--margin:#E8837B}
+html body,html body.fokus{background-color:var(--bg);background-image:repeating-linear-gradient(transparent 0 27px,#D6E3F5 27px 28px)}
+body::after{opacity:.28}
+h1{font-family:"Fraunces",Georgia,serif;font-style:italic;font-weight:600;letter-spacing:-.01em}
+h2{font-family:"Fraunces",Georgia,serif;font-weight:600}
+/* merek: tinta biru + stabilo kuning di "test" */
+.lt-merk{color:var(--brick)!important}
+.lt-merk em{color:var(--brick)!important;background:linear-gradient(transparent 58%,var(--butter) 58% 92%,transparent 92%)}
+.np-logo .lt-merk em{background:none}
+/* Nelita sebagai stiker */
+.nelita .nl-b{filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 4px 5px rgba(29,43,94,.25))}
+/* tombol: bayangan keras ala cap, amblas saat ditekan */
+.btn:not(.ghost):not(:disabled),.go:not(:disabled),.lt-mdl button.y{border-radius:10px;box-shadow:4px 4px 0 var(--ink)}
+.btn.ok:not(:disabled){box-shadow:4px 4px 0 var(--alas-hijau)}
+.btn:active:not(:disabled),.go:active:not(:disabled),.lt-mdl button.y:active,.btn:not(.ghost):active:not(:disabled){transform:translate(3px,3px)!important;box-shadow:1px 1px 0 var(--ink)!important}
+.btn.ghost,.ghost,.navb,.navbtn,header a,.brand>a,.lt-mdl button:not(.y),header.appbar button.keluar,.mini{border-color:var(--ink)!important}
+/* bilah atas: kartu berbingkai tinta */
+header.appbar{background:#FFFEF9;border:2px solid var(--ink);border-bottom-width:3px;border-radius:14px;box-shadow:3px 3px 0 var(--ink)}
+.card,.kini,.item,.br,.empty{border-color:#BCD0EC}
+/* tiket ujian: catatan tempel kuning bila sedang berlangsung */
+.tiket{border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.tiket.on{--tk-bg:var(--butter);--tk-garis:var(--ink);transform:rotate(-.5deg);box-shadow:4px 4px 0 var(--ink)}
+.tiket.on::after{content:"";position:absolute;left:50%;top:-10px;width:64px;height:18px;margin-left:-32px;background:rgba(255,255,255,.65);transform:rotate(3deg);pointer-events:none}
+/* pilihan jawaban: bulatan seperti lembar jawaban komputer (tanpa huruf, karena opsi diacak) */
+.ops .op{position:relative;padding-left:56px!important;border:2px solid var(--ink);background:#fff;box-shadow:3px 3px 0 var(--alas-abu)}
+.ops .op::before{content:"";position:absolute;left:16px;top:50%;margin-top:-12px;width:24px;height:24px;border-radius:50%;border:2px solid var(--ink);background:#fff}
+.ops .op[aria-pressed=true]{background:#fff;border-color:var(--brick);box-shadow:3px 3px 0 var(--brick);font-weight:700}
+.ops .op[aria-pressed=true]::before{background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center/70% no-repeat}
+.ops .op:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--alas-abu)}
+/* hitung mundur: cap tinta miring */
+.bar .t{border:2px solid var(--brick);color:var(--brick);border-radius:8px;padding:3px 9px;transform:rotate(1.5deg)}
+.bar .t.mid{background:var(--butter);color:#4D3C0C;border-color:#4D3C0C}
+.bar .t.low{background:#FFE3CC;color:#8F3F05;border-color:#8F3F05}
+/* peta nomor & ragu */
+.rg[aria-pressed=true]{background:var(--butter)!important;box-shadow:3px 3px 0 var(--alas-butter)!important}
+/* login */
+.shell{border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink)}
+.shell .left{position:relative;background-color:var(--bg);background-image:repeating-linear-gradient(transparent 0 27px,#D6E3F5 27px 28px);border-right:2px solid var(--margin)}
+.shell .tag{font-family:"Caveat",cursive;font-size:23px;font-weight:600;color:var(--brick);max-width:22ch;line-height:1.15}
+.shell .foto{border-top:2px solid var(--ink)}
+.shell label{font-family:"Caveat",cursive;font-size:21px;font-weight:600;margin:12px 0 0}
+.shell input[type=text],.shell input[type=password],.shell input:not([type]){border:0;border-bottom:2px solid var(--ink);border-radius:0;background:transparent;padding:8px 2px}
+.shell input:focus{border-bottom-color:var(--brick);box-shadow:none}
+.shell .stiker{position:absolute;right:14px;top:14px;width:84px;transform:rotate(10deg);filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 4px 5px rgba(29,43,94,.25))}
+@media(max-width:820px){.shell .stiker{width:64px;right:10px;top:10px}.shell .left{border-right:0;border-bottom:2px solid var(--margin)}}
+html body .shell{border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink)}
+.shell .row label{font-family:"Lexend",sans-serif;font-size:13px;font-weight:500;margin:0}
