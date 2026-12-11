@@ -65,10 +65,15 @@
   }
   function lalu(ms){if(!ms)return "-";const m=Math.floor((Date.now()-ms)/60000);if(m<1)return "baru saja";if(m<60)return m+" mnt lalu";const j=Math.floor(m/60);if(j<24)return j+" jam lalu";
     return new Date(ms).toLocaleDateString("id-ID",{day:"numeric",month:"short"})+" "+new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});}
+  // salam sesuai jam di HP: pagi < 11.00, siang < 15.00, sore < 18.30, malam
+  function salam(){const d=new Date(),m=d.getHours()*60+d.getMinutes();return "Selamat "+(m<660?"pagi":m<900?"siang":m<1110?"sore":"malam");}
   const ik=n=>'<i class="ic ic-'+n+'" aria-hidden="true"></i>';   // ikon SVG (lihat gaya.css)
-  window.LT={konfirmasi,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
+  window.LT={konfirmasi,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
-  const siap=()=>{bilah();kaki();};
+  // putaran memuat selama teks "Memeriksa akun..." tampil; hilang begitu teksnya diganti
+  function memuat(){const g=document.getElementById("gateMsg");if(!g||!/Memeriksa/.test(g.textContent))return;
+    g.classList.add("lt-memuat");new MutationObserver((_,o)=>{g.classList.remove("lt-memuat");o.disconnect();}).observe(g,{childList:true,characterData:true,subtree:true});}
+  const siap=()=>{bilah();kaki();memuat();};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",siap);else siap();
   // kotak isian tidak tertutup keyboard HP: beri ruang di bawah lalu geser kotak ke tengah layar yang terlihat
   (function(){

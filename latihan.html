@@ -104,11 +104,11 @@ header.appbar button.keluar{display:none}
   <div class="langkah" data-n="1"></div>
   <span class="badge">LATIHAN · TIDAK DINILAI</span>
   <h1>Coba ujian limatest</h1>
-  <p class="sub">10 soal pilihan ganda + 3 essay, waktu 15 menit. Semua aturan ujian berlaku, termasuk sirene kalau keluar dari halaman. Tidak ada data yang disimpan.</p>
+  <p class="sub">10 PG + 3 essay · 15 menit · tidak disimpan. Aturannya sama persis dengan ujian asli.</p>
   <ol class="rules">
-    <li>Jangan keluar aplikasi, pindah tab, membuka layar terbagi, atau jendela mengambang.</li>
-    <li>Setiap pelanggaran membunyikan sirene. Pelanggaran ke-3 mengunci ujian.</li>
-    <li>Kirim PG dulu, lalu kerjakan essay, lalu tekan selesai.</li>
+    <li>Tetap di layar ujian: jangan pindah aplikasi atau tab.</li>
+    <li>Keluar layar = sirene. Ketiga kalinya, ujian terkunci.</li>
+    <li>Kirim PG, kerjakan essay, lalu tekan selesai.</li>
   </ol>
   <div class="tesbunyi" id="tesBunyi">
     <b><i class="ic ic-suara" aria-hidden="true"></i> Tes suara dulu</b>
@@ -375,7 +375,7 @@ header.appbar button.keluar{display:none}
     try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
     const benar=PG.filter((q,i)=>jaw[i]===q.k).length,nilai=Math.round(benar/PG.length*100);
     $("vUjian").hidden=true;$("atas").hidden=false;$("vMulai").hidden=true;$("vSelesai").hidden=false;scrollTo(0,0);
-    $("sIcon").innerHTML=LT.ik(kunci?"kunci":"centang");$("sJudul").textContent=kunci?"Ujian terkunci":otomatis?"Waktu habis":"Latihan selesai";
+    $("sIcon").innerHTML=LT.ik(kunci?"kunci":"centang");$("sIcon").parentElement.classList.toggle("rayakan",!kunci);$("sJudul").textContent=kunci?"Ujian terkunci":otomatis?"Waktu habis":"Latihan selesai";
     $("sTeks").textContent=kunci?`Kamu keluar dari halaman ${pel} kali. Di ujian sungguhan, kamu harus meminta pengawas membuka kunci.`:"Di ujian sungguhan, nilai baru muncul setelah guru menutup sesi.";
     $("sHasil").innerHTML=`<div><b>${nilai}</b><small>Nilai PG</small></div><div><b>${benar}/${PG.length}</b><small>Benar</small></div><div><b>${pel}</b><small>Pelanggaran</small></div>`;
     $("sBahas").innerHTML=PG.map((q,i)=>{const j=jaw[i],ok=j===q.k;return `<div class="rv"><b>${i+1}.</b> ${esc(q.q)}<br>

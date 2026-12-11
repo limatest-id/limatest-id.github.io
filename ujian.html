@@ -116,7 +116,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 
   <section id="vPilih" hidden>
     <div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><h1 id="halo"></h1>
-    <p class="sub">Ujian hari ini · <span id="tglIni"></span></p></div>
+    <p class="sub"><span id="tglIni"></span> · Tarik napas dulu, kamu pasti bisa.</p></div>
     <button class="navb" id="bProfil" type="button"><i class="ic ic-profil" aria-hidden="true"></i> Profil & kartu</button></div>
     <a class="latih" href="latihan.html"><i class="ic ic-catat ik" aria-hidden="true"></i><span>Coba latihan ujian dulu<small>10 PG + 3 essay · tidak dinilai</small></span><span class="pn">›</span></a>
     <div class="sesi" id="daftar"></div>
@@ -332,7 +332,7 @@ function mediaHtml(list){
    $("pinAndroid").hidden=true;$("pinIos").hidden=!ios;}
   const show=v=>{VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;};
   const IKON={"🏁":"bendera","✅":"centang","🔒":"kunci","📱":"hp","⚠️":"awas","⏰":"bendera"};
-  const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").innerHTML=IKON[icon]?LT.ik(IKON[icon]):"";$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
+  const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").innerHTML=IKON[icon]?LT.ik(IKON[icon]):"";$("vInfo").classList.toggle("rayakan",icon==="✅");$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
     $("iLk").hidden=$("iRing").hidden=!ringkas;
     if(ringkas)$("iRing").innerHTML=`<div><small>Dikirim pukul</small><b>${jam(sekarang())}</b></div><div><small>Soal PG dijawab</small><b>${ringkas.dijawab} / ${ringkas.total}</b></div>`;
     show("vInfo");};
@@ -361,7 +361,7 @@ function mediaHtml(list){
       if(!me||me.peran!=="siswa"){$("gateMsg").textContent="Halaman ini khusus peserta didik.";show("vGate");return;}
       LT.catatAktif(db,u.uid);
       const depan=String(me.nama||"").split(/\s+/)[0]||"";
-      $("halo").textContent="Halo, "+(depan.charAt(0)+depan.slice(1).toLowerCase())+"";
+      $("halo").textContent=LT.salam()+", "+(depan.charAt(0)+depan.slice(1).toLowerCase())+"!";
       $("tglIni").textContent=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"});
       LT.setWho(me.nama?(depan.charAt(0)+depan.slice(1).toLowerCase())+" · "+me.kelas:"");
       const g=u.providerData.find(p=>p.providerId==="google.com");
@@ -744,12 +744,12 @@ function mediaHtml(list){
     aktif=false;
     clearTimeout(syncT);syncT=null;kotor=0;
     let ok=true;try{ok=await tungguServer(pRef.update({...(tahap==="pg"?{jawaban:{...jaw},ragu:[...ragu]}:{}),status:"selesai",kirim:ts,terakhir:ts}).then(hapusLokal));}catch(e){}
-    keluarUjian();info("✅",otomatis?"Waktu habis, ujian selesai":"Ujian selesai",(soal?.essay?.length?(isUH()?"":"Kumpulkan lembar essay ke pengawas. "):"")+(isUH()&&soal?.essay?.length?"Nilai muncul setelah guru memeriksa essay.":"Nilai muncul setelah guru menutup sesi.")+(ok?"":CATATAN_PUTUS),false,ringkasan());
+    keluarUjian();info("✅",otomatis?"Waktu habis, ujian selesai":"Selesai! Kerja bagus",(soal?.essay?.length?(isUH()?"":"Kumpulkan lembar essay ke pengawas. "):"")+(isUH()&&soal?.essay?.length?"Nilai muncul setelah guru memeriksa essay.":"Nilai muncul setelah guru menutup sesi.")+(ok?"":CATATAN_PUTUS),false,ringkasan());
   }
   async function selesaiAkhir(){
     if(!aktif)return;if(isUH())await tungguServer(simpanSemuaEssay());aktif=false;
     let ok=true;try{ok=await tungguServer(pRef.update({status:"selesai",kirim:FV.serverTimestamp(),terakhir:FV.serverTimestamp()}));}catch(e){}
-    keluarUjian();info("✅","Ujian selesai",(isUH()?"Nilai muncul setelah guru memeriksa jawaban essay.":"Kumpulkan lembar essay ke pengawas. Nilai PG muncul setelah guru menutup sesi.")+(ok?"":CATATAN_PUTUS),false,ringkasan());
+    keluarUjian();info("✅","Selesai! Kerja bagus",(isUH()?"Nilai muncul setelah guru memeriksa jawaban essay.":"Kumpulkan lembar essay ke pengawas. Nilai PG muncul setelah guru menutup sesi.")+(ok?"":CATATAN_PUTUS),false,ringkasan());
   }
   async function masukEssay(){
     tahap="essay";$("tahapPG").hidden=true;$("tahapEssay").hidden=false;$("bGrid").hidden=true;$("bEss").hidden=true;
