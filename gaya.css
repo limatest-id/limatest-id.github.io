@@ -2,7 +2,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300..900&family=Cherry+Bomb+One&family=Comic+Neue:wght@700&display=swap");
 :root{
   color-scheme:light;
-  --bg:#FFFCF2;--card:#fff;--ink:#1B2433;--muted:#5F6A7D;--line:#DCE3ED;
+  --bg:#DCE8F9;--card:#fff;--ink:#1B2433;--muted:#4B5669;--line:#DCE3ED;
   --brick:#1D5FBF;          /* warna utama (biru) - nama lama dipertahankan */
   --blue-d:#163E7A;--sky:#2FA8E0;--field:#EEF3FA;
   --ok:#187A4F;--warn:#8A6508;--danger:#B4443A;
@@ -358,7 +358,7 @@ body.lt-ada-nav{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 :root[data-musim=pink]{--aksen:var(--pink-d);--aksen-w:var(--pink)}
 :root[data-musim=mint]{--aksen:var(--mint-d);--aksen-w:var(--mint)}
 header.appbar{border-bottom-color:var(--aksen)}
-body::after{color:var(--aksen-w)}
+body::after{color:#fff;opacity:.22}
 :root[data-musim] a.latih{background:var(--aksen-w);border-color:var(--aksen);box-shadow:0 3px 0 var(--aksen)}
 
 /* ---- mode fokus: saat mengerjakan soal, dekorasi hilang, hanya biru + krem + teks ---- */
@@ -388,3 +388,17 @@ body.fokus .ops .op[aria-pressed=true]{box-shadow:0 2px 0 var(--brick)}
              radial-gradient(circle,var(--pink-d) 0 3px,transparent 4px) 75% 55px/58px 104px;
   animation:lt-konfeti 2.6s ease-out .2s both}
 .rayakan>*{position:relative;z-index:1}
+
+/* ---- tema tegas untuk semua halaman di luar layar soal: biru-hijau yang terlihat jelas, kartu tetap putih ---- */
+body.fokus{--bg:#FFFDF6}
+header.appbar{background:linear-gradient(115deg,#1D5FBF 0%,#1569BE 55%,#0E8A6B 130%);border:0;border-bottom:3px solid var(--aksen);box-shadow:0 6px 16px rgba(20,72,154,.25)}
+header.appbar .tt b,header.appbar .tt span,header.appbar .who{color:#fff}
+header.appbar .tt span{opacity:.9}
+header.appbar .lt-merk{color:#fff!important}
+header.appbar .lt-merk em{color:var(--butter)!important}
+header.appbar .logo{background:#fff;border-radius:12px;padding:3px}
+.card,.kini,.item,.empty{box-shadow:0 2px 8px rgba(20,72,154,.10)}
+.st.selesai{background:#E3E8EF}
+/* tombol/aksi positif berwarna hijau */
+.btn.ok:not(:disabled){background:#12804F!important}
+.chip,.role{background:#CFEFE0!important;color:#0F5C3A!important}
