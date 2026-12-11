@@ -399,3 +399,12 @@ html body .shell .left{background:linear-gradient(165deg,#FFF1B8 0%,#FFD9E2 55%,
 .lt-merk em{background:none;-webkit-background-clip:border-box;background-clip:border-box}
 .np-logo .lt-merk,.np-logo .lt-merk em{background:none;-webkit-text-fill-color:#fff;color:#fff!important}
 .np-logo .lt-merk em{-webkit-text-fill-color:var(--butter);color:var(--butter)!important}
+
+/* ---- header & panel login: butter -> biru terang -> biru tua berangsur ---- */
+header.appbar{background:linear-gradient(100deg,#FFE08A 0%,#A9D8D6 28%,#4F8CE0 62%,#163E7A 100%);-webkit-backdrop-filter:none;backdrop-filter:none;border-color:rgba(255,255,255,.6);box-shadow:0 6px 16px rgba(22,62,122,.18)}
+header.appbar .who{color:#fff}
+header.appbar .tt span{color:#33415C}
+header.appbar .logo{background:#fff;border-radius:12px;padding:3px}
+html body .shell .left{background:linear-gradient(170deg,#FFE08A 0%,#A9D8D6 38%,#4F8CE0 100%);border-right-color:rgba(255,255,255,.5)}
+html body .shell .left .tag{color:#1B2F52}
+header.appbar .lt-merk{background-image:linear-gradient(100deg,#0F2F66 0%,#163E7A 55%,#1D5FBF 100%)}
