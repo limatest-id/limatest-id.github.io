@@ -28,11 +28,57 @@
     document.body.appendChild(t);tt=setTimeout(()=>t.remove(),3200);
   }
   function sapaan(d){
+    if(d&&(d.peran==="guru"||d.peran==="admin"))navGuru(d);
     const rapi=w=>w===w.toUpperCase()?w.charAt(0)+w.slice(1).toLowerCase():w;
     const nama=String(d?.nama||"");const depan=rapi(String(d?.panggilan||nama.split(/\s+/).find(w=>!/\.$/.test(w))||nama||""));
     if(d?.peran==="siswa")return depan;
     const inggris=(d?.mapel||[]).some(m=>/bahasa\s+inggris/i.test(m));
     return (inggris?(d.jk==="L"?"Mr. ":d.jk==="P"?"Miss ":""):(d?.jk==="L"?"Pak ":d?.jk==="P"?"Bu ":""))+depan;
+  }
+  // ---------- panel guru: navigasi bawah ----------
+  // Dipanggil dari sapaan(), yang dipakai semua halaman guru begitu akun terbaca (termasuk monitor.html).
+  const HALAMAN=location.pathname.split("/").pop().replace(/\.html$/,"");
+  const HAL_GURU=["beranda","guru","sesi","monitor","wali","admin"];
+  function navGuru(me){
+    if(!HAL_GURU.includes(HALAMAN)||document.querySelector(".lt-nav"))return;
+    const item=[["beranda","beranda.html","rumah","Beranda"],["guru","guru.html","buku","Bank soal"],["sesi","sesi.html","kalender","Jadwal"],["monitor","sesi.html","pantau","Monitor"]];
+    if(me.peran==="admin")item.push(["admin","admin.html","grup","Data"]);
+    const n=document.createElement("nav");n.className="lt-nav";n.setAttribute("aria-label","Menu utama");
+    n.innerHTML=item.map(([h,url,i,t])=>`<a href="${url}" data-h="${h}"${h===HALAMAN?' class="on" aria-current="page"':""}>${ik(i)}<span>${t}</span></a>`).join("");
+    n.querySelector('[data-h="monitor"]').onclick=async e=>{
+      e.preventDefault();
+      const tujuan=await tujuanMonitor(me);
+      if(tujuan!==location.pathname.split("/").pop()+location.search)location.href=tujuan;
+    };
+    document.body.appendChild(n);document.body.classList.add("lt-ada-nav");
+  }
+  // satu ujian berlangsung: langsung ke monitornya; selain itu ke daftar jadwal. Query hanya saat diketuk.
+  async function tujuanMonitor(me){
+    try{
+      const kini=Date.now(),uid=window.firebase.auth().currentUser?.uid;
+      const q=await window.firebase.firestore().collection("sesi").where("jadwalSelesai",">",new Date(kini)).limit(20).get();
+      const jalan=q.docs.filter(d=>{const x=d.data();return x.status!=="selesai"&&!x.arsip&&(x.jadwalMulai?.toMillis?.()??Infinity)<=kini
+        &&(me.peran==="admin"||x.dibuatOleh===uid||me.mapel?.includes(x.mapel));});
+      if(jalan.length===1)return "monitor.html?id="+jalan[0].id;
+    }catch(e){}
+    return "sesi.html";
+  }
+  // ringkas daftar kelas berurutan: 9A,9B,9C,...,9J -> "9A–9J"
+  function kelasRingkas(daftar){
+    const k=[...(daftar||[])].map(String).sort((a,b)=>a.localeCompare(b,"id",{numeric:true})),out=[];
+    const lanjut=(a,b)=>a.slice(0,-1)===b.slice(0,-1)&&b.charCodeAt(b.length-1)===a.charCodeAt(a.length-1)+1;
+    for(let i=0;i<k.length;){let j=i;while(j+1<k.length&&lanjut(k[j],k[j+1]))j++;
+      if(j-i>=2)out.push(k[i]+"–"+k[j]);else out.push(...k.slice(i,j+1));i=j+1;}
+    return out;
+  }
+  async function salin(nilai){
+    try{await navigator.clipboard.writeText(nilai);return true;}
+    catch(e){
+      try{   // cadangan untuk peramban yang menolak clipboard
+        const ta=document.createElement("textarea");ta.value=nilai;ta.style.position="fixed";ta.style.opacity="0";
+        document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");ta.remove();return ok;
+      }catch(e2){return false;}
+    }
   }
   // hapus permanen: tanya 3 kali
   async function yakinHapus(nama,akibat){
@@ -91,12 +137,12 @@
     const e=LIMA_WAJAH[ekspresi]?ekspresi:"senang",pipi=e==="sedih"?"":'<ellipse cx="33.5" cy="60" rx="4.5" ry="3" fill="#F49FB0" opacity=".7" stroke="none"/><ellipse cx="66.5" cy="60" rx="4.5" ry="3" fill="#F49FB0" opacity=".7" stroke="none"/>';
     return '<span class="lima lima-'+e+'" aria-hidden="true" style="--lima:'+(+ukuran||72)+'px"><svg viewBox="-2 -2 106 106" fill="none" stroke="#163E7A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+LIMA_BADAN+'<g stroke-width="4.4" transform="translate(55 19) scale(.66) translate(-50 -56)">'+pipi+LIMA_WAJAH[e]+'</g></svg></span>';
   }
-  window.LT={konfirmasi,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
+  window.LT={konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
   // putaran memuat selama teks "Memeriksa akun..." tampil; hilang begitu teksnya diganti
   function memuat(){const g=document.getElementById("gateMsg");if(!g||!/Memeriksa/.test(g.textContent))return;
     g.classList.add("lt-memuat");new MutationObserver((_,o)=>{g.classList.remove("lt-memuat");o.disconnect();}).observe(g,{childList:true,characterData:true,subtree:true});}
-  const siap=()=>{bilah();kaki();memuat();};
+  const siap=()=>{if(HAL_GURU.includes(HALAMAN))document.body.classList.add("lt-guru");bilah();kaki();memuat();};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",siap);else siap();
   // kotak isian tidak tertutup keyboard HP: beri ruang di bawah lalu geser kotak ke tengah layar yang terlihat
   (function(){

@@ -12,23 +12,34 @@
 <style>
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;color:var(--ink);font-size:15px;line-height:1.5;padding:20px max(4vw,16px) 48px}
+body{margin:0;color:var(--ink);line-height:1.5;padding:20px max(4vw,16px) 48px}
 main{max-width:1000px;margin:0 auto}
-.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 18px}
-.hero h1{margin:0;font-size:30px;letter-spacing:-.02em}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:2px 0 12px}
+.hero h1{margin:0;letter-spacing:-.02em}
 .hero p{margin:2px 0 0;color:var(--muted);font-size:14px}
 .chip{display:inline-block;background:var(--butter);color:#4D3C0C;font-size:12px;font-weight:800;padding:3px 11px;border-radius:99px}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-.step{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;position:relative;transition:border-color .15s,transform .15s}
-.step:hover{border-color:var(--brick);transform:translateY(-2px)}
-.step .no{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--brick);margin-bottom:12px}
-.step b{display:block;font-size:17px;color:var(--blue-d)}
-.step span{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
-.step .n{position:absolute;top:12px;right:14px;min-width:38px;height:32px;padding:0 10px;box-sizing:border-box;border-radius:11px;display:grid;place-items:center;font-size:17px;font-weight:800;color:#fff;background:#FF3B3B;box-shadow:0 3px 8px rgba(255,59,59,.35);font-variant-numeric:tabular-nums}
-.step .n::after{content:"";position:absolute;left:9px;bottom:-7px;border:7px solid transparent;border-top-color:#FF3B3B;border-bottom:0;border-left-width:2px;border-right-width:10px}
-.step.live{border-color:var(--butter-d);background:var(--butter-s)}
-.step.adm .no{background:var(--blue-d)}
-h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
+.baris{display:grid;gap:8px}
+.br{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 3px 0 var(--alas-abu)}
+.br:active{transform:translateY(2px);box-shadow:0 1px 0 var(--alas-abu)}
+@media(hover:hover){.br:hover{border-color:var(--brick)}}
+.br .tx{flex:1}.br .tx b{display:block;color:var(--blue-d);line-height:1.3}.br .tx small{display:block;color:var(--muted);font-size:.8125rem}
+.br .lb{flex:none;font-size:.75rem;font-weight:700;color:var(--muted);background:var(--field);border-radius:99px;padding:2px 9px;white-space:nowrap}
+.br>.ic-panah{color:var(--muted)}
+.br.awas .mp{background:var(--butter);color:#4D3C0C}
+.kini{background:#fff;border:2px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:0 4px 0 var(--alas-abu);margin-bottom:6px}
+.kini.live{background:var(--butter-s);border-color:var(--butter-d);box-shadow:0 4px 0 var(--alas-butter)}
+.kini .lbl{display:flex;align-items:center;gap:8px;font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.kini.live .lbl{color:var(--danger)}
+.kini.live .lbl::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--danger);animation:denyut 1.4s ease-out infinite}
+@keyframes denyut{0%{box-shadow:0 0 0 0 rgba(180,68,58,.55)}100%{box-shadow:0 0 0 9px rgba(180,68,58,0)}}
+.kini .isi{display:flex;align-items:center;gap:12px;margin-top:8px}
+.kini .isi .tx{flex:1}.kini .isi b{display:block;color:var(--blue-d);font-size:1.0625rem;line-height:1.3}.kini .isi small{display:block;color:var(--muted);font-size:.8125rem}
+.kini .mundur{font-size:1.75rem;font-weight:800;color:var(--blue-d);font-variant-numeric:tabular-nums;line-height:1.2;margin-top:6px}
+.kini .aksi{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.kini .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;border:0;border-radius:12px;font:inherit;font-weight:700;color:#fff;text-decoration:none;cursor:pointer}
+.kini .tok{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;border:2px dashed var(--line);border-radius:12px;background:#fff;color:var(--blue-d);font:700 1.25rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;cursor:pointer}
+.kini+.kini{margin-top:10px}
+h2{margin:20px 0 8px;color:var(--blue-d)}
 .list{display:grid;gap:10px}
 .item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 .item .tm{font-weight:800;color:var(--blue-d);font-variant-numeric:tabular-nums;min-width:96px}
@@ -48,14 +59,16 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
 
 <section id="app" hidden>
   <div class="hero"><div><h1 id="halo"></h1><p id="tgl"></p></div><span class="chip" id="peran"></span></div>
-  <div class="steps" id="steps"></div>
+  <div id="kini"><div class="empty">Memuat…</div></div>
+  <section id="perluBox" hidden><h2>Perlu tindakan</h2><div class="baris" id="perlu"></div></section>
+  <section id="hariBox" hidden><h2>Ujian hari ini</h2><div class="list" id="hari"></div></section>
+  <h2>Menu kerja</h2>
+  <div class="baris" id="steps"></div>
   <section id="aktifBox" hidden>
     <h2>Aktif hari ini <span class="st selesai" id="nAktif" style="vertical-align:middle"></span></h2>
     <div class="list" id="aktifList"></div>
     <p style="font-size:13px;color:var(--muted);margin:6px 0 0" id="aktifNote"></p>
   </section>
-  <h2>Ujian hari ini</h2>
-  <div class="list" id="hari"><div class="empty">Memuat…</div></div>
 </section>
 </main>
 
@@ -92,6 +105,79 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
     }catch(e){$("aktifNote").textContent="Gagal memuat: "+(e.code||e.message);}
   }
 
+  const nama=x=>(x.jenis==="UH"?(x.judul||"UH")+" · ":"")+x.mapel;
+  const kelasRingkas=k=>LT.kelasRingkas(k).join(", ");
+  const tokens={};let tanda="";
+  const berikutnya=sesi=>sesi.filter(x=>keadaan(x)==="terjadwal").sort((a,b)=>JM(a)-JM(b))[0];
+  const sedang=sesi=>sesi.filter(x=>keadaan(x)==="berjalan").sort((a,b)=>JS(a)-JS(b));
+  const cap=sesi=>sesi.map(x=>keadaan(x)[0]).join("");
+  function mundur(ms){
+    const d=Math.max(0,Math.floor((ms-Date.now())/1000)),h=Math.floor(d/86400),j=Math.floor(d%86400/3600),m=Math.floor(d%3600/60),dua=n=>String(n).padStart(2,"0");
+    return h?h+" hari "+j+" jam":dua(j)+":"+dua(m)+":"+dua(d%60);
+  }
+  const kepala=x=>`<div class="isi">${LT.chipMapel(x.mapel)}<div class="tx"><b>${esc(nama(x))}</b><small>Kelas ${esc(kelasRingkas(x.kelas))} · ${esc(rentang(x))}</small></div></div>`;
+  const rentang=x=>{const tg=ms=>new Date(ms).toLocaleDateString("id-ID",{weekday:"short",day:"numeric",month:"short"}),hr=ms=>new Date(ms).toDateString();
+    return hr(JM(x))!==hr(JS(x))?`${tg(JM(x))} ${jam(JM(x))} - ${tg(JS(x))} ${jam(JS(x))}`:`${hr(JM(x))===new Date().toDateString()?"hari ini":tg(JM(x))} ${jam(JM(x))}-${jam(JS(x))}`;};
+  function gambarKini(sesi){
+    const jalan=sedang(sesi),x=berikutnya(sesi);
+    if(jalan.length){
+      $("kini").innerHTML=jalan.map(r=>`<div class="kini live"><div class="lbl">Live · sedang berlangsung</div>${kepala(r)}<div class="aksi"><a class="btn" href="monitor.html?id=${esc(r.id)}">${LT.ik("pantau")} Buka monitor</a></div></div>`).join("");
+    }else if(x){
+      $("kini").innerHTML=`<div class="kini"><div class="lbl">Jadwal berikutnya</div><div class="mundur" id="mundur">${mundur(JM(x))}</div>${kepala(x)}
+        <div class="aksi"><button type="button" class="tok" id="tok" data-id="${esc(x.id)}" aria-label="Salin token">${esc(tokens[x.id]||"······")} ${LT.ik("salin")}</button></div></div>`;
+      if(!tokens[x.id])db.collection("sesi").doc(x.id).collection("rahasia").doc("token").get().then(d=>{
+        tokens[x.id]=d.data()?.token;const t=$("tok");if(t&&t.dataset.id===x.id&&tokens[x.id])t.innerHTML=esc(tokens[x.id])+" "+LT.ik("salin");}).catch(()=>{});
+    }else{
+      $("kini").innerHTML=`<div class="kini"><div class="lbl">Hari ini</div><div class="isi">${LT.lima("santai",52)}<div class="tx"><b>Belum ada ujian di depan mata</b><small>Santai dulu, atau siapkan jadwal berikutnya.</small></div></div><div class="aksi"><a class="btn" href="sesi.html#baru">${LT.ik("tambah")} Jadwalkan ujian</a></div></div>`;
+    }
+  }
+  // soal yang tampak bermasalah, dihitung dari data bank soal yang sudah dimuat
+  function soalBermasalah(b){
+    const kosong=q=>!q.q&&!(q.img||[]).length&&!(q.media||[]).length;
+    return (b.pg||[]).filter(q=>kosong(q)||(q.opsi||[]).length<4||(q.opsi||[]).length>5||(q.opsi||[]).some(o=>!o.teks&&!(o.img||[]).length)).length
+      +(b.essay||[]).filter(kosong).length;
+  }
+  function gambarPerlu(banks,sesi){
+    const daftar=[];
+    sesi.filter(x=>keadaan(x)==="selesai").sort((a,b)=>JS(b)-JS(a)).forEach(x=>{
+      const uhEssay=x.jenis==="UH"&&x.jumlahEssay>0;
+      const apa=uhEssay?(x.terbit?"":"Essay: nilai belum diterbitkan"):!x.dinilai?"Belum dinilai":x.nilaiTerbuka?"":"Nilai belum dibuka";
+      if(apa)daftar.push({ik:uhEssay?"pensil":"kunci",apa,ket:nama(x)+" · "+kelasRingkas(x.kelas),href:"monitor.html?id="+x.id});
+    });
+    banks.filter(b=>!b.arsip).forEach(b=>{const n=soalBermasalah(b);if(n)daftar.unshift({ik:"awas",apa:n+" soal bermasalah",ket:nama(b)+" · Kelas "+(b.jenjang||""),href:"guru.html"});});
+    const baris=d=>`<a class="br awas" href="${esc(d.href)}"><span class="mp kecil">${LT.ik(d.ik)}</span><div class="tx"><b>${esc(d.apa)}</b><small>${esc(d.ket)}</small></div>${LT.ik("panah")}</a>`;
+    $("perluBox").hidden=!daftar.length;
+    $("perlu").innerHTML=daftar.slice(0,5).map(baris).join("")+(daftar.length>5?`<a class="br" href="sesi.html#selesai"><div class="tx"><small>${daftar.length-5} lagi, lihat di jadwal</small></div>${LT.ik("panah")}</a>`:"");
+  }
+  function tampilkan(me,banks,sesi){
+    tanda=cap(sesi);
+    gambarKini(sesi);gambarPerlu(banks,sesi);
+    const awal=new Date();awal.setHours(0,0,0,0);const akhir=awal.getTime()+864e5;
+    const hariIni=sesi.filter(x=>JM(x)<akhir&&JS(x)>=awal.getTime()).sort((a,b)=>JM(a)-JM(b)),jalan=sedang(sesi);
+    // daftar hari ini hanya perlu kalau berisi lebih dari yang sudah ada di kartu atas
+    const diKartu=jalan.length?jalan:[berikutnya(sesi)];
+    $("hariBox").hidden=hariIni.every(x=>diKartu.includes(x));
+    $("hari").innerHTML=hariIni.map(x=>{const k=keadaan(x);return `<div class="item"><div class="tm">${jam(JM(x))}-${jam(JS(x))}</div>
+      <div class="tx"><b>${esc(x.mapel)}</b><small>Kelas ${esc(kelasRingkas(x.kelas))}</small></div><span class="st ${k}">${k}</span>
+      ${k!=="terjadwal"?`<a class="mini" href="monitor.html?id=${esc(x.id)}">Monitor</a>`:""}</div>`;}).join("");
+    const baris=(ikon,judul,ket,label,href)=>`<a class="br" href="${href}"><span class="mp kecil">${LT.ik(ikon)}</span><div class="tx"><b>${judul}</b><small>${ket}</small></div>${label?`<span class="lb">${label}</span>`:""}${LT.ik("panah")}</a>`;
+    $("steps").innerHTML=
+      baris("buku","Bank soal","Unggah atau tulis soal",banks.length?banks.length+" tersimpan":"","guru.html")+
+      baris("kalender","Jadwal ujian","Atur tanggal, jam & token",hariIni.length?hariIni.length+" hari ini":"","sesi.html")+
+      baris("pantau","Monitor & nilai","Pantau, nilai, unduh rekap",jalan.length?jalan.length+" berlangsung":"",jalan.length===1?"monitor.html?id="+esc(jalan[0].id):"sesi.html")+
+      (me.waliKelas?baris("grup","Nilai kelas "+esc(me.waliKelas),"Rekap nilai semua mapel","","wali.html"):"")+
+      (me.peran==="admin"?baris("kartu","Data peserta didik & guru","Unggah & kelola akun","","admin.html"):"");
+  }
+  function detik(me,banks,sesi){
+    if(cap(sesi)!==tanda){tampilkan(me,banks,sesi);return;}
+    const el=$("mundur"),x=berikutnya(sesi);if(el&&x)el.textContent=mundur(JM(x));
+  }
+  $("kini").onclick=async e=>{
+    const t=e.target.closest("#tok");if(!t)return;
+    const v=tokens[t.dataset.id];if(!v)return;
+    LT.toast(await LT.salin(v)?"Token "+v+" disalin":"Tidak bisa menyalin. Salin manual: "+v);
+  };
+
   auth.onAuthStateChanged(async u=>{
     if(!u){location.replace("./");return;}
     try{
@@ -106,25 +192,18 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
       $("peran").textContent=me.peran==="admin"?"Admin":"Guru"+(me.mapel?.length?" · "+me.mapel.join(", "):"");
       $("gate").hidden=true;$("app").hidden=false;
       const milik=x=>me.peran==="admin"||x.pembuat===uid||x.dibuatOleh===uid||me.mapel?.includes(x.mapel);
-      // hemat kuota: bank soal sesuai mapel guru (admin: 50 terbaru) & hanya jadwal hari ini
-      const h0=new Date();h0.setHours(0,0,0,0);const h1=new Date(h0.getTime()+864e5);
+      // hemat kuota: bank soal sesuai mapel guru (admin: 50 terbaru); jadwal dibatasi rentang + limit
+      const h0=new Date();h0.setHours(0,0,0,0);
       const qb=me.peran!=="admin"&&me.mapel?.length?db.collection("bankSoal").where("mapel","in",me.mapel.slice(0,30)):db.collection("bankSoal").orderBy("dibuat","desc").limit(50);
-      const [bs,ss]=await Promise.all([qb.get(),db.collection("sesi").where("jadwalMulai",">=",h0).where("jadwalMulai","<",h1).get()]);
-      const banks=bs.docs.map(d=>d.data()).filter(milik);
-      const sesi=ss.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.jadwalMulai&&milik(x));
-      const hariIni=sesi.filter(x=>new Date(JM(x)).toDateString()===new Date().toDateString()).sort((a,b)=>JM(a)-JM(b));
-      const jalan=sesi.filter(x=>keadaan(x)==="berjalan");
-      const step=(no,judul,ket,n,href,kls="")=>`<a class="step ${kls}" href="${href}"><div class="no">${no}</div>${n!==""?`<div class="n">${n}</div>`:""}<b>${judul}</b><span>${ket}</span></a>`;
-      $("steps").innerHTML=
-        step(1,"Bank soal",banks.length?"bank soal tersimpan":"Unggah atau tulis soal",banks.length||"", "guru.html")+
-        step(2,"Jadwal ujian",hariIni.length?"jadwal hari ini":"Atur tanggal, jam & token",hariIni.length||"","sesi.html")+
-        step(3,"Monitor & nilai",jalan.length?"ujian sedang berlangsung":"Pantau, nilai, unduh rekap",jalan.length||"",jalan.length===1?"monitor.html?id="+jalan[0].id:"sesi.html",jalan.length?"live":"")+
-        (me.waliKelas?step("★","Nilai kelas "+esc(me.waliKelas),"Rekap nilai semua mapel","","wali.html"):"")+
-        (me.peran==="admin"?step(4,"Data peserta didik & guru","Unggah & kelola akun","","admin.html","adm"):"");
-      $("hari").innerHTML=hariIni.length?hariIni.map(x=>{const k=keadaan(x);return `<div class="item"><div class="tm">${jam(JM(x))}-${jam(JS(x))}</div>
-        <div class="tx"><b>${esc(x.mapel)}</b><small>Kelas ${esc(x.kelas.join(", "))}</small></div><span class="st ${k}">${k}</span>
-        ${k!=="terjadwal"?`<a class="mini" href="monitor.html?id=${esc(x.id)}">Monitor</a>`:""}</div>`;}).join("")
-        :'<div class="empty">Tidak ada ujian hari ini.</div>';
+      const qs=db.collection("sesi");
+      const [bs,depan,lalu]=await Promise.all([qb.get(),
+        qs.where("jadwalSelesai",">=",h0).orderBy("jadwalSelesai").limit(40).get(),
+        // 21 hari terakhir saja: lebih lama dari itu nilai PTS sudah terbuka otomatis
+        qs.where("jadwalSelesai",">=",new Date(h0.getTime()-21*864e5)).where("jadwalSelesai","<",h0).orderBy("jadwalSelesai","desc").limit(25).get()]);
+      const banks=bs.docs.map(d=>({id:d.id,...d.data()})).filter(milik);
+      const sesi=[...depan.docs,...lalu.docs].map(d=>({id:d.id,...d.data()})).filter(x=>x.jadwalMulai&&!x.arsip&&milik(x));
+      tampilkan(me,banks,sesi);
+      setInterval(()=>detik(me,banks,sesi),1000);
       bukaNilaiOtomatis();
       // panel "Aktif hari ini", hanya untuk admin. Daftar kosong kembali tiap lewat pukul 23.59.
       if(me.peran==="admin"){$("aktifBox").hidden=false;muatAktif();}

@@ -11,13 +11,13 @@
 body{font-family:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif!important;background:var(--bg)}
 /* tombol navigasi di pojok (Beranda / Jadwal / Keluar) */
 header a,.brand>a,.navbtn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--blue-d)!important;font-weight:700;font-size:14px;text-decoration:none!important;box-shadow:0 1px 2px rgba(22,62,122,.06);min-height:40px;white-space:nowrap}
-header a:hover,.brand>a:hover,.navbtn:hover{border-color:var(--brick);background:var(--field)}
+@media(hover:hover){header a:hover,.brand>a:hover,.navbtn:hover{border-color:var(--brick);background:var(--field)}}
 header a::before,.brand>a::before{content:"←";font-weight:800}
 /* tombol utama */
 .btn:not(.ghost),.go{background:var(--brick)!important;color:#fff}
-.btn:not(.ghost):hover,.go:hover{background:var(--blue-d)!important}
+@media(hover:hover){.btn:not(.ghost):hover,.go:hover{background:var(--blue-d)!important}}
 .btn.ok{background:var(--ok)!important}
-.btn.ok:hover{background:#17704A!important}
+@media(hover:hover){.btn.ok:hover{background:#17704A!important}}
 .card{border-color:var(--line)}
 /* skala huruf: judul tegas, subjudul jelas, teks kecil kalem */
 h1{color:var(--blue-d);font-weight:800;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
@@ -32,7 +32,7 @@ header.appbar .tt span{display:block;font-size:12.5px;color:var(--muted)}
 header.appbar .sp{flex:1}
 header.appbar .who{font-size:13.5px;font-weight:600;color:var(--ink)}
 header.appbar button.keluar{display:inline-flex;align-items:center;padding:8px 14px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--danger);font:inherit;font-weight:700;font-size:14px;cursor:pointer;min-height:40px}
-header.appbar button.keluar:hover{border-color:var(--danger)}
+@media(hover:hover){header.appbar button.keluar:hover{border-color:var(--danger)}}
 @media(max-width:600px){header.appbar .tt span,header.appbar .who{display:none}}
 /* langkah */
 .langkah{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 14px}
@@ -58,7 +58,7 @@ header.appbar button.keluar:hover{border-color:var(--danger)}
 a.latih{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;background:var(--butter);border:1px solid var(--butter-d);color:#4D3C0C!important;text-decoration:none!important;font-weight:700;font-size:15px;line-height:1.25;margin:0 0 14px}
 a.latih .ik{font-size:18px;flex:0 0 auto}a.latih small{font-weight:500;font-size:13px;opacity:.85}a.latih small::before{content:" · "}
 a.latih .pn{margin-left:auto;font-size:18px;font-weight:700}
-a.latih:hover{filter:brightness(1.03)}a.latih:active{transform:translateY(1px)}
+@media(hover:hover){a.latih:hover{filter:brightness(1.03)}}a.latih:active{transform:translateY(1px)}
 /* kartu peserta */
 .kp{width:90mm;height:58mm;border:1.2px solid var(--blue-d);border-radius:3mm;padding:2.6mm 3mm;display:flex;flex-direction:column;gap:1.8mm;background:#fff;color:#1B2433;font-family:"Outfit",Arial,sans-serif;box-sizing:border-box;break-inside:avoid;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .kp-h{display:flex;align-items:center;gap:2mm;border-bottom:1.5px solid var(--butter-d);padding-bottom:1.5mm}
@@ -135,6 +135,12 @@ header.appbar .tt b .lt-merk{display:inline-block!important;margin-right:6px;fon
 .ic-palet{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='13.5' cy='6.5' r='.5'/%3E%3Ccircle cx='17.5' cy='10.5' r='.5'/%3E%3Ccircle cx='8.5' cy='7.5' r='.5'/%3E%3Ccircle cx='6.5' cy='12.5' r='.5'/%3E%3Cpath d='M12 2a10 10 0 0 0 0 20 1.7 1.7 0 0 0 1.7-1.7c0-.4-.2-.8-.4-1.1a1.6 1.6 0 0 1 1.3-2.7h2A5.6 5.6 0 0 0 22 11c0-5-4.5-9-10-9Z'/%3E%3C/svg%3E")}
 .ic-menu{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E")}
 
+.ic-rumah{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z'/%3E%3C/svg%3E")}
+.ic-kalender{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E")}
+.ic-pantau{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
+.ic-tambah{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
+.ic-titik{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5' cy='12' r='1'/%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3Ccircle cx='19' cy='12' r='1'/%3E%3C/svg%3E")}
+.ic-panah{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E")}
 
 /* ciri khas Limatest: angka "5" besar samar di pojok, garis kuning butter di bilah atas */
 body::after{content:"5";position:fixed;right:-.06em;bottom:-.22em;z-index:-1;pointer-events:none;font-family:"Cherry Bomb One",cursive;font-size:min(62vh,72vw);line-height:1;color:var(--butter);opacity:.45}
@@ -281,3 +287,23 @@ a.latih{border-width:2px;box-shadow:0 3px 0 var(--alas-butter)}
 .tk-ov.sobek .tk-b{animation:lt-sobek-b .55s cubic-bezier(.5,0,.75,.5) both;transform-origin:0 0}
 .tk-ov.sobek .tk-a{animation:lt-sobek-a .55s ease-out both}
 .tk-ov.sobek .tk-s::before,.tk-ov.sobek .tk-s::after{opacity:0;transition:opacity .15s}
+
+/* panel guru: huruf sedikit lebih kecil & rapat daripada halaman siswa (rem, ikut ukuran huruf HP) */
+body.lt-guru{font-size:.9375rem;line-height:1.45}
+body.lt-guru h1{font-size:1.5rem;margin-top:0}
+body.lt-guru h2{font-size:1.0625rem}
+body.lt-guru .sub{font-size:.875rem}
+body.lt-guru label.f{font-weight:500;font-size:.8125rem;color:var(--muted)}
+body.lt-guru .card{padding:14px}
+
+/* navigasi bawah panel guru */
+.lt-nav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:center;gap:2px;background:#fff;border-top:2px solid var(--butter-d);padding:4px max(4px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));box-shadow:0 -4px 16px rgba(22,62,122,.07)}
+.lt-nav a{flex:1;max-width:130px;min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px;color:var(--muted);font-size:.72rem;font-weight:600;line-height:1.15;text-align:center;text-decoration:none}
+.lt-nav a .ic{width:22px;height:22px}
+.lt-nav a.on{color:var(--blue-d);background:var(--field);font-weight:800}
+body.lt-ada-nav header.appbar a[href="beranda.html"]{display:none}
+body.lt-ada-nav .lt-kaki{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+/* di HP: nav disembunyikan saat mengetik supaya tidak menutupi isian */
+@media(pointer:coarse){body.lt-ada-nav:has(input:not([type=checkbox]):not([type=radio]):not([type=file]):focus,textarea:focus) .lt-nav{display:none}}
+@media print{.lt-nav{display:none}}
+body.lt-ada-nav header.appbar .tt{flex:1;min-width:0}body.lt-ada-nav header.appbar .sp{display:none}
