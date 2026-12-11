@@ -221,16 +221,14 @@ a.latih{border-width:2px;box-shadow:0 3px 0 var(--alas-butter)}
 @keyframes lt-nelita-lompat{0%{transform:scale(.3) rotate(-30deg);opacity:0}60%{transform:scale(1.12) rotate(6deg);opacity:1}100%{transform:none}}
 .nelita{display:inline-block;flex:none;width:var(--nelita,72px);height:var(--nelita,72px);line-height:0;vertical-align:middle}
 .nelita .nl-b{position:relative;display:block;width:100%;height:100%;filter:drop-shadow(0 3px 0 rgba(22,62,122,.12));animation:lt-nelita 3.2s ease-in-out infinite;transform-origin:50% 80%}
-.nelita img,.nelita svg{position:absolute;inset:0;display:block;width:100%;height:100%;-webkit-user-drag:none;user-select:none}
+.nelita img{position:absolute;left:-14%;top:-14%;display:block;width:128%;height:128%;max-width:none;-webkit-user-drag:none;user-select:none}
 .nelita svg{overflow:visible}
 .nelita-sedih .nl-b{animation-duration:5s}
-/* tanda petik kilau: pindah-pindah di sekitar kepala Lima */
-@keyframes lt-kilau-pindah{0%,28%{transform:translate(975px,300px);opacity:1}31%,33%{opacity:0;transform:translate(975px,300px)}
-  34%{opacity:0;transform:translate(330px,290px) scale(-1,1)}37%,61%{opacity:1;transform:translate(330px,290px) scale(-1,1)}64%,66%{opacity:0;transform:translate(330px,290px) scale(-1,1)}
-  67%{opacity:0;transform:translate(1010px,560px) rotate(55deg)}70%,95%{opacity:1;transform:translate(1010px,560px) rotate(55deg)}98%,100%{opacity:0;transform:translate(1010px,560px) rotate(55deg)}}
-.nelita-kilau{fill:#F9D27A;stroke-width:1.45;animation:lt-kilau-pindah 3.6s infinite}
-.nelita-semangat .nelita-kilau{animation-duration:2.4s}
-@media (prefers-reduced-motion:reduce){.nelita-kilau{display:none}}
+/* hiasan Nelita (tanda petik, zzz, bintang, tanda tanya) bergerak pelan di sekitar kepala */
+@keyframes lt-nelita-hias{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(3%,-5%) rotate(8deg)}50%{transform:translate(-1%,-1%) rotate(-3deg)}75%{transform:translate(-4%,-6%) rotate(-8deg)}}
+.nelita .nl-d{animation:lt-nelita-hias 2.4s ease-in-out infinite;transform-origin:75% 20%}
+.nelita-semangat .nl-d{animation-duration:1.4s}
+.nelita-tenang .nl-d{animation-duration:4s}
 .nelita-tenang .nl-b{animation-duration:4s}
 .napas .nelita{position:relative;z-index:1}
 /* layar selesai: Lima di kiri lingkaran centang, cap TERKIRIM di kanan */
@@ -342,7 +340,7 @@ body.lt-ada-nav header.appbar .tt{flex:1;min-width:0}body.lt-ada-nav header.appb
 .np-bawah{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center}
 .np-tokoh{line-height:0;margin-bottom:-58px;animation:np-naik .6s cubic-bezier(.3,1.3,.5,1) .35s both}
 .np-tokoh .nl-b{filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)}
-.np-balon{margin:0 0 10px;max-width:min(300px,82vw);padding:12px 18px;text-align:center;opacity:0;animation:none}
+.np-balon{margin:0 0 40px;max-width:min(300px,82vw);padding:12px 18px;text-align:center;opacity:0;animation:none}
 .np-balon.ganti{animation:ns-balon .3s ease-out both}
 .np-balon p{font-size:17px}
 .np-balon::after{right:auto;left:50%;bottom:-9px;margin-left:-7px;transform:rotate(135deg)}

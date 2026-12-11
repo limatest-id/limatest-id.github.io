@@ -122,21 +122,13 @@
   function chipMapel(nama,kecil){const m=MAPEL.find(x=>x[0].test(String(nama||"")))||[0,"#FDF7E2","#4D3C0C","catat"];
     return '<span class="mp'+(kecil?" kecil":"")+'" style="--mpb:'+m[1]+';--mpi:'+m[2]+'" aria-hidden="true">'+ik(m[3])+'</span>';}
   const ik=n=>'<i class="ic ic-'+n+'" aria-hidden="true"></i>';   // ikon SVG (lihat gaya.css)
-  // maskot "Nelita" (Negeri Lima Tangerang): badan = gambar rancangan asli (nelita.webp, wajahnya dihapus),
-  // wajah digambar ulang di atasnya supaya ekspresinya bisa berganti. Koordinat = piksel gambar rancangan.
-  const NELITA_WAJAH={
-    senang:'<path d="M-122 6q28-34 56 0M66 6q28-34 56 0"/><path d="M-20 22q20 26 40 0"/>',
-    semangat:'<circle cx="-94" cy="-2" r="19" fill="#163E7A" stroke="none"/><circle cx="94" cy="-2" r="19" fill="#163E7A" stroke="none"/><circle cx="-87" cy="-9" r="6" fill="#fff" stroke="none"/><circle cx="101" cy="-9" r="6" fill="#fff" stroke="none"/><path d="M-34 16h68q0 50-34 50t-34-50z" fill="#163E7A"/><path d="M-17 52q17-12 34 0" stroke="#F49FB0" stroke-width="11"/>',
-    tenang:'<path d="M-122 -4q28 28 56 0M66 -4q28 28 56 0"/><path d="M-18 24q18 16 36 0"/>',
-    santai:'<circle cx="-94" cy="0" r="15" fill="#163E7A" stroke="none"/><path d="M70 0h48"/><path d="M-26 20q26 24 52 0"/>',
-    sedih:'<path d="M-130 -42l44-14M130 -42l-44-14"/><circle cx="-94" cy="2" r="15" fill="#163E7A" stroke="none"/><circle cx="94" cy="2" r="15" fill="#163E7A" stroke="none"/><path d="M-24 48q24-22 48 0"/><path d="M118 26q-14 22 0 30t0-30z" fill="#9CCBF0" stroke="#4A86C8" stroke-width="6"/>'
-  };
-  const NELITA_KILAU='<g class="nelita-kilau"><g transform="scale(9)"><path d="M0-9L4-1.5Q5 1 2 1H-1Q-3.5 1-2.5-1.5Z"/><path d="M7 3L13 0Q15.5-1 15 2L14 4Q13 6 10 5.5L6 5Z"/></g></g>';
+  // maskot "Nelita" (Negeri Lima Tangerang): gambar rancangan asli di folder nelita/, satu file per ekspresi
+  // (badan + hiasan terpisah supaya hiasannya bisa bergerak).
+  // Ekspresi: senang, semangat, tenang, kaget, santai, bingung (sedih = bingung).
+  const NELITA_EKSPRESI=["senang","semangat","tenang","kaget","santai","bingung"];
   function nelita(ekspresi="senang",ukuran=72){
-    const e=NELITA_WAJAH[ekspresi]?ekspresi:"senang",pipi=e==="sedih"?"":'<ellipse cx="-164" cy="48" rx="31" ry="21" fill="#F7A898" stroke="none"/><ellipse cx="164" cy="40" rx="31" ry="21" fill="#F7A898" stroke="none"/>';
-    return '<span class="nelita nelita-'+e+'" aria-hidden="true" style="--nelita:'+(+ukuran||72)+'px"><i class="nl-b"><img src="nelita.webp" alt="" draggable="false">'
-      +'<svg viewBox="234 211 830 830" fill="none" stroke="#163E7A" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(656 394) rotate(-5)">'+pipi+NELITA_WAJAH[e]+'</g>'
-      +(e==="senang"||e==="semangat"?NELITA_KILAU:"")+'</svg></i></span>';
+    const e=NELITA_EKSPRESI.includes(ekspresi)?ekspresi:ekspresi==="sedih"?"bingung":"senang";
+    return '<span class="nelita nelita-'+e+'" aria-hidden="true" style="--nelita:'+(+ukuran||72)+'px"><i class="nl-b"><img src="nelita/'+e+'.webp" alt="" draggable="false"><img class="nl-d" src="nelita/'+e+'-d.webp" alt="" draggable="false"></i></span>';
   }
   const lima=nelita;
   function nelitaSapa(daftar,jeda=2600){

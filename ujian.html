@@ -328,7 +328,7 @@ function mediaHtml(list){
   const show=v=>{if(v!=="vPilih")document.querySelector(".nelita-sapa")?.remove();VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;};
   const IKON={"🏁":"bendera","✅":"centang","🔒":"kunci","📱":"hp","⚠️":"awas","⏰":"bendera"};
   const SEDIH=["📱","⚠️","🔒"];
-  const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").innerHTML=SEDIH.includes(icon)?LT.nelita("sedih",96):(IKON[icon]?LT.ik(IKON[icon]):"")+(icon==="✅"?LT.nelita("senang",68)+'<span class="cap">TERKIRIM</span>':"");$("vInfo").classList.toggle("rayakan",icon==="✅");$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
+  const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").innerHTML=SEDIH.includes(icon)?LT.nelita(icon==="📱"?"bingung":"kaget",110):(IKON[icon]?LT.ik(IKON[icon]):"")+(icon==="✅"?LT.nelita("senang",68)+'<span class="cap">TERKIRIM</span>':"");$("vInfo").classList.toggle("rayakan",icon==="✅");$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
     $("iLk").hidden=$("iRing").hidden=!ringkas;
     if(ringkas)$("iRing").innerHTML=`<div><small>Dikirim pukul</small><b>${jam(sekarang())}</b></div><div><small>Soal PG dijawab</small><b>${ringkas.dijawab} / ${ringkas.total}</b></div><div><small>Ditandai ragu</small><b>${ringkas.ragu??0} soal</b></div>${ringkas.menit?`<div><small>Lama mengerjakan</small><b>${ringkas.menit} menit</b></div>`:""}`;
     show("vInfo");};

@@ -1,7 +1,7 @@
 // limatest service worker: menyimpan tampilan aplikasi agar cepat dibuka.
 // Halaman HTML selalu dicek ke internet dulu (agar pembaruan langsung terasa);
 // data ujian (Firebase) tidak pernah disimpan di sini.
-const FILES=["./","index.html","ujian.html","gaya.css","umum.js","beranda.html","wali.html","latihan.html","kartu.js","rumus.js","logo.png?v=2","sekolah.jpg","ikon-192.png","ikon-512.png","privasi.html","ikon-512-maskable.png","apple-touch-icon.png","favicon-64.png","manifest.webmanifest","guru.html","sesi.html","monitor.html","admin.html","nelita.webp"];
+const FILES=["./","index.html","ujian.html","gaya.css","umum.js","beranda.html","wali.html","latihan.html","kartu.js","rumus.js","logo.png?v=2","sekolah.jpg","ikon-192.png","ikon-512.png","privasi.html","ikon-512-maskable.png","apple-touch-icon.png","favicon-64.png","manifest.webmanifest","guru.html","sesi.html","monitor.html","admin.html","nelita/senang.webp","nelita/senang-d.webp","nelita/semangat.webp","nelita/semangat-d.webp","nelita/tenang.webp","nelita/tenang-d.webp","nelita/santai.webp","nelita/santai-d.webp","nelita/bingung.webp","nelita/bingung-d.webp","nelita/kaget.webp","nelita/kaget-d.webp"];
 // Nama cache dihitung dari isi daftar FILES sendiri (bukan diketik manual):
 // begitu ada file ditambah/dihapus/diganti nama di atas, nama cache otomatis
 // berubah, dan baris "activate" di bawah otomatis membuang cache versi lama.
