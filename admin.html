@@ -57,6 +57,20 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 .msg{color:var(--danger);font-size:15px;margin:10px 0}
 #ruangView select,#ruangView input:not([type=file]){font:inherit;font-size:15px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:42px}
 .ttdprev{margin-top:6px;min-height:40px}.ttdprev img{max-height:70px;max-width:180px;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px;border:1px solid var(--line);border-radius:6px}
+.tabs .ti{font-style:normal}.tabs em{font-style:normal}
+.more{flex:1 0 100%}.more>summary{list-style:none;display:flex;align-items:center;justify-content:center;width:100%}.more>summary::-webkit-details-marker{display:none}
+.morebox{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+@media(max-width:700px){
+main{padding-bottom:96px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0;gap:0;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(29,43,94,.08)}
+.tabs button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border:0;border-radius:12px;background:none;font-size:12px;line-height:1.2;min-height:56px}
+.tabs button .ti{font-size:20px}.tabs button em{display:none}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#daftarView .row>select#dPeran,#daftarView .row>select#dKelas{flex:1 1 42%;min-width:0}
+#daftarView .row>select#dAktif,#daftarView .row>input#dCari{flex:1 1 100%!important;width:100%;min-width:0}
+#daftarView .row>.btn{flex:1 1 42%}
+.morebox .btn{flex:1 1 100%}
+}
 </style>
 </head>
 <body>
@@ -77,11 +91,11 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
   <h1>Data peserta didik dan guru</h1>
   <p class="sub">Unggah Excel template limatest.</p>
 
-  <div class="tabs" role="group">
-    <button id="tabD" aria-pressed="true">Daftar akun</button>
-    <button id="tabS" aria-pressed="false">Unggah peserta didik</button>
-    <button id="tabG" aria-pressed="false">Unggah guru</button>
-    <button id="tabR" aria-pressed="false">Ruang ujian</button>
+  <div class="tabs" role="group" aria-label="Menu data">
+    <button id="tabD" aria-pressed="true"><i class="ti">👥</i><span><b>Akun</b><em> terdaftar</em></span></button>
+    <button id="tabS" aria-pressed="false"><i class="ti">🎒</i><span><b>Siswa</b><em> (unggah)</em></span></button>
+    <button id="tabG" aria-pressed="false"><i class="ti">👩‍🏫</i><span><b>Guru</b><em> (unggah)</em></span></button>
+    <button id="tabR" aria-pressed="false"><i class="ti">🏫</i><span><b>Ruang</b><em> ujian</em></span></button>
   </div>
 
   <section id="ruangView" hidden>
@@ -133,11 +147,13 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         <input id="dCari" placeholder="Cari nama / NISN / NIP" style="flex:1 1 180px">
         <button class="btn ghost" id="dMuat" type="button">Muat ulang</button>
         <button class="btn" id="dUnduh" type="button">Unduh Excel</button>
+        <details class="more"><summary class="btn ghost">Aksi lainnya ▾</summary><div class="morebox">
         <button class="btn ghost" id="dPw" type="button">Unduh password guru</button>
         <button class="btn ghost" id="dPwS" type="button">Unduh password peserta didik per kelas</button>
         <button class="btn ghost" id="dKartu" type="button"><i class="ic ic-cetak" aria-hidden="true"></i> Cetak kartu ujian</button>
         <button class="btn ghost" id="dFotoAlumni" type="button">Hapus foto peserta didik nonaktif</button>
         <button class="btn ghost" id="dFotoSemua" type="button" style="color:var(--danger)">Hapus semua foto</button>
+        </div></details>
       </div>
       <p class="note" id="dInfo" style="margin-top:8px"></p>
     </div>
