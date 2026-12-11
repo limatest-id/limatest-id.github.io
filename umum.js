@@ -76,8 +76,10 @@
   function chipMapel(nama,kecil){const m=MAPEL.find(x=>x[0].test(String(nama||"")))||[0,"#FDF7E2","#4D3C0C","catat"];
     return '<span class="mp'+(kecil?" kecil":"")+'" style="--mpb:'+m[1]+';--mpi:'+m[2]+'" aria-hidden="true">'+ik(m[3])+'</span>';}
   const ik=n=>'<i class="ic ic-'+n+'" aria-hidden="true"></i>';   // ikon SVG (lihat gaya.css)
-  // maskot "Lima": bintang lima sudut berwarna butter, garis biru tua. Ekspresi: senang, semangat, tenang, santai, sedih.
-  const LIMA_BADAN="M44.7 14.5Q50 7 55.3 14.5L62.8 25.2Q66.5 30.3 72.5 32.2L85 36.1Q93.7 38.8 88.3 46.1L80.4 56.6Q76.6 61.7 76.7 67.9L76.9 81.1Q77 90.2 68.4 87.3L55.9 83Q50 81 44.1 83L31.6 87.3Q23 90.2 23.1 81.1L23.3 67.9Q23.4 61.7 19.6 56.6L11.7 46.1Q6.3 38.8 15 36.1L27.5 32.2Q33.5 30.3 37.2 25.2Z";
+  // maskot "Lima": angka 5 gendut berwarna butter, garis biru tua. Ekspresi: senang, semangat, tenang, santai, sedih.
+  // Badan = garis tengah angka 5 digambar dua kali (biru tebal lalu butter lebih tipis) + perut bulat terisi.
+  const LIMA_GARIS="M66 15H38L35.5 40C47 33 74 35 74 58C74 80 49 88 31 77";
+  const LIMA_BADAN='<path d="'+LIMA_GARIS+'" stroke-width="31"/><ellipse cx="53" cy="59" rx="18" ry="17" fill="#163E7A"/><path d="'+LIMA_GARIS+'" stroke="#F5E2A0" stroke-width="24"/><ellipse cx="53" cy="59" rx="15" ry="14" fill="#F5E2A0" stroke="none"/><path d="M41 15h18" stroke="#fff" stroke-width="3" opacity=".8"/>';
   const LIMA_WAJAH={
     senang:'<path d="M37 52q4-5 8 0M55 52q4-5 8 0"/><path d="M42 59q8 9 16 0z" fill="#163E7A"/>',
     semangat:'<circle cx="41" cy="51" r="3.6" fill="#163E7A" stroke="none"/><circle cx="59" cy="51" r="3.6" fill="#163E7A" stroke="none"/><circle cx="42.3" cy="49.7" r="1.2" fill="#fff" stroke="none"/><circle cx="60.3" cy="49.7" r="1.2" fill="#fff" stroke="none"/><path d="M41 58h18q0 10-9 10t-9-10z" fill="#163E7A"/><path d="M45.5 64.6q4.5-3 9 0" stroke="#F49FB0" stroke-width="2.4"/><path d="M86 14l4-5M91 22l6-2M79 9l0-6" stroke-width="2.6"/>',
@@ -87,7 +89,7 @@
   };
   function lima(ekspresi="senang",ukuran=72){
     const e=LIMA_WAJAH[ekspresi]?ekspresi:"senang",pipi=e==="sedih"?"":'<ellipse cx="33.5" cy="60" rx="4.5" ry="3" fill="#F49FB0" opacity=".7" stroke="none"/><ellipse cx="66.5" cy="60" rx="4.5" ry="3" fill="#F49FB0" opacity=".7" stroke="none"/>';
-    return '<span class="lima lima-'+e+'" aria-hidden="true" style="--lima:'+(+ukuran||72)+'px"><svg viewBox="0 0 100 100" fill="none" stroke="#163E7A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="'+LIMA_BADAN+'" fill="#F5E2A0" stroke-width="3.5"/><path d="M30 34q5-5 11-6" stroke="#fff" stroke-width="3" opacity=".8"/>'+pipi+LIMA_WAJAH[e]+'</svg></span>';
+    return '<span class="lima lima-'+e+'" aria-hidden="true" style="--lima:'+(+ukuran||72)+'px"><svg viewBox="0 0 100 100" fill="none" stroke="#163E7A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+LIMA_BADAN+'<g transform="translate(53 59) scale(.82) translate(-50 -56)">'+pipi+LIMA_WAJAH[e]+'</g></svg></span>';
   }
   window.LT={konfirmasi,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
