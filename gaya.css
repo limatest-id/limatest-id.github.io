@@ -486,3 +486,35 @@ html body .tk-ov .tk-a,html body .tk-ov .tk-b{border:0;background:var(--pb);bord
 .lt-nav{background:#FFFEF9;border-top:2px solid var(--ink);box-shadow:none}
 .lt-nav a.on{background:none;color:var(--brick)}
 .lt-nav a.on span{border-bottom:3px solid var(--brick);padding-bottom:1px}
+
+/* ================= LOGIN MINIMAL (kawin dengan tampilan awal) + PEMBUKA NELITA TERANG ================= */
+html body .shell{border:1px solid var(--line);border-radius:24px;box-shadow:0 14px 40px rgba(29,43,94,.10)}
+html body .shell .left{background-color:var(--bg);background-image:none;border-right:1px solid var(--line)}
+html body .shell .foto{border-top:1px solid var(--line)}
+html body .shell .stiker{display:none}
+html body .shell .tag{font-family:"Lexend",sans-serif;font-size:14px;font-weight:500;color:var(--muted);line-height:1.35}
+html body .shell .tabs{background:#EEF3F9;border:0;border-radius:12px;padding:4px}
+html body .shell .tabs button[aria-selected=true]{background:#fff;color:var(--ink);border-radius:9px;box-shadow:0 1px 3px rgba(29,43,94,.15)}
+html body .shell label{font-family:"Lexend",sans-serif;font-size:13px;font-weight:600;margin:12px 0 4px}
+html body .shell .row label{font-size:13px;font-weight:500;margin:0}
+html body .shell input[type=text],html body .shell input[type=password],html body .shell input:not([type]){border:1px solid var(--line);border-radius:10px;background:#fff;padding:11px 12px}
+html body .shell input:focus{border-color:var(--brick);box-shadow:0 0 0 3px var(--field)}
+html body .shell .go:not(:disabled){box-shadow:0 3px 0 var(--alas-biru)}
+html body .shell .ghost{border:1px solid var(--line)!important;box-shadow:none;font-size:14.5px;min-height:44px;padding:10px}
+html body .shell .pasang.ada{background:none;border:0;padding:0;margin:0 0 10px;font-size:12.5px;font-weight:600;color:var(--ok);text-align:center;display:block}
+html body .shell a.latih{display:block;background:none;border:0;box-shadow:none;padding:0;margin:14px 0 0;text-align:center;color:var(--brick)!important;font-size:14px;font-weight:600;text-decoration:underline!important;text-underline-offset:3px}
+html body .shell .or{margin-top:12px}
+@media(max-width:820px){
+  html body .shell .left{padding:16px 16px 12px;border-right:0;border-bottom:1px solid var(--line)}
+  html body .shell .left .tag{font-size:13px}
+  html body .shell .right{padding:14px 18px 20px}
+  html body .shell .go{margin-top:14px}
+}
+/* pembuka Nelita: kertas terang, bukan latar biru tua */
+.nelita-pembuka{background-color:var(--bg);background-image:repeating-linear-gradient(transparent 0 27px,#D6E3F5 27px 28px)}
+.np-logo .lt-merk{color:#163E7A!important}
+.np-logo .lt-merk em{color:#1D5FBF!important}
+.np-logo small{font-family:"Caveat",cursive;font-size:22px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.np-lewati{font-family:"Caveat",cursive;font-size:19px;font-weight:600;color:var(--muted);opacity:1}
+.np-tokoh .nl-b{filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 5px 6px rgba(29,43,94,.25))}
+.np-balon{border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
