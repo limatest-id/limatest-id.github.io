@@ -213,7 +213,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         const im=x.data()?.impor||{},rows=Object.values(im).filter(v=>v&&v.t).sort((a,b)=>b.t-a.t);
         $("remote").hidden=!rows.length;
         $("remoteList").innerHTML=rows.map(v=>{const lama=Date.now()-v.t>10*60000&&!v.selesai;
-          return `<div>${v.mode==="siswa"?"Peserta didik":"Guru"}: <b>${v.done}/${v.total}</b> ${v.selesai?"<i class="ic ic-centang" aria-hidden="true"></i> selesai":lama?"<i class="ic ic-awas" aria-hidden="true"></i> tidak ada kabar sejak "+new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" (cek komputernya)":"⏳ berjalan"} · ${esc(v.pesan||"")} · ${new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}</div>`;}).join("");
+          return `<div>${v.mode==="siswa"?"Peserta didik":"Guru"}: <b>${v.done}/${v.total}</b> ${v.selesai?'<i class="ic ic-centang" aria-hidden="true"></i> selesai':lama?'<i class="ic ic-awas" aria-hidden="true"></i> tidak ada kabar sejak '+new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" (cek komputernya)":"⏳ berjalan"} · ${esc(v.pesan||"")} · ${new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}</div>`;}).join("");
       });
       $("gate").hidden=true;$("app").hidden=false;setMode("daftar");
     }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);}
