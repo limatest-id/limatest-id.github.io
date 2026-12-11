@@ -481,8 +481,6 @@ html body .tk-ov .tiket{background:none;box-shadow:none;transform:none}
 html body .tk-ov .tiket::after{display:none}
 html body .tk-ov .tk-a,html body .tk-ov .tk-b{border:0;background:var(--pb);border-radius:4px}
 /* sapaan dan menu bawah */
-#halo{font-family:"Fraunces",serif;font-style:italic;font-weight:600;color:var(--ink)}
-#vPilih>.sub{font-family:"Caveat",cursive;font-size:21px;font-weight:600;color:var(--brick)}
 .lt-nav{background:#FFFEF9;border-top:2px solid var(--ink);box-shadow:none}
 .lt-nav a.on{background:none;color:var(--brick)}
 .lt-nav a.on span{border-bottom:3px solid var(--brick);padding-bottom:1px}
@@ -523,3 +521,19 @@ html body .shell .or{margin-top:12px}
 .np-lewati{font-family:"Caveat",cursive;font-size:19px;font-weight:600;color:var(--muted);opacity:1}
 .np-tokoh .nl-b{filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 5px 6px rgba(29,43,94,.25))}
 .np-balon{border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+
+/* ---- beranda siswa: disamakan dengan beranda guru ---- */
+#vPilih>h1{margin:2px 0 0;letter-spacing:-.02em}
+#vPilih>.sub{margin:2px 0 10px;font-size:14px;color:var(--muted)}
+#vPilih>.chip{display:inline-block;margin:0 0 14px;background:var(--butter);color:#4D3C0C;font-size:12px;font-weight:800;padding:3px 11px;border-radius:99px}
+#vPilih .kini{background:#fff;border:2px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:0 4px 0 var(--alas-abu)}
+#vPilih .kini .lbl{font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#vPilih .kini .isi{display:flex;align-items:center;gap:12px;margin-top:8px}
+#vPilih .kini .tx{flex:1}#vPilih .kini b{display:block;color:var(--blue-d);font-size:1.0625rem;line-height:1.3}
+#vPilih .kini small{display:block;color:var(--muted);font-size:.8125rem;margin-top:2px}
+#vPilih .hjud{font-size:1.25rem;margin:22px 0 8px}
+html body #vPilih a.latih{display:flex;align-items:center;gap:12px;margin:0;padding:10px 12px;background:#fff;border:2px solid var(--line);border-radius:14px;box-shadow:0 3px 0 var(--alas-abu);color:var(--ink)!important;font-size:15px}
+#vPilih a.latih .lt{flex:1}#vPilih a.latih .lt b{display:block;color:var(--blue-d);font-size:15.5px;line-height:1.3}
+#vPilih a.latih small{display:block;font-weight:500;font-size:13px;color:var(--muted);opacity:1}
+#vPilih a.latih small::before{content:none}
+#vPilih a.latih .pn{margin-left:0;color:var(--muted)}
