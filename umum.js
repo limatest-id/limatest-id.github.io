@@ -28,12 +28,20 @@
     document.body.appendChild(t);tt=setTimeout(()=>t.remove(),3200);
   }
   function sapaan(d){
-    if(d&&(d.peran==="guru"||d.peran==="admin"))navGuru(d);
+    if(d&&(d.peran==="guru"||d.peran==="admin")){navGuru(d);pembukaGuru(d);}
     const rapi=w=>w===w.toUpperCase()?w.charAt(0)+w.slice(1).toLowerCase():w;
     const nama=String(d?.nama||"");const depan=rapi(String(d?.panggilan||nama.split(/\s+/).find(w=>!/\.$/.test(w))||nama||""));
     if(d?.peran==="siswa")return depan;
     const inggris=(d?.mapel||[]).some(m=>/bahasa\s+inggris/i.test(m));
     return (inggris?(d.jk==="L"?"Mr. ":d.jk==="P"?"Miss ":""):(d?.jk==="L"?"Pak ":d?.jk==="P"?"Bu ":""))+depan;
+  }
+  // ---------- panel guru: layar pembuka Nelita, sekali per sesi browser ----------
+  function pembukaGuru(d){
+    if(!HAL_GURU.includes(HALAMAN))return;
+    try{if(sessionStorage.getItem("lt-nelita-guru"))return;sessionStorage.setItem("lt-nelita-guru","1");}catch(e){return;}
+    const sebutan=d.jk==="L"?"Pak Guru":d.jk==="P"?"Bu Guru":"Bapak/Ibu Guru";
+    const mulai=()=>nelitaPembuka([["senang","Hai! Aku Nelita, alias NEgeri LIma TAngerang."],["semangat","Semangat, "+sebutan+"!"]]);
+    if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mulai);else mulai();
   }
   // ---------- panel guru: navigasi bawah ----------
   // Dipanggil dari sapaan(), yang dipakai semua halaman guru begitu akun terbaca (termasuk monitor.html).
