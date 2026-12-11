@@ -164,10 +164,12 @@ h2{margin:20px 0 8px;color:var(--blue-d)}
     $("steps").innerHTML=
       baris("buku","Bank soal","Unggah atau tulis soal",banks.length?banks.length+" tersimpan":"","guru.html")+
       baris("kalender","Jadwal ujian","Atur tanggal, jam & token",hariIni.length?hariIni.length+" hari ini":"","sesi.html")+
-      baris("pantau","Monitor & nilai","Pantau, nilai, unduh rekap",jalan.length?jalan.length+" berlangsung":"",jalan.length===1?"monitor.html?id="+esc(jalan[0].id):"sesi.html")+
+      baris("pantau","Monitor & nilai","Pantau, nilai, unduh rekap",jalan.length?jalan.length+" berlangsung":"",jalan.length===1?"monitor.html?id="+esc(jalan[0].id):jalan.length?"sesi.html":"#tanpa-sesi")+
       (me.waliKelas?baris("grup","Nilai kelas "+esc(me.waliKelas),"Rekap nilai semua mapel","","wali.html"):"")+
       (me.peran==="admin"?baris("kartu","Data peserta didik & guru","Unggah & kelola akun","","admin.html"):"");
   }
+  // kartu Monitor & nilai saat tidak ada ujian berlangsung: beri pesan, jangan pindah halaman
+  document.addEventListener("click",e=>{if(e.target.closest('a[href="#tanpa-sesi"]')){e.preventDefault();LT.toast(LT.PESAN_TANPA_SESI);}});
   function detik(me,banks,sesi){
     if(cap(sesi)!==tanda){tampilkan(me,banks,sesi);return;}
     const el=$("mundur"),x=berikutnya(sesi);if(el&&x)el.textContent=mundur(JM(x));

@@ -25,7 +25,7 @@
   function toast(pesan,jenis=""){
     document.querySelector(".lt-toast")?.remove();clearTimeout(tt);
     const t=document.createElement("div");t.className="lt-toast "+jenis;t.textContent=pesan;t.setAttribute("role","status");
-    document.body.appendChild(t);tt=setTimeout(()=>t.remove(),3200);
+    document.body.appendChild(t);tt=setTimeout(()=>t.remove(),Math.max(3200,pesan.length*60));
   }
   function sapaan(d){
     if(d&&(d.peran==="guru"||d.peran==="admin")){navGuru(d);pembukaGuru(d);}
@@ -56,18 +56,23 @@
     n.querySelector('[data-h="monitor"]').onclick=async e=>{
       e.preventDefault();
       const tujuan=await tujuanMonitor(me);
+      if(!tujuan){toast(PESAN_TANPA_SESI);return;}
       if(tujuan!==location.pathname.split("/").pop()+location.search)location.href=tujuan;
     };
     document.body.appendChild(n);document.body.classList.add("lt-ada-nav");
   }
-  // satu ujian berlangsung: langsung ke monitornya; selain itu ke daftar jadwal. Query hanya saat diketuk.
+  // satu ujian berlangsung: langsung ke monitornya; beberapa: ke daftar jadwal; tidak ada: null (tampilkan pesan).
+  // Query hanya saat diketuk; kalau macet lebih dari 4 detik atau gagal, ke daftar jadwal.
+  const PESAN_TANPA_SESI="Tidak ada sesi ujian yang sedang berlangsung untuk dimonitor. Nilai ujian yang sudah selesai ada di menu Jadwal.";
   async function tujuanMonitor(me){
     try{
       const kini=Date.now(),uid=window.firebase.auth().currentUser?.uid;
-      const q=await window.firebase.firestore().collection("sesi").where("jadwalSelesai",">",new Date(kini)).limit(20).get();
+      const q=await Promise.race([window.firebase.firestore().collection("sesi").where("jadwalSelesai",">",new Date(kini)).limit(20).get(),
+        new Promise((_,tolak)=>setTimeout(()=>tolak(new Error("lambat")),4000))]);
       const jalan=q.docs.filter(d=>{const x=d.data();return x.status!=="selesai"&&!x.arsip&&(x.jadwalMulai?.toMillis?.()??Infinity)<=kini
         &&(me.peran==="admin"||x.dibuatOleh===uid||me.mapel?.includes(x.mapel));});
       if(jalan.length===1)return "monitor.html?id="+jalan[0].id;
+      if(!jalan.length)return null;
     }catch(e){}
     return "sesi.html";
   }
@@ -167,7 +172,7 @@
     w.onclick=tutup;
     t=setTimeout(tampil,700);
   }
-  window.LT={konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
+  window.LT={PESAN_TANPA_SESI,konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
   // putaran memuat selama teks "Memeriksa akun..." tampil; hilang begitu teksnya diganti
   function memuat(){const g=document.getElementById("gateMsg");if(!g||!/Memeriksa/.test(g.textContent))return;
