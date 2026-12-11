@@ -1,5 +1,5 @@
 /* limatest - gaya bersama: putih bersih, biru resmi, aksen kuning butter */
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300..900&family=Cherry+Bomb+One&family=Patrick+Hand&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300..900&family=Cherry+Bomb+One&family=Comic+Neue:wght@700&display=swap");
 :root{
   color-scheme:light;
   --bg:#FFFCF2;--card:#fff;--ink:#1B2433;--muted:#6B7587;--line:#DCE3ED;
@@ -324,7 +324,7 @@ body.lt-ada-nav header.appbar .tt{flex:1;min-width:0}body.lt-ada-nav header.appb
 .ns-tokoh{cursor:pointer;flex:none}
 .ns-balon{position:relative;background:#fff;border:2px solid var(--blue-d);border-radius:18px;padding:10px 30px 10px 14px;margin-bottom:46px;max-width:230px;box-shadow:0 3px 0 var(--alas-abu);transform-origin:100% 100%;animation:ns-balon .3s ease-out .25s both}
 .ns-balon::after{content:"";position:absolute;right:-9px;bottom:14px;width:14px;height:14px;background:#fff;border:2px solid var(--blue-d);border-left:0;border-bottom:0;transform:rotate(45deg)}
-.ns-balon p{margin:0;font-family:"Patrick Hand","Comic Sans MS","Chalkboard SE",cursive;font-size:19px;font-weight:400;line-height:1.25;letter-spacing:.01em;color:var(--blue-d)}
+.ns-balon p{margin:0;font-family:"Comic Sans MS","Comic Neue","Chalkboard SE",cursive;font-size:17px;font-weight:700;line-height:1.3;letter-spacing:0;color:var(--blue-d)}
 .ns-balon p.ganti{animation:ns-balon .25s ease-out both}
 .ns-tutup{position:absolute;top:4px;right:6px;width:24px;height:24px;border:0;background:none;color:var(--muted);font-family:inherit;font-weight:700;font-size:18px;line-height:1;cursor:pointer;padding:0}
 @media print{.nelita-sapa{display:none}}
@@ -343,7 +343,7 @@ body.lt-ada-nav header.appbar .tt{flex:1;min-width:0}body.lt-ada-nav header.appb
 .np-tokoh .nl-b{filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)}
 .np-balon{margin:0 0 40px;max-width:min(300px,82vw);padding:12px 18px;text-align:center;opacity:0;animation:none}
 .np-balon.ganti{animation:ns-balon .3s ease-out both}
-.np-balon p{font-size:22px}
+.np-balon p{font-size:19px}
 .np-balon::after{right:auto;left:50%;bottom:-9px;margin-left:-7px;transform:rotate(135deg)}
 .np-lewati{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:18px;font-size:12.5px;font-weight:600;color:#BCD3F3;opacity:.8}
 @media print{.nelita-pembuka{display:none}}
