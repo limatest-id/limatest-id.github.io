@@ -376,7 +376,7 @@ function mediaHtml(list){
       muatSesi();muatNilai();
       // Nelita menyapa sekali per sesi browser
       try{if(!sessionStorage.getItem("lt-nelita")){sessionStorage.setItem("lt-nelita","1");
-        LT.nelitaPembuka([["senang","Hai! Aku Nelita, dari Negeri 5 Tangerang."],["semangat","Ayo semangat ujiannya ya, "+(depan.charAt(0)+depan.slice(1).toLowerCase())+"!"]]);}}catch(e){}
+        LT.nelitaPembuka([["senang","Hai! Aku Nelita, alias NEgeri LIma TAngerang."],["semangat","Ayo semangat ujiannya ya, "+(depan.charAt(0)+depan.slice(1).toLowerCase())+"!"]]);}}catch(e){}
     }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);show("vGate");}
   });
 
