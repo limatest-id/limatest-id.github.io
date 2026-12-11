@@ -138,7 +138,7 @@ input:focus{outline:none;border-color:var(--brick);box-shadow:0 0 0 3px var(--fi
     $("idLabel").textContent=g?"NIP":"NISN";$("id").placeholder=g?"18 digit NIP (admin: email)":"10 digit NISN";$("id").inputMode=g?"text":"numeric";if(g)$("id").removeAttribute("maxlength");else{$("id").maxLength=11;$("id").value=$("id").value.replace(/\D/g,"").slice(0,11);}$("lupaInfo").hidden=true;$("msg").textContent="";};
   $("tSiswa").onclick=()=>tab("siswa");$("tGuru").onclick=()=>{tab("guru");};
   if(location.hash==="#guru")tab("guru");
-  $("lupa").onclick=()=>{const g=$("tGuru").getAttribute("aria-selected")==="true";$("lupaInfo").textContent=g?"Password guru: nama panggilan + tanggal & bulan lahir (contoh: tuti1403). Masih gagal? Hubungi admin limatest.":"Password peserta didik: limata + tanggal & bulan lahir (contoh: limata1403). Masih gagal? Hubungi wali kelas atau admin.";$("lupaInfo").hidden=!$("lupaInfo").hidden;};
+  $("lupa").onclick=()=>{const g=$("tGuru").getAttribute("aria-selected")==="true";$("lupaInfo").textContent=g?"Lupa password? Hubungi admin Limatest untuk mengatur ulang.":"Lupa password? Hubungi wali kelas untuk mengatur ulang.";$("lupaInfo").hidden=!$("lupaInfo").hidden;};
 
   const pesan=e=>{
     const c=e&&e.code||"";
