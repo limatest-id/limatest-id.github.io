@@ -75,7 +75,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 .tbPilih{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.tbPilih button{font:inherit;font-weight:800;font-size:18px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
 .ov{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,#000 60%,transparent);display:grid;place-items:center;padding:20px}
 .ov .card{max-width:440px;width:100%;margin:0}
-.big{font-size:44px;line-height:1;margin-bottom:10px}
+.big{font-size:44px;line-height:1;margin-bottom:10px;color:var(--brick)}.big .ic{width:52px;height:52px}
 .vid{position:relative;width:100%;max-width:560px;aspect-ratio:16/9;margin:10px 0;border-radius:10px;overflow:hidden;background:#000}
 .vid.tt{aspect-ratio:9/16;max-width:325px}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -111,7 +111,7 @@ header.appbar button.keluar{display:none}
     <li>Kirim PG dulu, lalu kerjakan essay, lalu tekan selesai.</li>
   </ol>
   <div class="tesbunyi" id="tesBunyi">
-    <b>🔊 Tes suara dulu</b>
+    <b><i class="ic ic-suara" aria-hidden="true"></i> Tes suara dulu</b>
     <p>Matikan mode senyap dan besarkan volume HP. Ketuk <b>Putar bunyi</b>, hitung berapa kali bunyi "tit" terdengar, lalu pilih jawabannya. Saat mengerjakan, cek suara ini muncul lagi 3 kali secara acak.</p>
     <button class="btn ghost" id="tbPutar" type="button">▶ Putar bunyi</button>
     <div class="tbPilih" id="tbPilih" hidden><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button></div>
@@ -125,7 +125,7 @@ header.appbar button.keluar{display:none}
 
 <section id="vSelesai" class="card" hidden>
   <div class="langkah" data-n="4"></div>
-  <div class="big" id="sIcon">✅</div>
+  <div class="big" id="sIcon"><i class="ic ic-centang" aria-hidden="true"></i></div>
   <h1 id="sJudul">Latihan selesai</h1>
   <p class="sub" id="sTeks"></p>
   <div class="hasil" id="sHasil"></div>
@@ -139,7 +139,7 @@ header.appbar button.keluar{display:none}
   <div class="bar">
     <div class="m"><b>Latihan ujian</b><span id="uProg"></span></div>
     <div class="t" id="timer">15:00</div>
-    <button class="navb" id="bGrid" aria-label="Daftar soal">☰ No.</button>
+    <button class="navb" id="bGrid" aria-label="Daftar soal"><i class="ic ic-menu" aria-hidden="true"></i> No.</button>
   </div>
   <div class="prog"><i id="progFill"></i></div>
   <div class="wrap">
@@ -170,12 +170,12 @@ header.appbar button.keluar{display:none}
 </div></div>
 
 <div class="ov" id="ovCek" hidden><div class="card" style="text-align:center">
-  <div class="big">🔊</div><h1 style="font-size:22px">Cek suara</h1>
+  <div class="big"><i class="ic ic-suara" aria-hidden="true"></i></div><h1 style="font-size:22px">Cek suara</h1>
   <p class="sub">Hitung bunyi "tit", lalu pilih jumlahnya. Sisa waktu <b id="cekDetik">20</b> detik.</p>
   <div class="tbPilih" id="cekPilih"><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button></div>
 </div></div>
 <div class="ov" id="ovWarn" hidden><div class="card" style="text-align:center">
-  <div class="big">⚠️</div><h1 style="font-size:22px">Kamu keluar dari halaman ujian</h1>
+  <div class="big"><i class="ic ic-awas" aria-hidden="true"></i></div><h1 style="font-size:22px">Kamu keluar dari halaman ujian</h1>
   <p class="sub" id="wInfo"></p><button class="btn" id="wOk">Saya mengerti, kembali ke ujian</button>
 </div></div>
 
@@ -302,7 +302,7 @@ header.appbar button.keluar{display:none}
       o.connect(g).connect(actx.destination);o.start(t0+i*0.55);o.stop(t0+i*0.55+0.32);}
     return true;}
   let tbJumlah=0,tbLolos=false;
-  $("tbPutar").onclick=()=>{try{LT.sirene?.siapkan();}catch(e){}if(EAR()){$("tbMsg").textContent="🎧 Lepas earphone / headset Bluetooth dulu. Suara harus keluar dari speaker HP.";return;}try{APP?.volumeMaks();}catch(e){}
+  $("tbPutar").onclick=()=>{try{LT.sirene?.siapkan();}catch(e){}if(EAR()){$("tbMsg").innerHTML=LT.ik("headset")+"Lepas earphone / headset Bluetooth dulu. Suara harus keluar dari speaker HP.";return;}try{APP?.volumeMaks();}catch(e){}
     tbJumlah=2+Math.floor(Math.random()*4);if(!tit(tbJumlah)){$("tbMsg").textContent="HP ini tidak bisa memutar suara.";return;}
     $("tbPilih").hidden=false;$("tbMsg").textContent="Berapa kali bunyi \"tit\" terdengar?";$("tbPutar").textContent="↻ Putar ulang (jumlahnya bisa berubah)";};
   $("tbPilih").onclick=e=>{const b=e.target.closest("button[data-n]");if(!b||!tbJumlah)return;
@@ -321,7 +321,7 @@ header.appbar button.keluar{display:none}
     try{APP?.volumeMaks();}catch(e){}cekJumlah=2+Math.floor(Math.random()*4);tit(cekJumlah);
     $("ovCek").hidden=false;let d=20;$("cekDetik").textContent=d;
     cekHitung=setInterval(()=>{d--;$("cekDetik").textContent=d;if(d<=0)selesaiCek(false);},1000);}
-  function selesaiCek(benar){clearInterval(cekHitung);$("ovCek").hidden=true;lastV=0;if(!benar)langgar("cek suara gagal (volume kecil / mode senyap)");else LT.toast("Cek suara lolos 👍","ok");}
+  function selesaiCek(benar){clearInterval(cekHitung);$("ovCek").hidden=true;lastV=0;if(!benar)langgar("cek suara gagal (volume kecil / mode senyap)");else LT.toast("Cek suara lolos","ok");}
   $("cekPilih").onclick=e=>{const b=e.target.closest("button[data-n]");if(!b||$("ovCek").hidden)return;selesaiCek(+b.dataset.n===cekJumlah);};
   async function semat(){if(APP.terkunci())return true;jedaSemat=Date.now()+25000;APP.kunci();
     for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,500));if(APP.terkunci()){jedaSemat=Date.now()+3000;return true;}}return false;}
@@ -332,8 +332,8 @@ header.appbar button.keluar{display:none}
     if($("tok").value.trim().toUpperCase()!=="LATIH"){$("msg").textContent="Token salah. Token latihan: LATIH";return;}
     if(APP){
       if(APP.ganda()){$("msg").textContent="Tutup dulu layar terbagi / jendela mengambang.";return;}
-      if(EAR()){$("msg").textContent="🎧 Lepas earphone / headset Bluetooth dulu.";return;}
-      $("mulai").disabled=true;$("msg").textContent="📌 Ketuk \"Sematkan\" / \"OK\" pada jendela yang muncul. HP terkunci di Limatest sampai latihan selesai.";
+      if(EAR()){$("msg").innerHTML=LT.ik("headset")+"Lepas earphone / headset Bluetooth dulu.";return;}
+      $("mulai").disabled=true;$("msg").innerHTML=LT.ik("pin")+"Ketuk \"Sematkan\" / \"OK\" pada jendela yang muncul. HP terkunci di Limatest sampai latihan selesai.";
       const ok=await semat();$("mulai").disabled=false;
       if(!ok){$("msg").textContent="HP belum disematkan. Ketuk Mulai lagi lalu pilih \"Sematkan\". Kalau jendelanya tidak muncul, aktifkan \"Sematkan aplikasi\" di Setelan HP.";return;}
       $("msg").textContent="";try{APP.volumeMaks();APP.aman(true);APP.siagaUjian?.(true);}catch(e){}
@@ -375,7 +375,7 @@ header.appbar button.keluar{display:none}
     try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
     const benar=PG.filter((q,i)=>jaw[i]===q.k).length,nilai=Math.round(benar/PG.length*100);
     $("vUjian").hidden=true;$("atas").hidden=false;$("vMulai").hidden=true;$("vSelesai").hidden=false;scrollTo(0,0);
-    $("sIcon").textContent=kunci?"🔒":"✅";$("sJudul").textContent=kunci?"Ujian terkunci":otomatis?"Waktu habis":"Latihan selesai";
+    $("sIcon").innerHTML=LT.ik(kunci?"kunci":"centang");$("sJudul").textContent=kunci?"Ujian terkunci":otomatis?"Waktu habis":"Latihan selesai";
     $("sTeks").textContent=kunci?`Kamu keluar dari halaman ${pel} kali. Di ujian sungguhan, kamu harus meminta pengawas membuka kunci.`:"Di ujian sungguhan, nilai baru muncul setelah guru menutup sesi.";
     $("sHasil").innerHTML=`<div><b>${nilai}</b><small>Nilai PG</small></div><div><b>${benar}/${PG.length}</b><small>Benar</small></div><div><b>${pel}</b><small>Pelanggaran</small></div>`;
     $("sBahas").innerHTML=PG.map((q,i)=>{const j=jaw[i],ok=j===q.k;return `<div class="rv"><b>${i+1}.</b> ${esc(q.q)}<br>

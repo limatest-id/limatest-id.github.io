@@ -82,7 +82,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <input type="search" id="cari" placeholder="Cari nama / NISN">
       <button class="hd ya" id="hadirSemua" type="button" style="padding:8px 14px">✓ Hadir semua</button>
       <div style="flex:1"></div>
-      <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer"><input type="checkbox" id="bunyiOn" checked style="width:18px;height:18px"> 🔔 Bunyi saat ada pelanggaran</label>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer"><input type="checkbox" id="bunyiOn" checked style="width:18px;height:18px"> <i class="ic ic-lonceng" aria-hidden="true"></i> Bunyi saat ada pelanggaran</label>
       <select id="perpMnt" style="min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--card,#fff);color:var(--ink)"><option value="10">+10 menit</option><option value="15">+15 menit</option><option value="30">+30 menit</option><option value="60">+60 menit</option></select>
       <button class="btn ghost" id="perp" type="button">⏱ Perpanjang waktu</button>
       <button class="btn ok" id="nilai">Nilai &amp; tutup sesi</button>
@@ -140,7 +140,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     unsub=q.onSnapshot(s=>{const lama=peserta;peserta=new Map();s.forEach(d=>peserta.set(d.id,d.data()));
       if(UHE)peserta.forEach((p,uid)=>autoNilaiEssay(uid,p));
       if(!awal){const baru=[...peserta.entries()].filter(([u,p])=>(p.pelanggaran||0)>(lama.get(u)?.pelanggaran||0));
-        if(baru.length){bip(baru.some(([,p])=>p.status==="terkunci"));LT.toast("⚠ Pelanggaran: "+baru.map(([,p])=>p.nama+" ("+p.kelas+") ke-"+p.pelanggaran+(p.status==="terkunci"?", TERKUNCI":"")).join(" · "),"gagal");}}
+        if(baru.length){bip(baru.some(([,p])=>p.status==="terkunci"));LT.toast("Pelanggaran: "+baru.map(([,p])=>p.nama+" ("+p.kelas+") ke-"+p.pelanggaran+(p.status==="terkunci"?", TERKUNCI":"")).join(" · "),"gagal");}}
       awal=false;gambar();if(UHE&&!essDigambar){essDigambar=true;gambarEssay();}else if(UHE){gambarEssay();}},e=>{$("nMsg").textContent="Gagal memuat peserta: "+(e.code||e.message);});
   }
   let actx=null;
@@ -176,7 +176,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       if(UHE){$("essCard").hidden=false;
         try{soalE=(await sesiRef.collection("paket").doc("soal").get()).data()?.essay||[];}catch(e){soalE=[];}
         try{if(S.bankSoal)kataE=((await db.collection("kunciJawaban").doc(S.bankSoal).get()).data()?.kataEssay||[]).map(t=>String(t??"").split(/[;,]/).map(x=>x.trim()).filter(Boolean));}catch(e){kataE=[];}
-        $("essSoal").innerHTML=soalE.map((q,i)=>`<div style="margin-bottom:8px"><b>${i+1}.</b> <span style="white-space:pre-wrap">${esc(q.q)}</span>${(kataE[i]||[]).length?`<div style="color:var(--muted);font-size:13.5px">🔑 ${esc(kataE[i].join(", "))}</div>`:""}</div>`).join("");LT.rumus($("essSoal"));}
+        $("essSoal").innerHTML=soalE.map((q,i)=>`<div style="margin-bottom:8px"><b>${i+1}.</b> <span style="white-space:pre-wrap">${esc(q.q)}</span>${(kataE[i]||[]).length?`<div style="color:var(--muted);font-size:13.5px"><i class="ic ic-tombolkunci" aria-hidden="true"></i> ${esc(kataE[i].join(", "))}</div>`:""}</div>`).join("");LT.rumus($("essSoal"));}
       dengar();
       // hemat kuota: berhenti mendengarkan saat tab tidak dilihat, dan hanya kelas yang dipilih
       document.addEventListener("visibilitychange",()=>{if(document.hidden){unsub?.();unsub=null;}else if(!unsub)dengar();});
@@ -215,7 +215,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     rows.sort((a,b)=>{const x=a[sortK],y=b[sortK];return (x>y?1:x<y?-1:a.nama.localeCompare(b.nama))*sortDir;});
     const now=Date.now();
     $("tb").innerHTML=rows.map((r,i)=>`<tr><td class="n">${i+1}</td><td>${esc(r.nama)}<br><small style="color:var(--muted)">${esc(r.nisn)}</small></td><td>${esc(r.kelas)}</td>
-      <td>${r.p?`<button class="hd ${r.hadir?"ya":"cek"}" data-a="hadir" data-id="${r.id}" title="${r.hadir?"Ketuk untuk membatalkan":"Mengerjakan tapi belum dicek hadir di ruangan"}">${r.hadir?"✓ Hadir":"⚠ Cek"}</button>${r.hadir&&r.hadirOleh?`<small class="hdo">oleh ${esc(r.hadirOleh)}</small>`:""}`:'<span class="sub" style="font-size:12px">-</span>'}</td>
+      <td>${r.p?`<button class="hd ${r.hadir?"ya":"cek"}" data-a="hadir" data-id="${r.id}" title="${r.hadir?"Ketuk untuk membatalkan":"Mengerjakan tapi belum dicek hadir di ruangan"}">${r.hadir?"✓ Hadir":"<i class="ic ic-awas" aria-hidden="true"></i> Cek"}</button>${r.hadir&&r.hadirOleh?`<small class="hdo">oleh ${esc(r.hadirOleh)}</small>`:""}`:'<span class="sub" style="font-size:12px">-</span>'}</td>
       <td><span class="tag t-${r.status}">${({belum:"belum masuk",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[r.status]||r.status}</span></td>
       <td><span class="mini"><i style="width:${S.jumlahPG?r.dijawab/S.jumlahPG*100:0}%"></i></span>${r.dijawab}/${S.jumlahPG}</td>
       <td class="n ${r.pelanggaran?"pel":""}">${r.pelanggaran}</td><td class="n">${r.nilai??"-"}</td>
@@ -330,7 +330,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const alts=hasil.kelompok.map(k=>k.split("/").map(a=>a.trim()).filter(Boolean));
     const semua=alts.flat().sort((a,b)=>b.length-a.length);
     const html=semua.length?aman.replace(new RegExp(semua.map(rxEsc).join("|"),"gi"),m=>`<mark class="kk">${m}</mark>`):aman;
-    return {html,info:`<div class="kkinfo">🔑 ${hasil.jumlah}/${hasil.total} cocok penuh · ${hasil.jumlahParsial} parsial · saran skor ${hasil.skor}/${maks()}<br>${hasil.kelompok.map((k,n)=>`<span class="${hasil.penuh[n]?"ya":"tdk"}" style="${hasil.parsial[n]?"color:#A66A00":""}">${hasil.penuh[n]?"✓":hasil.parsial[n]?"≈":"✗"} ${esc(k)}</span>`).join(" ")}</div>`};
+    return {html,info:`<div class="kkinfo"><i class="ic ic-tombolkunci" aria-hidden="true"></i> ${hasil.jumlah}/${hasil.total} cocok penuh · ${hasil.jumlahParsial} parsial · saran skor ${hasil.skor}/${maks()}<br>${hasil.kelompok.map((k,n)=>`<span class="${hasil.penuh[n]?"ya":"tdk"}" style="${hasil.parsial[n]?"color:#A66A00":""}">${hasil.penuh[n]?"✓":hasil.parsial[n]?"≈":"✗"} ${esc(k)}</span>`).join(" ")}</div>`};
   }
   const totalE=p=>Object.values(p?.skorEssay||{}).reduce((a,b)=>a+(+b||0),0);
   function infoEssay(){

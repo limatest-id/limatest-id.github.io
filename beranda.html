@@ -21,7 +21,7 @@ main{max-width:1000px;margin:0 auto}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
 .step{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;position:relative;transition:border-color .15s,transform .15s}
 .step:hover{border-color:var(--brick);transform:translateY(-2px)}
-.step .no{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--brick),var(--sky));margin-bottom:12px}
+.step .no{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--brick);margin-bottom:12px}
 .step b{display:block;font-size:17px;color:var(--blue-d)}
 .step span{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
 .step .n{position:absolute;top:12px;right:14px;min-width:38px;height:32px;padding:0 10px;box-sizing:border-box;border-radius:11px;display:grid;place-items:center;font-size:17px;font-weight:800;color:#fff;background:#FF3B3B;box-shadow:0 3px 8px rgba(255,59,59,.35);font-variant-numeric:tabular-nums}
@@ -101,7 +101,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
       if(!me){$("gateMsg").textContent="Akun belum terdaftar. Hubungi admin.";return;}
       if(me.peran==="siswa"){location.replace("ujian.html");return;}
       LT.setWho(LT.sapaan(me));LT.catatAktif(db,uid);
-      $("halo").textContent="Halo, "+LT.sapaan(me)+" 👋";
+      $("halo").textContent="Halo, "+LT.sapaan(me)+"";
       $("tgl").textContent=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
       $("peran").textContent=me.peran==="admin"?"Admin":"Guru"+(me.mapel?.length?" · "+me.mapel.join(", "):"");
       $("gate").hidden=true;$("app").hidden=false;

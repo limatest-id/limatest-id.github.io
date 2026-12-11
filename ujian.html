@@ -95,7 +95,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .ov{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,#000 60%,transparent);display:grid;place-items:center;padding:20px}
 .ov .card{max-width:440px;width:100%;margin:0}
-.big{font-size:44px;line-height:1;margin-bottom:10px}
+.big{font-size:44px;line-height:1;margin-bottom:10px;color:var(--brick)}.big .ic{width:52px;height:52px}
 .vid{position:relative;width:100%;max-width:560px;aspect-ratio:16/9;margin:10px 0;border-radius:10px;overflow:hidden;background:#000}
 .vid.tt{aspect-ratio:9/16;max-width:325px}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -117,8 +117,8 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
   <section id="vPilih" hidden>
     <div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><h1 id="halo"></h1>
     <p class="sub">Ujian hari ini · <span id="tglIni"></span></p></div>
-    <button class="navb" id="bProfil" type="button">👤 Profil & kartu</button></div>
-    <a class="latih" href="latihan.html"><span class="ik">📝</span><span>Coba latihan ujian dulu<small>10 PG + 3 essay · tidak dinilai</small></span><span class="pn">›</span></a>
+    <button class="navb" id="bProfil" type="button"><i class="ic ic-profil" aria-hidden="true"></i> Profil & kartu</button></div>
+    <a class="latih" href="latihan.html"><i class="ic ic-catat ik" aria-hidden="true"></i><span>Coba latihan ujian dulu<small>10 PG + 3 essay · tidak dinilai</small></span><span class="pn">›</span></a>
     <div class="sesi" id="daftar"></div>
     <h2 style="font-size:18px;margin:22px 0 2px">Nilai ujian</h2>
     <p class="sub" style="font-size:13.5px;margin:0 0 8px">Nilai pilihan ganda. Keluar paling lambat 3 minggu setelah ujian.</p>
@@ -137,12 +137,12 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
     <div class="card">
       <h1 style="font-size:22px">Kartu ujian</h1>
       <p class="sub" style="font-size:14px">Unggah pas foto (otomatis dikecilkan), lalu cetak atau simpan sebagai PDF. Foto hanya bisa dilihat kamu dan admin sekolah.</p>
-      <label class="btn ghost" for="pFoto" id="pFotoBtn" style="display:block;text-align:center;margin-bottom:4px">📷 Unggah pas foto</label>
+      <label class="btn ghost" for="pFoto" id="pFotoBtn" style="display:block;text-align:center;margin-bottom:4px"><i class="ic ic-kamera" aria-hidden="true"></i> Unggah pas foto</label>
       <p class="sub" id="pFotoInfo" style="font-size:13px;text-align:center;margin:0 0 12px"></p>
       <input type="file" id="pFoto" accept="image/*" hidden>
       <p class="sub" id="pDraf" hidden style="font-size:13px;background:#FBEAEA;border:1px solid #F0C9C5;color:#8A2E26;border-radius:10px;padding:8px 12px">Ruang dan nomor ujian belum diisi sekolah, jadi kartu masih bertanda <b>BELUM FINAL</b>. Cetak ulang setelah datanya keluar.</p>
       <div class="kp-wrap"><div id="pKartu"></div></div>
-      <button class="btn" id="pCetak" type="button" style="margin-top:12px">🖨 Cetak / simpan PDF</button>
+      <button class="btn" id="pCetak" type="button" style="margin-top:12px"><i class="ic ic-cetak" aria-hidden="true"></i> Cetak / simpan PDF</button>
     </div>
   </section>
 
@@ -157,32 +157,32 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
       <li id="tEssay">Soal essay dikerjakan di lembar jawaban kertas.</li>
     </ul>
     <div class="tesbunyi" id="tesBunyi">
-      <b>🔊 Tes suara dulu</b>
+      <b><i class="ic ic-suara" aria-hidden="true"></i> Tes suara dulu</b>
       <p>Matikan mode senyap dan besarkan volume HP. Ketuk <b>Putar bunyi</b>, hitung berapa kali bunyi "tit" terdengar, lalu pilih jawabannya.</p>
       <button class="btn ghost" id="tbPutar" type="button">▶ Putar bunyi</button>
       <div class="tbPilih" id="tbPilih" hidden><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button></div>
       <p class="tbMsg" id="tbMsg"></p>
     </div>
-    <details class="pin" id="pinAndroid" hidden><summary>📌 Kunci HP di Limatest (disarankan)</summary>
+    <details class="pin" id="pinAndroid" hidden><summary><i class="ic ic-pin" aria-hidden="true"></i> Kunci HP di Limatest (disarankan)</summary>
       <ol><li>Buka <b>Setelan</b> → cari <b>"Sematkan aplikasi"</b> atau <b>"Penyematan layar"</b> → aktifkan.</li>
       <li>Buka Limatest, lalu buka daftar aplikasi terbaru (tombol ▢ atau geser dari bawah lalu tahan).</li>
       <li>Ketuk ikon Limatest di atas jendelanya → pilih <b>Sematkan</b>.</li>
       <li>Setelah ujian selesai, lepas sematan: tekan dan tahan tombol <b>Kembali + ▢</b> (atau geser dari bawah lalu tahan).</li></ol></details>
-    <details class="pin" id="pinIos" hidden><summary>📌 Kunci iPhone/iPad di Limatest (disarankan)</summary>
+    <details class="pin" id="pinIos" hidden><summary><i class="ic ic-pin" aria-hidden="true"></i> Kunci iPhone/iPad di Limatest (disarankan)</summary>
       <ol><li>Buka <b>Pengaturan</b> → <b>Aksesibilitas</b> → <b>Akses Terpandu</b> → aktifkan dan buat kode sandi.</li>
       <li>Buka Limatest, lalu tekan tombol samping (atau tombol Home) <b>3 kali</b>.</li>
       <li>Ketuk <b>Opsi</b> di kiri bawah, lalu <b>matikan Tombol Volume</b>. Dengan begitu volume sirene tidak bisa dikecilkan.</li>
       <li>Ketuk <b>Mulai</b>.</li>
       <li>Setelah ujian selesai, tekan tombol samping 3 kali lagi dan masukkan kode sandi.</li></ol></details>
     <div class="wajib" id="wajibApp" hidden>
-      <b>📲 Ujian di Android harus lewat aplikasi Limatest</b>
+      <b><i class="ic ic-hp" aria-hidden="true"></i> Ujian di Android harus lewat aplikasi Limatest</b>
       <p>Di HP Android, ujian hanya bisa dikerjakan di dalam aplikasi. Kalau aplikasinya sudah terpasang, ketuk tombol biru. Kalau belum, unduh dulu lewat tombol di bawahnya.</p>
       <p>Lewat komputer atau iPhone, ujian tetap bisa dikerjakan di browser. Kalau HP menolak memasang aplikasi, lapor ke pengawas.</p>
       <a class="btn" id="bukaApp" href="#">Buka di aplikasi Limatest</a>
       <a class="btn ghost" href="https://github.com/limatest-id/limatest-id.github.io/releases/download/android-latest/Limatest.apk" download style="margin-top:8px">⬇ Unduh aplikasi</a>
     </div>
     <div class="idk">
-      <b>🪪 Pastikan ini akunmu</b>
+      <b><i class="ic ic-kartu" aria-hidden="true"></i> Pastikan ini akunmu</b>
       <label for="idNama">Ketik nama lengkapmu</label>
       <input id="idNama" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Nama lengkap sesuai akun">
       <label for="idKelas">Pilih kelasmu</label>
@@ -199,7 +199,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
   </section>
 
   <section id="vInfo" class="card wait" hidden>
-    <div><div class="langkah" id="iLk" data-n="4" hidden style="justify-content:center"></div><div class="big" id="iIcon"></div><h1 style="font-size:24px" id="iJudul"></h1><p class="sub" id="iTeks"></p><div class="ring" id="iRing" hidden></div><button class="btn" id="iEssay" hidden style="margin-bottom:10px">📝 Lihat soal essay</button><a class="btn ghost" href="ujian.html" style="display:block;text-decoration:none;box-sizing:border-box" id="iBtn">Kembali ke daftar ujian</a></div>
+    <div><div class="langkah" id="iLk" data-n="4" hidden style="justify-content:center"></div><div class="big" id="iIcon"></div><h1 style="font-size:24px" id="iJudul"></h1><p class="sub" id="iTeks"></p><div class="ring" id="iRing" hidden></div><button class="btn" id="iEssay" hidden style="margin-bottom:10px"><i class="ic ic-catat" aria-hidden="true"></i> Lihat soal essay</button><a class="btn ghost" href="ujian.html" style="display:block;text-decoration:none;box-sizing:border-box" id="iBtn">Kembali ke daftar ujian</a></div>
   </section>
 </div>
 
@@ -209,8 +209,8 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
     <img class="uf" id="uFoto" alt="Foto peserta" hidden><span class="uf ufk" id="uFotoK" hidden></span>
     <div class="m"><b id="uMapel"></b><span id="uProg"></span></div>
     <div class="t" id="timer">--:--</div>
-    <button class="navb" id="bEss" hidden aria-label="Soal essay">📝 Essay</button>
-    <button class="navb" id="bGrid" aria-label="Daftar soal">☰ No.</button>
+    <button class="navb" id="bEss" hidden aria-label="Soal essay"><i class="ic ic-catat" aria-hidden="true"></i> Essay</button>
+    <button class="navb" id="bGrid" aria-label="Daftar soal"><i class="ic ic-menu" aria-hidden="true"></i> No.</button>
   </div>
   <div class="prog"><i id="progFill"></i></div>
   <div class="wrap">
@@ -218,7 +218,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
     <div class="langkah" data-n="2"></div>
     <div class="card">
       <div class="barisQno"><div class="qno" id="qNo"></div><div class="zoom"><button type="button" id="zKecil" aria-label="Perkecil tulisan">A-</button><button type="button" id="zBesar" aria-label="Perbesar tulisan">A+</button></div></div>
-      <details class="wcn" id="wcn" open hidden><summary>📖 Teks bacaan (ketuk untuk menutup atau membuka)</summary><div class="qtx" id="wcnTx"></div></details>
+      <details class="wcn" id="wcn" open hidden><summary><i class="ic ic-buku" aria-hidden="true"></i> Teks bacaan (ketuk untuk menutup atau membuka)</summary><div class="qtx" id="wcnTx"></div></details>
       <div class="qtx" id="qTx"></div>
       <div class="ops" id="ops"></div>
     </div>
@@ -241,7 +241,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 </div>
 
 <div class="ov" id="ovCek" hidden><div class="card" style="text-align:center">
-  <div class="big">🔊</div><h1 style="font-size:22px">Cek suara</h1>
+  <div class="big"><i class="ic ic-suara" aria-hidden="true"></i></div><h1 style="font-size:22px">Cek suara</h1>
   <p class="sub" id="cekInfo">Hitung bunyi "tit", lalu pilih jumlahnya. Sisa waktu <b id="cekDetik">20</b> detik.</p>
   <div class="tbPilih" id="cekPilih"><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button></div>
 </div></div>
@@ -265,7 +265,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 </div></div>
 
 <div class="ov" id="ovWarn" hidden><div class="card">
-  <div class="big">⚠️</div><h1 style="font-size:22px">Kamu keluar dari halaman ujian</h1>
+  <div class="big"><i class="ic ic-awas" aria-hidden="true"></i></div><h1 style="font-size:22px">Kamu keluar dari halaman ujian</h1>
   <p class="sub" id="wInfo"></p><button class="btn" id="wOk">Kembali ke ujian</button>
 </div></div>
 
@@ -331,7 +331,8 @@ function mediaHtml(list){
    const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&sentuh);
    $("pinAndroid").hidden=true;$("pinIos").hidden=!ios;}
   const show=v=>{VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;};
-  const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").textContent=icon;$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
+  const IKON={"🏁":"bendera","✅":"centang","🔒":"kunci","📱":"hp","⚠️":"awas","⏰":"bendera"};
+  const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").innerHTML=IKON[icon]?LT.ik(IKON[icon]):"";$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
     $("iLk").hidden=$("iRing").hidden=!ringkas;
     if(ringkas)$("iRing").innerHTML=`<div><small>Dikirim pukul</small><b>${jam(sekarang())}</b></div><div><small>Soal PG dijawab</small><b>${ringkas.dijawab} / ${ringkas.total}</b></div>`;
     show("vInfo");};
@@ -360,7 +361,7 @@ function mediaHtml(list){
       if(!me||me.peran!=="siswa"){$("gateMsg").textContent="Halaman ini khusus peserta didik.";show("vGate");return;}
       LT.catatAktif(db,u.uid);
       const depan=String(me.nama||"").split(/\s+/)[0]||"";
-      $("halo").textContent="Halo, "+(depan.charAt(0)+depan.slice(1).toLowerCase())+" 👋";
+      $("halo").textContent="Halo, "+(depan.charAt(0)+depan.slice(1).toLowerCase())+"";
       $("tglIni").textContent=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"});
       LT.setWho(me.nama?(depan.charAt(0)+depan.slice(1).toLowerCase())+" · "+me.kelas:"");
       const g=u.providerData.find(p=>p.providerId==="google.com");
@@ -400,7 +401,7 @@ function mediaHtml(list){
   const taIni=()=>{const d=new Date(),y=d.getUTCFullYear();return d.getUTCMonth()+1>=7?y+"/"+(y+1):(y-1)+"/"+y;};
   function infoFoto(){
     const ada=!!fotoDoc?.data,bisa=fotoDoc?.ta!==taIni();
-    $("pFotoBtn").textContent=ada?"📷 Ganti pas foto":"📷 Unggah pas foto";
+    $("pFotoBtn").textContent=ada?LT.ik("kamera")+" Ganti pas foto":LT.ik("kamera")+" Unggah pas foto";
     $("pFotoBtn").style.opacity=bisa?"":".5";$("pFotoBtn").style.pointerEvents=bisa?"":"none";
     $("pFotoInfo").textContent=bisa?`Foto bisa diunggah sekali setiap tahun ajaran (${taIni()}). Pilih foto terbaikmu.`:`Foto tahun ajaran ${taIni()} sudah diunggah. Bisa diganti lagi tahun ajaran berikutnya.`;
   }
@@ -486,7 +487,7 @@ function mediaHtml(list){
   tbTampil();
   $("tbPutar").onclick=()=>{
     try{LT.sirene?.siapkan();}catch(e){}
-    if(EAR()){$("tbMsg").textContent="🎧 Lepas earphone / headset Bluetooth dulu. Suara harus keluar dari speaker HP.";return;}
+    if(EAR()){$("tbMsg").innerHTML=LT.ik("headset")+"Lepas earphone / headset Bluetooth dulu. Suara harus keluar dari speaker HP.";return;}
     try{APP?.volumeMaks();}catch(e){}
     tbJumlah=2+Math.floor(Math.random()*4);
     if(NATIVE_BUNYI){APP.bunyiTit(tbJumlah);$("tbPilih").hidden=false;$("tbMsg").textContent="Berapa kali bunyi \"tit\" terdengar?";$("tbPutar").textContent="↻ Putar ulang (jumlahnya bisa berubah)";return;}
@@ -598,10 +599,10 @@ function mediaHtml(list){
     if(APP){
       const m=$("mSemat");m.hidden=false;
       if(APP.ganda()){m.textContent="Tutup dulu layar terbagi / jendela mengambang, lalu ketuk Mulai lagi.";return;}
-      if(EAR()){m.textContent="🎧 Lepas earphone / headset Bluetooth dulu, lalu ketuk Mulai lagi.";return;}
+      if(EAR()){m.innerHTML=LT.ik("headset")+"Lepas earphone / headset Bluetooth dulu, lalu ketuk Mulai lagi.";return;}
       if(APP.dndIzin&&!APP.dndIzin()){let sudah=false;try{sudah=localStorage.getItem("lt-dnd")==="1";localStorage.setItem("lt-dnd","1");}catch(e){}
-        if(!sudah){m.textContent="🔕 Agar telepon & WhatsApp tidak mengganggu ujian: di layar berikut, izinkan Limatest pada \"Jangan Ganggu\", lalu kembali ke sini dan ketuk Mulai lagi.";APP.dndMinta();return;}}
-      $("mOk").disabled=true;m.textContent="📌 Ketuk \"Sematkan\" / \"OK\" pada jendela yang muncul. HP akan terkunci di Limatest sampai ujian selesai.";
+        if(!sudah){m.innerHTML=LT.ik("senyap")+"Agar telepon & WhatsApp tidak mengganggu ujian: di layar berikut, izinkan Limatest pada \"Jangan Ganggu\", lalu kembali ke sini dan ketuk Mulai lagi.";APP.dndMinta();return;}}
+      $("mOk").disabled=true;m.innerHTML=LT.ik("pin")+"Ketuk \"Sematkan\" / \"OK\" pada jendela yang muncul. HP akan terkunci di Limatest sampai ujian selesai.";
       const ok=await semat();$("mOk").disabled=false;
       if(!ok){m.textContent="HP belum disematkan, jadi ujian belum bisa dimulai. Ketuk Mulai lagi lalu pilih \"Sematkan\". Kalau jendelanya tidak muncul, aktifkan \"Sematkan aplikasi\" di Setelan HP.";return;}
       m.hidden=true;try{APP.volumeMaks();APP.aman(true);APP.siagaUjian?.(true);}catch(e){}
@@ -718,7 +719,7 @@ function mediaHtml(list){
   function bukaKirim(){
     const belum=order.length-Object.keys(jaw).length,rg=[...ragu].length;
     $("kYa").hidden=!!belum;$("kTidak").textContent=belum?"Kembali mengerjakan":"Periksa lagi";
-    $("kInfo").textContent=belum?`Masih ada ${belum} soal belum dijawab. Jawab semua soal dulu, baru jawaban PG bisa dikirim. Buka ☰ No. untuk melihat nomor yang masih kosong.`
+    $("kInfo").textContent=belum?`Masih ada ${belum} soal belum dijawab. Jawab semua soal dulu, baru jawaban PG bisa dikirim. Buka <i class="ic ic-menu" aria-hidden="true"></i> No. untuk melihat nomor yang masih kosong.`
       :"Semua soal sudah dijawab. "+(rg?`${rg} soal masih ditandai ragu. `:"")+"Setelah dikirim, jawaban PG tidak bisa diubah lagi."+(soal?.essay?.length?` Setelah ini kamu lanjut ke tahap essay (${soal.essay.length} soal).`:"");
     $("ovKirim").hidden=false;
   }
@@ -728,7 +729,7 @@ function mediaHtml(list){
   // tulis ke server tanpa membuat layar macet saat internet putus: Firestore menyimpan antrean di HP
   // dan mengirim otomatis saat tersambung; salinan lokal baru dihapus setelah server menerima.
   const tungguServer=(pr,ms=6000)=>Promise.race([pr.then(()=>true,()=>true),new Promise(r=>setTimeout(()=>r(false),ms))]);
-  const CATATAN_PUTUS=" ⚠️ Internet sedang putus: jawabanmu sudah tersimpan di HP dan akan terkirim otomatis begitu internet tersambung. Jangan logout atau hapus aplikasi sampai tersambung, dan lapor ke pengawas.";
+  const CATATAN_PUTUS=" Internet sedang putus: jawabanmu sudah tersimpan di HP dan akan terkirim otomatis begitu internet tersambung. Jangan logout atau hapus aplikasi sampai tersambung, dan lapor ke pengawas.";
   async function kirim(otomatis){
     if(!aktif)return;$("ovKirim").hidden=true;
     const ts=FV.serverTimestamp();

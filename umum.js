@@ -65,7 +65,8 @@
   }
   function lalu(ms){if(!ms)return "-";const m=Math.floor((Date.now()-ms)/60000);if(m<1)return "baru saja";if(m<60)return m+" mnt lalu";const j=Math.floor(m/60);if(j<24)return j+" jam lalu";
     return new Date(ms).toLocaleDateString("id-ID",{day:"numeric",month:"short"})+" "+new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});}
-  window.LT={konfirmasi,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
+  const ik=n=>'<i class="ic ic-'+n+'" aria-hidden="true"></i>';   // ikon SVG (lihat gaya.css)
+  window.LT={konfirmasi,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
   const siap=()=>{bilah();kaki();};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",siap);else siap();

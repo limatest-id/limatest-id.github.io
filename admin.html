@@ -101,7 +101,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     </div>
 
     <div class="card">
-      <h2 style="margin:0 0 4px;font-size:19px">🖨 Cetak kartu ujian</h2>
+      <h2 style="margin:0 0 4px;font-size:19px"><i class="ic ic-cetak" aria-hidden="true"></i> Cetak kartu ujian</h2>
       <p class="note">Untuk ujian online maupun kertas. 8 kartu per A4. Ruang dan nomor peserta diambil dari data ruang di atas.</p>
       <div class="row" style="margin-top:10px">
         <select id="kJenis"><option value="ASTS">ASTS (tengah semester)</option><option value="ASAS">ASAS (akhir semester)</option><option value="ASKA">ASKA (akhir kelas 9)</option></select>
@@ -135,7 +135,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         <button class="btn" id="dUnduh" type="button">Unduh Excel</button>
         <button class="btn ghost" id="dPw" type="button">Unduh password guru</button>
         <button class="btn ghost" id="dPwS" type="button">Unduh password peserta didik per kelas</button>
-        <button class="btn ghost" id="dKartu" type="button">🖨 Cetak kartu ujian</button>
+        <button class="btn ghost" id="dKartu" type="button"><i class="ic ic-cetak" aria-hidden="true"></i> Cetak kartu ujian</button>
         <button class="btn ghost" id="dFotoAlumni" type="button">Hapus foto peserta didik nonaktif</button>
         <button class="btn ghost" id="dFotoSemua" type="button" style="color:var(--danger)">Hapus semua foto</button>
       </div>
@@ -146,7 +146,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 
   <div class="card" id="unggahCard">
     <div class="row">
-      <label class="file">📄 Pilih file Excel<input type="file" id="file" accept=".xlsx,.xls"></label>
+      <label class="file"><i class="ic ic-file" aria-hidden="true"></i> Pilih file Excel<input type="file" id="file" accept=".xlsx,.xls"></label>
       <span id="fname" class="note"></span>
     </div>
     <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:15px"><input type="checkbox" id="nonaktif" style="width:20px;height:20px;margin-top:2px">
@@ -213,7 +213,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         const im=x.data()?.impor||{},rows=Object.values(im).filter(v=>v&&v.t).sort((a,b)=>b.t-a.t);
         $("remote").hidden=!rows.length;
         $("remoteList").innerHTML=rows.map(v=>{const lama=Date.now()-v.t>10*60000&&!v.selesai;
-          return `<div>${v.mode==="siswa"?"Peserta didik":"Guru"}: <b>${v.done}/${v.total}</b> ${v.selesai?"✅ selesai":lama?"⚠ tidak ada kabar sejak "+new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" (cek komputernya)":"⏳ berjalan"} · ${esc(v.pesan||"")} · ${new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}</div>`;}).join("");
+          return `<div>${v.mode==="siswa"?"Peserta didik":"Guru"}: <b>${v.done}/${v.total}</b> ${v.selesai?"<i class="ic ic-centang" aria-hidden="true"></i> selesai":lama?"<i class="ic ic-awas" aria-hidden="true"></i> tidak ada kabar sejak "+new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" (cek komputernya)":"⏳ berjalan"} · ${esc(v.pesan||"")} · ${new Date(v.t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}</div>`;}).join("");
       });
       $("gate").hidden=true;$("app").hidden=false;setMode("daftar");
     }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);}
