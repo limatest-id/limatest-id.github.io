@@ -30,12 +30,6 @@ h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
 .sesi{display:grid;gap:10px}
 .sesi button{text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
 .sesi button b{display:block}.sesi button small{color:var(--muted)}
-.uj{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
-.uj.on{border-color:var(--butter-d);background:var(--butter-s)}
-.uj .tx{flex:1 1 200px}.uj .tx b{display:block;font-size:17px;color:var(--blue-d)}.uj .tx small{color:var(--muted);font-size:13.5px}
-.uj .stt{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--field);color:var(--blue-d)}
-.uj.on .stt{background:var(--butter);color:#4D3C0C}.uj.done .stt{background:#EEF0F3;color:var(--muted)}
-.uj .masuk{flex:0 0 auto;width:auto;min-width:130px;font-size:16px;padding:13px 22px}
 .ring{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px;text-align:left}
 .ring div{background:var(--field);border-radius:12px;padding:10px 12px}.ring small{display:block;color:var(--muted);font-size:12.5px}.ring b{font-size:18px;color:var(--blue-d)}
 .link{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:22px;padding:12px 14px;border:1px dashed var(--line);border-radius:14px;background:#fff;font-size:13.5px;color:var(--muted)}
@@ -195,7 +189,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
   </section>
 
   <section id="vTunggu" class="card wait" hidden>
-    <div><div class="langkah" data-n="1"></div><div class="napas" aria-hidden="true"></div><div class="napas-t" aria-hidden="true"><span>Tarik napas...</span><span>Tahan...</span><span>Hembuskan pelan...</span></div><h1 style="font-size:24px">Ruang tunggu</h1><p class="sub" id="tungguInfo">Halaman lanjut otomatis saat jam ujian tiba.</p></div>
+    <div><div class="langkah" data-n="1"></div><div class="napas" aria-hidden="true" id="napas"></div><div class="napas-t" aria-hidden="true"><span>Tarik napas...</span><span>Tahan...</span><span>Hembuskan pelan...</span></div><h1 style="font-size:24px">Ruang tunggu</h1><p class="sub" id="tungguInfo">Halaman lanjut otomatis saat jam ujian tiba.</p></div>
   </section>
 
   <section id="vInfo" class="card wait" hidden>
@@ -326,13 +320,15 @@ function mediaHtml(list){
   // Android wajib memakai aplikasi Limatest; komputer dan iPhone tetap boleh lewat browser.
   const SARAN_APP=ANDROID&&!APP,WAJIB_APP=SARAN_APP;
   const VIEWS=["vGate","vPilih","vProfil","vToken","vTunggu","vInfo"];
+  $("napas").innerHTML=LT.lima("tenang",78);
   {const ua=navigator.userAgent,sentuh=navigator.maxTouchPoints>1;
    const android=/Android/i.test(ua)||(navigator.userAgentData?.platform==="Android")||(/Linux/.test(ua)&&sentuh&&!/CrOS/.test(ua));
    const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&sentuh);
    $("pinAndroid").hidden=true;$("pinIos").hidden=!ios;}
   const show=v=>{VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;};
   const IKON={"🏁":"bendera","✅":"centang","🔒":"kunci","📱":"hp","⚠️":"awas","⏰":"bendera"};
-  const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").innerHTML=(IKON[icon]?LT.ik(IKON[icon]):"")+(icon==="✅"?'<span class="cap">TERKIRIM</span>':"");$("vInfo").classList.toggle("rayakan",icon==="✅");$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
+  const SEDIH=["📱","⚠️","🔒"];
+  const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").innerHTML=SEDIH.includes(icon)?LT.lima("sedih",96):(IKON[icon]?LT.ik(IKON[icon]):"")+(icon==="✅"?LT.lima("senang",68)+'<span class="cap">TERKIRIM</span>':"");$("vInfo").classList.toggle("rayakan",icon==="✅");$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
     $("iLk").hidden=$("iRing").hidden=!ringkas;
     if(ringkas)$("iRing").innerHTML=`<div><small>Dikirim pukul</small><b>${jam(sekarang())}</b></div><div><small>Soal PG dijawab</small><b>${ringkas.dijawab} / ${ringkas.total}</b></div><div><small>Ditandai ragu</small><b>${ringkas.ragu??0} soal</b></div>${ringkas.menit?`<div><small>Lama mengerjakan</small><b>${ringkas.menit} menit</b></div>`:""}`;
     show("vInfo");};
@@ -382,9 +378,8 @@ function mediaHtml(list){
     const tampil=()=>{
       const gab=new Map();[...src.A,...src.B].forEach(x=>gab.set(x.id,x));
       sesiList=[...gab.values()].filter(x=>x.status!=="selesai"&&JS(x)>sekarang()&&(!x.agama||x.agama===me.agama));sesiList.sort((a,b)=>JM(a)-JM(b));
-      const st=x=>sekarang()>=JM(x)?["on","Berlangsung"]:["","Terjadwal"];
-      $("daftar").innerHTML=sesiList.length?sesiList.map((x,i)=>{const [k,t]=st(x);return `<div class="uj ${k}">${LT.chipMapel(x.mapel)}<div class="tx"><b>${esc(namaUjian(x))}</b><small>${esc(jadwalTeks(x))} · ${x.jumlahPG} soal PG${x.jumlahEssay?" + "+x.jumlahEssay+" essay":""}</small><br><span class="stt">${t}</span></div><button class="btn masuk" data-i="${i}">Masuk</button></div>`;}).join("")
-        :'<div class="card"><p class="sub" style="margin:0">Belum ada ujian hari ini untuk kelas '+esc(me.kelas)+'. Tunggu arahan pengawas.</p></div>';
+      $("daftar").innerHTML=sesiList.length?sesiList.map((x,i)=>tiketHtml(x,i)).join("")
+        :'<div class="card kosong">'+LT.lima("santai",76)+'<p><b>Belum ada ujian hari ini</b><span class="sub" style="font-size:14.5px">Untuk kelas '+esc(me.kelas)+'. Santai dulu, tunggu arahan pengawas.</span></p></div>';
     };
     const dengarSesi=qq=>qq.onSnapshot(snap=>ambil(snap,"A"),e=>{
       // indeks belum dibuat admin: pakai cara lama supaya peserta didik tetap bisa ujian
@@ -396,6 +391,23 @@ function mediaHtml(list){
   let rahasiaSaya=null,fotoUrl=null,fotoDoc=null;
   const ttl=()=>rahasiaSaya&&(rahasiaSaya.tempatLahir||rahasiaSaya.tglLahir)?[rahasiaSaya.tempatLahir,rahasiaSaya.tglLahir].filter(Boolean).join(", "):"";
   const ruangSaya=()=>me.ruangUjian&&me.ruangUjian.periode===Kartu.periode()?{ruang:me.ruangUjian.ruang,nomor:me.ruangUjian.nomor}:{};
+  // ---------- tiket ujian (boarding pass) ----------
+  function tiketHtml(x,i){
+    const on=sekarang()>=JM(x),r=ruangSaya();
+    const soalTx=(x.jumlahPG?x.jumlahPG+" PG":"")+(x.jumlahPG&&x.jumlahEssay?" + ":"")+(x.jumlahEssay?x.jumlahEssay+" essay":"");
+    return `<div class="uj tiket${on?" on":""}"><div class="tk-a">${LT.chipMapel(x.mapel)}<div class="tx"><b>${esc(namaUjian(x))}</b><small>${esc(jadwalTeks(x))}</small>`
+      +`<div class="tk-f"><span><em>Soal</em>${esc(soalTx||"-")}</span>${r.ruang?`<span><em>Ruang</em><i class="tk-v">${esc(r.ruang)}</i></span>`:""}${r.nomor?`<span><em>No. kursi</em><i class="tk-v">${esc(r.nomor)}</i></span>`:""}</div></div></div>`
+      +`<div class="tk-s" aria-hidden="true"></div><div class="tk-b"><div><em>Mulai</em><span class="jm">${jam(JM(x))}</span></div><span class="stt">${on?"Berlangsung":"Terjadwal"}</span>`
+      +(i==null?"":`<button class="btn masuk" data-i="${i}">Masuk</button>`)+`</div></div>`;
+  }
+  // animasi singkat tiket tersobek (≤600 ms) sebelum pindah layar; dilewati bila gerak dikurangi
+  function sobekTiket(x){
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches)return Promise.resolve();
+    const o=document.createElement("div");o.className="tk-ov";o.setAttribute("aria-hidden","true");
+    o.innerHTML=tiketHtml(x);o.querySelector(".tiket").insertAdjacentHTML("afterbegin",LT.lima("semangat",64));
+    document.body.appendChild(o);
+    return new Promise(res=>{requestAnimationFrame(()=>o.classList.add("sobek"));setTimeout(()=>{o.remove();res();},580);});
+  }
   const dataKartu=()=>({...Kartu.dataUjian(me),nis:me.nis,nama:me.nama,nisn:me.nisn,kelas:me.kelas,ttl:ttl(),password:rahasiaSaya?.pw||(rahasiaSaya?.ddmm?"limata"+rahasiaSaya.ddmm:""),foto:fotoDoc?.data||null});
   const fotoRef=()=>db.collection("fotoSiswa").doc(user.uid);
   const taIni=()=>{const d=new Date(),y=d.getUTCFullYear();return d.getUTCMonth()+1>=7?y+"/"+(y+1):(y-1)+"/"+y;};
@@ -546,6 +558,7 @@ function mediaHtml(list){
       const data={nama:me.nama,nisn:me.nisn,kelas:me.kelas,token:tokenInput,status:"mengerjakan",pelanggaran:0,
         jawaban:{},ragu:[],perangkat:dev,mulai:FV.serverTimestamp(),terakhir:FV.serverTimestamp()};
       mulaiLokal=sekarang();await pRef.set(data);
+      await sobekTiket(S);
       lanjut({...data});
     }catch(e){
       joining=false;$("masuk").disabled=false;unsubS?.();unsubS=null;show("vToken");

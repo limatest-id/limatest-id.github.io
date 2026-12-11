@@ -375,7 +375,7 @@ header.appbar button.keluar{display:none}
     try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
     const benar=PG.filter((q,i)=>jaw[i]===q.k).length,nilai=Math.round(benar/PG.length*100);
     $("vUjian").hidden=true;$("atas").hidden=false;$("vMulai").hidden=true;$("vSelesai").hidden=false;scrollTo(0,0);
-    $("sIcon").innerHTML=LT.ik(kunci?"kunci":"centang");$("sIcon").parentElement.classList.toggle("rayakan",!kunci);$("sJudul").textContent=kunci?"Ujian terkunci":otomatis?"Waktu habis":"Latihan selesai";
+    $("sIcon").innerHTML=kunci?LT.lima("sedih",96):LT.ik("centang")+LT.lima("senang",68);$("sIcon").parentElement.classList.toggle("rayakan",!kunci);$("sJudul").textContent=kunci?"Ujian terkunci":otomatis?"Waktu habis":"Latihan selesai";
     $("sTeks").textContent=kunci?`Kamu keluar dari halaman ${pel} kali. Di ujian sungguhan, kamu harus meminta pengawas membuka kunci.`:"Di ujian sungguhan, nilai baru muncul setelah guru menutup sesi.";
     $("sHasil").innerHTML=`<div><b>${nilai}</b><small>Nilai PG</small></div><div><b>${benar}/${PG.length}</b><small>Benar</small></div><div><b>${pel}</b><small>Pelanggaran</small></div>`;
     $("sBahas").innerHTML=PG.map((q,i)=>{const j=jaw[i],ok=j===q.k;return `<div class="rv"><b>${i+1}.</b> ${esc(q.q)}<br>
