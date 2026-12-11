@@ -109,19 +109,19 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
   <div class="card" id="vGate"><p class="sub" id="gateMsg">Memeriksa akun…</p></div>
 
   <section id="vPilih" hidden>
-    <div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><h1 id="halo"></h1>
-    <p class="sub"><span id="tglIni"></span> · Tarik napas dulu, kamu pasti bisa.</p></div>
-    <button class="navb" id="bProfil" type="button"><i class="ic ic-profil" aria-hidden="true"></i> Profil & kartu</button></div>
+    <h1 id="halo"></h1>
+    <p class="sub"><span id="tglIni"></span> · Tarik napas dulu, kamu pasti bisa.</p>
     <a class="latih" href="latihan.html"><i class="ic ic-catat ik" aria-hidden="true"></i><span>Coba latihan ujian dulu<small>10 PG + 3 essay · tidak dinilai</small></span><span class="pn">›</span></a>
     <div class="sesi" id="daftar"></div>
-    <h2 style="font-size:18px;margin:22px 0 2px">Nilai ujian</h2>
-    <p class="sub" style="font-size:13.5px;margin:0 0 8px">Nilai pilihan ganda. Keluar paling lambat 3 minggu setelah ujian.</p>
+  </section>
+
+  <section id="vNilai" hidden>
+    <h1 style="font-size:26px">Nilai ujian</h1>
+    <p class="sub">Nilai pilihan ganda. Keluar paling lambat 3 minggu setelah ujian.</p>
     <div class="sesi" id="riwayat"><p class="sub">Belum ada nilai.</p></div>
-    <div class="link" id="linkBox" hidden><span id="linkInfo" style="flex:1">Hubungkan akun belajar.id agar bisa login tanpa mengetik NISN.</span><button class="btn ghost" id="linkBtn" type="button" style="width:auto;padding:9px 14px;font-size:14px">Hubungkan belajar.id</button></div>
   </section>
 
   <section id="vProfil" hidden>
-    <button class="navb" id="bProfilTutup" type="button" style="margin-bottom:12px">← Kembali ke daftar ujian</button>
     <div class="card">
       <h1 style="font-size:24px">Profil peserta didik</h1>
       <table class="prof" id="pData"></table>
@@ -138,6 +138,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
       <div class="kp-wrap"><div id="pKartu"></div></div>
       <button class="btn" id="pCetak" type="button" style="margin-top:12px"><i class="ic ic-cetak" aria-hidden="true"></i> Cetak / simpan PDF</button>
     </div>
+    <div class="link" id="linkBox" hidden style="margin:0 0 14px"><span id="linkInfo" style="flex:1">Hubungkan akun belajar.id agar bisa login tanpa mengetik NISN.</span><button class="btn ghost" id="linkBtn" type="button" style="width:auto;padding:9px 14px;font-size:14px">Hubungkan belajar.id</button></div>
   </section>
 
   <section id="vToken" class="card" hidden>
@@ -319,13 +320,23 @@ function mediaHtml(list){
   const ANDROID=(()=>{const ua=navigator.userAgent;return /Android/i.test(ua)||navigator.userAgentData?.platform==="Android"||(/Linux/.test(ua)&&navigator.maxTouchPoints>1&&!/CrOS/.test(ua));})();
   // Android wajib memakai aplikasi Limatest; komputer dan iPhone tetap boleh lewat browser.
   const SARAN_APP=ANDROID&&!APP,WAJIB_APP=SARAN_APP;
-  const VIEWS=["vGate","vPilih","vProfil","vToken","vTunggu","vInfo"];
+  const VIEWS=["vGate","vPilih","vNilai","vProfil","vToken","vTunggu","vInfo"];
+  // ---------- navigasi bawah siswa: hanya di Beranda, Nilai, Profil; hilang sejak masuk ujian ----------
+  const TAB_NAV={vPilih:"beranda",vNilai:"nilai",vProfil:"profil"};
+  const navSiswa=document.createElement("nav");navSiswa.className="lt-nav";navSiswa.setAttribute("aria-label","Menu siswa");navSiswa.hidden=true;
+  navSiswa.innerHTML=[["beranda","rumah","Beranda"],["latihan","catat","Latihan"],["nilai","nilai","Nilai"],["profil","profil","Profil"]]
+    .map(([h,i,t])=>`<a href="${h==="latihan"?"latihan.html":"#"+h}" data-h="${h}">${LT.ik(i)}<span>${t}</span></a>`).join("");
+  document.body.appendChild(navSiswa);
+  const aturNav=v=>{const tab=TAB_NAV[v]||null;navSiswa.hidden=!tab;document.body.classList.toggle("lt-ada-nav",!!tab);
+    navSiswa.querySelectorAll("a").forEach(a=>{const on=a.dataset.h===tab;a.classList.toggle("on",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});};
+  navSiswa.onclick=e=>{const a=e.target.closest("a[data-h]");if(!a||a.dataset.h==="latihan")return;e.preventDefault();
+    if(a.dataset.h==="beranda")show("vPilih");else if(a.dataset.h==="nilai")show("vNilai");else bukaProfil();scrollTo(0,0);};
   $("napas").innerHTML=LT.nelita("tenang",78);
   {const ua=navigator.userAgent,sentuh=navigator.maxTouchPoints>1;
    const android=/Android/i.test(ua)||(navigator.userAgentData?.platform==="Android")||(/Linux/.test(ua)&&sentuh&&!/CrOS/.test(ua));
    const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&sentuh);
    $("pinAndroid").hidden=true;$("pinIos").hidden=!ios;}
-  const show=v=>{if(v!=="vPilih")document.querySelector(".nelita-sapa")?.remove();VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;};
+  const show=v=>{if(v!=="vPilih")document.querySelector(".nelita-sapa")?.remove();VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;aturNav(v);};
   const IKON={"🏁":"bendera","✅":"centang","🔒":"kunci","📱":"hp","⚠️":"awas","⏰":"bendera"};
   const SEDIH=["📱","⚠️","🔒"];
   const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").innerHTML=SEDIH.includes(icon)?LT.nelita(icon==="📱"?"bingung":"kaget",110):(IKON[icon]?LT.ik(IKON[icon]):"")+(icon==="✅"?LT.nelita("senang",68)+'<span class="cap">TERKIRIM</span>':"");$("vInfo").classList.toggle("rayakan",icon==="✅");$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
@@ -416,7 +427,7 @@ function mediaHtml(list){
   const taIni=()=>{const d=new Date(),y=d.getUTCFullYear();return d.getUTCMonth()+1>=7?y+"/"+(y+1):(y-1)+"/"+y;};
   function infoFoto(){
     const ada=!!fotoDoc?.data,bisa=fotoDoc?.ta!==taIni();
-    $("pFotoBtn").textContent=ada?LT.ik("kamera")+" Ganti pas foto":LT.ik("kamera")+" Unggah pas foto";
+    $("pFotoBtn").innerHTML=LT.ik("kamera")+(ada?" Ganti pas foto":" Unggah pas foto");
     $("pFotoBtn").style.opacity=bisa?"":".5";$("pFotoBtn").style.pointerEvents=bisa?"":"none";
     $("pFotoInfo").textContent=bisa?`Foto bisa diunggah sekali setiap tahun ajaran (${taIni()}). Pilih foto terbaikmu.`:`Foto tahun ajaran ${taIni()} sudah diunggah. Bisa diganti lagi tahun ajaran berikutnya.`;
   }
@@ -433,8 +444,6 @@ function mediaHtml(list){
   // potong 3:4 di tengah, kecilkan, kompres JPEG sampai ≤ 25 KB
   const kompresFoto=f=>Kartu.kompres(f);
   const kartuSaya=d=>{const draf=!d.ruang||!d.nomor;$("pDraf").hidden=!draf;return Kartu.kartuUjian(d,{jenis:"ASTS",tanggal:Kartu.tglHariIni(),kota:"Tangerang"});};
-  $("bProfil").onclick=bukaProfil;
-  $("bProfilTutup").onclick=()=>{$("pFoto").value="";show("vPilih");};
   $("pFoto").onchange=async()=>{
     const f=$("pFoto").files[0];$("pFoto").value="";if(!f)return;
     try{
@@ -594,7 +603,7 @@ function mediaHtml(list){
     // gabungkan jawaban yang tersimpan di HP tapi belum terkirim
     try{const l=JSON.parse(localStorage.getItem(kunciLokal())||"null");if(l&&p.status!=="essay"){jaw={...jaw,...l.jaw};ragu=new Set(l.ragu||[...ragu]);}}catch(e){}
     dengarPeserta();
-    $("ovMulai").hidden=false;
+    aturNav(null);$("ovMulai").hidden=false;
   }
   function dengarPeserta(){
     unsubP?.();
@@ -628,7 +637,7 @@ function mediaHtml(list){
     try{wake=await navigator.wakeLock?.request("screen");}catch(e){}
     // hemat kuota: perangkat sudah tercatat saat masuk; tulis ulang hanya bila HP direset pengawas
     if(P?.perangkat!==dev){try{await pRef.update({perangkat:dev,terakhir:FV.serverTimestamp()});P.perangkat=dev;}catch(e){}}
-    $("pre").hidden=true;$("vUjian").hidden=false;$("uMapel").textContent=S.mapel;$("uMp").innerHTML=LT.chipMapel(S.mapel,true);$("bEss").hidden=!soal?.essay?.length;
+    aturNav(null);$("pre").hidden=true;$("vUjian").hidden=false;$("uMapel").textContent=S.mapel;$("uMp").innerHTML=LT.chipMapel(S.mapel,true);$("bEss").hidden=!soal?.essay?.length;
     history.pushState({u:1},"");aktif=true;lastV=sekarang();cekJaringan();
     $("uMapel").textContent=namaUjian(S);$("essNote").textContent=isUH()?"Ketik jawaban di kotak bawah tiap soal. Jawaban tersimpan otomatis.":"Tulis jawaban di lembar kertas. Tetap di halaman ini sampai selesai.";
     $("ovEssNote").textContent=isUH()?"Essay dijawab setelah jawaban PG dikirim.":"Tulis jawabannya di lembar jawaban kertas.";
