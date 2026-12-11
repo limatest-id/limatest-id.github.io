@@ -320,7 +320,7 @@ function mediaHtml(list){
   // Android wajib memakai aplikasi Limatest; komputer dan iPhone tetap boleh lewat browser.
   const SARAN_APP=ANDROID&&!APP,WAJIB_APP=SARAN_APP;
   const VIEWS=["vGate","vPilih","vProfil","vToken","vTunggu","vInfo"];
-  $("napas").innerHTML=LT.lima("tenang",78);
+  $("napas").innerHTML=LT.nelita("tenang",78);
   {const ua=navigator.userAgent,sentuh=navigator.maxTouchPoints>1;
    const android=/Android/i.test(ua)||(navigator.userAgentData?.platform==="Android")||(/Linux/.test(ua)&&sentuh&&!/CrOS/.test(ua));
    const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&sentuh);
@@ -328,7 +328,7 @@ function mediaHtml(list){
   const show=v=>{VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;};
   const IKON={"🏁":"bendera","✅":"centang","🔒":"kunci","📱":"hp","⚠️":"awas","⏰":"bendera"};
   const SEDIH=["📱","⚠️","🔒"];
-  const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").innerHTML=SEDIH.includes(icon)?LT.lima("sedih",96):(IKON[icon]?LT.ik(IKON[icon]):"")+(icon==="✅"?LT.lima("senang",68)+'<span class="cap">TERKIRIM</span>':"");$("vInfo").classList.toggle("rayakan",icon==="✅");$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
+  const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").innerHTML=SEDIH.includes(icon)?LT.nelita("sedih",96):(IKON[icon]?LT.ik(IKON[icon]):"")+(icon==="✅"?LT.nelita("senang",68)+'<span class="cap">TERKIRIM</span>':"");$("vInfo").classList.toggle("rayakan",icon==="✅");$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
     $("iLk").hidden=$("iRing").hidden=!ringkas;
     if(ringkas)$("iRing").innerHTML=`<div><small>Dikirim pukul</small><b>${jam(sekarang())}</b></div><div><small>Soal PG dijawab</small><b>${ringkas.dijawab} / ${ringkas.total}</b></div><div><small>Ditandai ragu</small><b>${ringkas.ragu??0} soal</b></div>${ringkas.menit?`<div><small>Lama mengerjakan</small><b>${ringkas.menit} menit</b></div>`:""}`;
     show("vInfo");};
@@ -379,7 +379,7 @@ function mediaHtml(list){
       const gab=new Map();[...src.A,...src.B].forEach(x=>gab.set(x.id,x));
       sesiList=[...gab.values()].filter(x=>x.status!=="selesai"&&JS(x)>sekarang()&&(!x.agama||x.agama===me.agama));sesiList.sort((a,b)=>JM(a)-JM(b));
       $("daftar").innerHTML=sesiList.length?sesiList.map((x,i)=>tiketHtml(x,i)).join("")
-        :'<div class="card kosong">'+LT.lima("santai",76)+'<p><b>Belum ada ujian hari ini</b><span class="sub" style="font-size:14.5px">Untuk kelas '+esc(me.kelas)+'. Santai dulu, tunggu arahan pengawas.</span></p></div>';
+        :'<div class="card kosong">'+LT.nelita("santai",76)+'<p><b>Belum ada ujian hari ini</b><span class="sub" style="font-size:14.5px">Untuk kelas '+esc(me.kelas)+'. Santai dulu, tunggu arahan pengawas.</span></p></div>';
     };
     const dengarSesi=qq=>qq.onSnapshot(snap=>ambil(snap,"A"),e=>{
       // indeks belum dibuat admin: pakai cara lama supaya peserta didik tetap bisa ujian
@@ -404,7 +404,7 @@ function mediaHtml(list){
   function sobekTiket(x){
     if(matchMedia("(prefers-reduced-motion: reduce)").matches)return Promise.resolve();
     const o=document.createElement("div");o.className="tk-ov";o.setAttribute("aria-hidden","true");
-    o.innerHTML=tiketHtml(x);o.querySelector(".tiket").insertAdjacentHTML("afterbegin",LT.lima("semangat",64));
+    o.innerHTML=tiketHtml(x);o.querySelector(".tiket").insertAdjacentHTML("afterbegin",LT.nelita("semangat",64));
     document.body.appendChild(o);
     return new Promise(res=>{requestAnimationFrame(()=>o.classList.add("sobek"));setTimeout(()=>{o.remove();res();},580);});
   }
