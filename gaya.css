@@ -125,6 +125,14 @@ header.appbar .tt b .lt-merk{display:inline-block!important;margin-right:6px;fon
 .ic-grup{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8'/%3E%3C/svg%3E")}
 .ic-lonceng{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 21a1.9 1.9 0 0 0 3.4 0'/%3E%3Cpath d='M3.3 15.3A1 1 0 0 0 4 17h16a1 1 0 0 0 .7-1.7C19.4 14 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.4 6-2.7 7.3'/%3E%3C/svg%3E")}
 .ic-senyap{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 21a1.9 1.9 0 0 0 3.4 0M17 17H4a1 1 0 0 1-.7-1.7C4.6 14 6 12.5 6 8a6 6 0 0 1 .3-1.8M8.7 3.2A6 6 0 0 1 18 8c0 2.3.3 3.9.8 5M2 2l20 20'/%3E%3C/svg%3E")}
+.ic-hitung{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='2' width='16' height='20' rx='2'/%3E%3Cpath d='M8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01'/%3E%3C/svg%3E")}
+.ic-daun{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z'/%3E%3Cpath d='M2 21c0-3 1.9-5.4 5.2-6.1C9.5 14.5 12 13 13 12'/%3E%3C/svg%3E")}
+.ic-dunia{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20'/%3E%3C/svg%3E")}
+.ic-bahasa{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6'/%3E%3C/svg%3E")}
+.ic-laptop{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='12' rx='2'/%3E%3Cpath d='M2 20h20'/%3E%3C/svg%3E")}
+.ic-hati{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z'/%3E%3C/svg%3E")}
+.ic-aktif{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-2.5a2 2 0 0 0-1.9 1.5l-2.4 8.4a.3.3 0 0 1-.5 0L9.2 2.2a.3.3 0 0 0-.5 0l-2.3 8.3A2 2 0 0 1 4.5 12H2'/%3E%3C/svg%3E")}
+.ic-palet{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='13.5' cy='6.5' r='.5'/%3E%3Ccircle cx='17.5' cy='10.5' r='.5'/%3E%3Ccircle cx='8.5' cy='7.5' r='.5'/%3E%3Ccircle cx='6.5' cy='12.5' r='.5'/%3E%3Cpath d='M12 2a10 10 0 0 0 0 20 1.7 1.7 0 0 0 1.7-1.7c0-.4-.2-.8-.4-1.1a1.6 1.6 0 0 1 1.3-2.7h2A5.6 5.6 0 0 0 22 11c0-5-4.5-9-10-9Z'/%3E%3C/svg%3E")}
 .ic-menu{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E")}
 
 
@@ -180,3 +188,26 @@ a.latih{border-width:2px;box-shadow:0 3px 0 var(--alas-butter)}
 .grid button:active{transform:translateY(2px);box-shadow:none}
 @media print{.btn,.go,.ghost,.step,a.latih{box-shadow:none!important}}
 .nav .btn{white-space:nowrap;padding-left:8px!important;padding-right:8px!important}
+
+/* warna & ikon per mapel (LT.chipMapel) */
+.mp{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--mpb,#FDF7E2);color:var(--mpi,#4D3C0C)}
+.mp .ic{width:22px;height:22px}
+.mp.kecil{width:34px;height:34px;border-radius:10px}.mp.kecil .ic{width:18px;height:18px}
+
+/* cap "TERKIRIM" di layar selesai */
+@keyframes lt-cap{0%{opacity:0;transform:rotate(-14deg) scale(2.4)}70%{opacity:1;transform:rotate(-14deg) scale(.92)}100%{opacity:1;transform:rotate(-14deg) scale(1)}}
+.cap{position:absolute;left:58px;top:-4px;padding:3px 10px;border:3px solid #C0392B;border-radius:8px;color:#C0392B;font-weight:900;font-size:15px;letter-spacing:.12em;background:rgba(255,255,255,.75);white-space:nowrap;animation:lt-cap .45s cubic-bezier(.3,1.5,.6,1) .55s both;pointer-events:none}
+
+/* ruang tunggu: lingkaran napas 4-4-4 */
+@keyframes lt-napas{0%{transform:scale(.55)}33%{transform:scale(1)}66%{transform:scale(1)}100%{transform:scale(.55)}}
+@keyframes lt-napas-t{0%,30%{opacity:1}33.3%,100%{opacity:0}}
+.napas{position:relative;width:150px;height:150px;margin:6px auto 14px;display:grid;place-items:center}
+.napas::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#DCEBFB 0 55%,#EAF2FD 56% 100%);animation:lt-napas 12s ease-in-out infinite}
+.napas::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed #BCD3F3}
+.napas-t{position:relative;height:22px;font-weight:800;color:var(--blue-d)}
+.napas-t span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;opacity:0;animation:lt-napas-t 12s infinite}
+.napas-t span:nth-child(2){animation-delay:4s}.napas-t span:nth-child(3){animation-delay:8s}
+@media (prefers-reduced-motion:reduce){.napas::before{transform:scale(.8)}.napas-t span:first-child{opacity:1}}
+.napas-t{margin-bottom:16px}
+.uj .masuk{text-align:center}
+@media(max-width:600px){.uj .btn.masuk{flex:1 1 100%}}

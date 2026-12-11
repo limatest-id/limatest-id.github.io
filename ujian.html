@@ -195,7 +195,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
   </section>
 
   <section id="vTunggu" class="card wait" hidden>
-    <div><div class="langkah" data-n="1"></div><div class="dot"></div><h1 style="font-size:24px">Ruang tunggu</h1><p class="sub" id="tungguInfo">Halaman lanjut otomatis saat jam ujian tiba.</p></div>
+    <div><div class="langkah" data-n="1"></div><div class="napas" aria-hidden="true"></div><div class="napas-t" aria-hidden="true"><span>Tarik napas...</span><span>Tahan...</span><span>Hembuskan pelan...</span></div><h1 style="font-size:24px">Ruang tunggu</h1><p class="sub" id="tungguInfo">Halaman lanjut otomatis saat jam ujian tiba.</p></div>
   </section>
 
   <section id="vInfo" class="card wait" hidden>
@@ -207,7 +207,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 <div id="vUjian" hidden>
   <div class="bar">
     <img class="uf" id="uFoto" alt="Foto peserta" hidden><span class="uf ufk" id="uFotoK" hidden></span>
-    <div class="m"><b id="uMapel"></b><span id="uProg"></span></div>
+    <span id="uMp"></span><div class="m"><b id="uMapel"></b><span id="uProg"></span></div>
     <div class="t" id="timer">--:--</div>
     <button class="navb" id="bEss" hidden aria-label="Soal essay"><i class="ic ic-catat" aria-hidden="true"></i> Essay</button>
     <button class="navb" id="bGrid" aria-label="Daftar soal"><i class="ic ic-menu" aria-hidden="true"></i> No.</button>
@@ -332,13 +332,13 @@ function mediaHtml(list){
    $("pinAndroid").hidden=true;$("pinIos").hidden=!ios;}
   const show=v=>{VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;};
   const IKON={"🏁":"bendera","✅":"centang","🔒":"kunci","📱":"hp","⚠️":"awas","⏰":"bendera"};
-  const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").innerHTML=IKON[icon]?LT.ik(IKON[icon]):"";$("vInfo").classList.toggle("rayakan",icon==="✅");$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
+  const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").innerHTML=(IKON[icon]?LT.ik(IKON[icon]):"")+(icon==="✅"?'<span class="cap">TERKIRIM</span>':"");$("vInfo").classList.toggle("rayakan",icon==="✅");$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
     $("iLk").hidden=$("iRing").hidden=!ringkas;
-    if(ringkas)$("iRing").innerHTML=`<div><small>Dikirim pukul</small><b>${jam(sekarang())}</b></div><div><small>Soal PG dijawab</small><b>${ringkas.dijawab} / ${ringkas.total}</b></div>`;
+    if(ringkas)$("iRing").innerHTML=`<div><small>Dikirim pukul</small><b>${jam(sekarang())}</b></div><div><small>Soal PG dijawab</small><b>${ringkas.dijawab} / ${ringkas.total}</b></div><div><small>Ditandai ragu</small><b>${ringkas.ragu??0} soal</b></div>${ringkas.menit?`<div><small>Lama mengerjakan</small><b>${ringkas.menit} menit</b></div>`:""}`;
     show("vInfo");};
   const isUH=()=>S?.jenis==="UH";
   const namaUjian=x=>(x.jenis==="UH"?(x.judul||"Ulangan Harian")+" · ":"")+x.mapel;
-  const ringkasan=()=>({dijawab:Object.keys(jaw).length,total:order.length});
+  const ringkasan=()=>{const m0=P?.mulai?.toMillis?.()||mulaiLokal;return {dijawab:Object.keys(jaw).length,total:order.length,ragu:ragu.size,menit:m0?Math.max(1,Math.round((sekarang()-m0)/60000)):null};};
   const JM=x=>x.jadwalMulai?.toMillis?.()??0, JS=x=>x.jadwalSelesai?.toMillis?.()??0, AWAL=15*60000;
   const jam=ms=>new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
   const tglPjg=ms=>new Date(ms).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"});
@@ -383,7 +383,7 @@ function mediaHtml(list){
       const gab=new Map();[...src.A,...src.B].forEach(x=>gab.set(x.id,x));
       sesiList=[...gab.values()].filter(x=>x.status!=="selesai"&&JS(x)>sekarang()&&(!x.agama||x.agama===me.agama));sesiList.sort((a,b)=>JM(a)-JM(b));
       const st=x=>sekarang()>=JM(x)?["on","Berlangsung"]:["","Terjadwal"];
-      $("daftar").innerHTML=sesiList.length?sesiList.map((x,i)=>{const [k,t]=st(x);return `<div class="uj ${k}"><div class="tx"><b>${esc(namaUjian(x))}</b><small>${esc(jadwalTeks(x))} · ${x.jumlahPG} soal PG${x.jumlahEssay?" + "+x.jumlahEssay+" essay":""}</small><br><span class="stt">${t}</span></div><button class="btn masuk" data-i="${i}">Masuk</button></div>`;}).join("")
+      $("daftar").innerHTML=sesiList.length?sesiList.map((x,i)=>{const [k,t]=st(x);return `<div class="uj ${k}">${LT.chipMapel(x.mapel)}<div class="tx"><b>${esc(namaUjian(x))}</b><small>${esc(jadwalTeks(x))} · ${x.jumlahPG} soal PG${x.jumlahEssay?" + "+x.jumlahEssay+" essay":""}</small><br><span class="stt">${t}</span></div><button class="btn masuk" data-i="${i}">Masuk</button></div>`;}).join("")
         :'<div class="card"><p class="sub" style="margin:0">Belum ada ujian hari ini untuk kelas '+esc(me.kelas)+'. Tunggu arahan pengawas.</p></div>';
     };
     const dengarSesi=qq=>qq.onSnapshot(snap=>ambil(snap,"A"),e=>{
@@ -436,7 +436,7 @@ function mediaHtml(list){
   function muatNilai(){
     db.collection("hasil").where("uid","==",user.uid).where("terbuka","==",true).onSnapshot(snap=>{
       const r=[];snap.forEach(d=>r.push(d.data()));r.sort((a,b)=>(b.tanggal?.toMillis?.()||0)-(a.tanggal?.toMillis?.()||0));
-      $("riwayat").innerHTML=r.length?r.map(x=>`<div class="card" style="margin:0;display:flex;align-items:center;gap:12px"><div style="flex:1"><b>${esc((x.jenis==="UH"?(x.judul||"UH")+" · ":"")+x.mapel)}</b><br><small style="color:var(--muted)">${esc(x.periode)}${x.jumlahPG?` · pilihan ganda ${x.jumlahBenar}/${x.jumlahPG} benar`:""}${x.skorEssay!=null?` · essay ${x.skorEssay}/${x.maksEssay}`:""}${x.tanpaEssay?` · <b style="color:#9A5B00">nilai pilihan ganda saja, belum termasuk essay</b>`:""}</small></div><b style="font-size:28px">${esc(x.nilai)}</b></div>`).join(""):'<p class="sub">Belum ada nilai.</p>';
+      $("riwayat").innerHTML=r.length?r.map(x=>`<div class="card" style="margin:0;display:flex;align-items:center;gap:12px">${LT.chipMapel(x.mapel)}<div style="flex:1"><b>${esc((x.jenis==="UH"?(x.judul||"UH")+" · ":"")+x.mapel)}</b><br><small style="color:var(--muted)">${esc(x.periode)}${x.jumlahPG?` · pilihan ganda ${x.jumlahBenar}/${x.jumlahPG} benar`:""}${x.skorEssay!=null?` · essay ${x.skorEssay}/${x.maksEssay}`:""}${x.tanpaEssay?` · <b style="color:#9A5B00">nilai pilihan ganda saja, belum termasuk essay</b>`:""}</small></div><b style="font-size:28px">${esc(x.nilai)}</b></div>`).join(""):'<p class="sub">Belum ada nilai.</p>';
     },()=>{});
   }
   $("daftar").onclick=async e=>{
@@ -612,7 +612,7 @@ function mediaHtml(list){
     try{wake=await navigator.wakeLock?.request("screen");}catch(e){}
     // hemat kuota: perangkat sudah tercatat saat masuk; tulis ulang hanya bila HP direset pengawas
     if(P?.perangkat!==dev){try{await pRef.update({perangkat:dev,terakhir:FV.serverTimestamp()});P.perangkat=dev;}catch(e){}}
-    $("pre").hidden=true;$("vUjian").hidden=false;$("uMapel").textContent=S.mapel;$("bEss").hidden=!soal?.essay?.length;
+    $("pre").hidden=true;$("vUjian").hidden=false;$("uMapel").textContent=S.mapel;$("uMp").innerHTML=LT.chipMapel(S.mapel,true);$("bEss").hidden=!soal?.essay?.length;
     history.pushState({u:1},"");aktif=true;lastV=sekarang();cekJaringan();
     $("uMapel").textContent=namaUjian(S);$("essNote").textContent=isUH()?"Ketik jawaban di kotak bawah tiap soal. Jawaban tersimpan otomatis.":"Tulis jawaban di lembar kertas. Tetap di halaman ini sampai selesai.";
     $("ovEssNote").textContent=isUH()?"Essay dijawab setelah jawaban PG dikirim.":"Tulis jawabannya di lembar jawaban kertas.";

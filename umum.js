@@ -67,8 +67,16 @@
     return new Date(ms).toLocaleDateString("id-ID",{day:"numeric",month:"short"})+" "+new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});}
   // salam sesuai jam di HP: pagi < 11.00, siang < 15.00, sore < 18.30, malam
   function salam(){const d=new Date(),m=d.getHours()*60+d.getMinutes();return "Selamat "+(m<660?"pagi":m<900?"siang":m<1110?"sore":"malam");}
+  // warna pastel & ikon tiap mapel, dicocokkan dari nama mapel
+  const MAPEL=[[/matematika|mtk/i,"#DCEBFB","#1D4F91","hitung"],[/\bipa\b|ilmu pengetahuan alam|sains/i,"#D9F2E6","#17603F","daun"],
+    [/\bips\b|ilmu pengetahuan sosial/i,"#F3E7D3","#6B4A12","dunia"],[/inggris/i,"#E9E3F8","#4A3A8C","bahasa"],
+    [/indonesia/i,"#FBE1E8","#8A2E4C","buku"],[/sunda|jawa|daerah/i,"#FDE3D6","#8A3B1E","bahasa"],[/informatika|tik/i,"#D6F1F4","#155E68","laptop"],
+    [/agama|pabp|pai\b|islam|kristen|katolik|hindu|buddha|budha|konghucu/i,"#FDF3C8","#6B5A1E","hati"],
+    [/pancasila|pkn|ppkn/i,"#FDE3D6","#8A3B1E","bendera"],[/pjok|olahraga|jasmani/i,"#E2F3D3","#3D6514","aktif"],[/seni|prakarya|budaya/i,"#F7E1F2","#7A2A6A","palet"]];
+  function chipMapel(nama,kecil){const m=MAPEL.find(x=>x[0].test(String(nama||"")))||[0,"#FDF7E2","#4D3C0C","catat"];
+    return '<span class="mp'+(kecil?" kecil":"")+'" style="--mpb:'+m[1]+';--mpi:'+m[2]+'" aria-hidden="true">'+ik(m[3])+'</span>';}
   const ik=n=>'<i class="ic ic-'+n+'" aria-hidden="true"></i>';   // ikon SVG (lihat gaya.css)
-  window.LT={konfirmasi,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
+  window.LT={konfirmasi,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
   // putaran memuat selama teks "Memeriksa akun..." tampil; hilang begitu teksnya diganti
   function memuat(){const g=document.getElementById("gateMsg");if(!g||!/Memeriksa/.test(g.textContent))return;
