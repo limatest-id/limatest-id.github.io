@@ -308,7 +308,7 @@ body.lt-guru .card{padding:14px}
 .lt-nav a{flex:1;max-width:130px;min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px;color:var(--muted);font-size:.72rem;font-weight:600;line-height:1.15;text-align:center;text-decoration:none}
 .lt-nav a .ic{width:22px;height:22px}
 .lt-nav a.on{color:var(--blue-d);background:var(--field);font-weight:800}
-body.lt-ada-nav header.appbar a[href="beranda.html"]{display:none}
+body.lt-ada-nav header.appbar a[href="beranda.html"],body.lt-ada-nav header.appbar a[href="sesi.html"]{display:none}
 body.lt-ada-nav .lt-kaki{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 /* di HP: nav disembunyikan saat mengetik supaya tidak menutupi isian */
 @media(pointer:coarse){body.lt-ada-nav:has(input:not([type=checkbox]):not([type=radio]):not([type=file]):focus,textarea:focus) .lt-nav{display:none}}
