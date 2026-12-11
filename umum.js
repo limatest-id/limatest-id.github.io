@@ -78,18 +78,18 @@
   const ik=n=>'<i class="ic ic-'+n+'" aria-hidden="true"></i>';   // ikon SVG (lihat gaya.css)
   // maskot "Lima": angka 5 gendut berwarna butter, garis biru tua. Ekspresi: senang, semangat, tenang, santai, sedih.
   // Badan = garis tengah angka 5 digambar dua kali (biru tebal lalu butter lebih tipis) + perut bulat terisi.
-  const LIMA_GARIS="M66 15H38L35.5 40C47 33 74 35 74 58C74 80 49 88 31 77";
-  const LIMA_BADAN='<path d="'+LIMA_GARIS+'" stroke-width="31"/><ellipse cx="53" cy="59" rx="18" ry="17" fill="#163E7A"/><path d="'+LIMA_GARIS+'" stroke="#F5E2A0" stroke-width="24"/><ellipse cx="53" cy="59" rx="15" ry="14" fill="#F5E2A0" stroke="none"/><path d="M41 15h18" stroke="#fff" stroke-width="3" opacity=".8"/>';
+  const LIMA_GARIS="M36.5 30L35.5 48C47 41 75 43 75 65C75 85 50 93 32 82",LIMA_KEPALA="M40 18H71";
+  const LIMA_BADAN='<path d="'+LIMA_GARIS+'" stroke-width="31"/><path d="'+LIMA_KEPALA+'" stroke-width="37"/><ellipse cx="54" cy="66" rx="18" ry="17" fill="#163E7A"/><path d="'+LIMA_GARIS+'" stroke="#F5E2A0" stroke-width="24"/><path d="'+LIMA_KEPALA+'" stroke="#F5E2A0" stroke-width="30"/><ellipse cx="54" cy="66" rx="15" ry="14" fill="#F5E2A0" stroke="none"/><path d="M79 60q2 6-1 12" stroke="#fff" stroke-width="3" opacity=".8"/>';
   const LIMA_WAJAH={
     senang:'<path d="M37 52q4-5 8 0M55 52q4-5 8 0"/><path d="M42 59q8 9 16 0z" fill="#163E7A"/>',
-    semangat:'<circle cx="41" cy="51" r="3.6" fill="#163E7A" stroke="none"/><circle cx="59" cy="51" r="3.6" fill="#163E7A" stroke="none"/><circle cx="42.3" cy="49.7" r="1.2" fill="#fff" stroke="none"/><circle cx="60.3" cy="49.7" r="1.2" fill="#fff" stroke="none"/><path d="M41 58h18q0 10-9 10t-9-10z" fill="#163E7A"/><path d="M45.5 64.6q4.5-3 9 0" stroke="#F49FB0" stroke-width="2.4"/><path d="M86 14l4-5M91 22l6-2M79 9l0-6" stroke-width="2.6"/>',
+    semangat:'<circle cx="41" cy="51" r="3.6" fill="#163E7A" stroke="none"/><circle cx="59" cy="51" r="3.6" fill="#163E7A" stroke="none"/><circle cx="42.3" cy="49.7" r="1.2" fill="#fff" stroke="none"/><circle cx="60.3" cy="49.7" r="1.2" fill="#fff" stroke="none"/><path d="M41 58h18q0 10-9 10t-9-10z" fill="#163E7A"/><path d="M45.5 64.6q4.5-3 9 0" stroke="#F49FB0" stroke-width="2.4"/><path d="M96 36l7-7M100 46l9-1M90 29l-1-9" stroke-width="4"/>',
     tenang:'<path d="M37 51q4 4 8 0M55 51q4 4 8 0"/><path d="M45 60q5 4 10 0"/>',
     santai:'<circle cx="41" cy="52" r="3" fill="#163E7A" stroke="none"/><path d="M55 52h8"/><path d="M44 60q6 5 12 0"/>',
     sedih:'<path d="M36 46l7-2.5M64 46l-7-2.5"/><circle cx="41" cy="52" r="3" fill="#163E7A" stroke="none"/><circle cx="59" cy="52" r="3" fill="#163E7A" stroke="none"/><path d="M45 64q5-4 10 0"/><path d="M63 57q-2.5 4 0 5.5t0-5.5z" fill="#9CCBF0" stroke="#4A86C8" stroke-width="1.5"/>'
   };
   function lima(ekspresi="senang",ukuran=72){
     const e=LIMA_WAJAH[ekspresi]?ekspresi:"senang",pipi=e==="sedih"?"":'<ellipse cx="33.5" cy="60" rx="4.5" ry="3" fill="#F49FB0" opacity=".7" stroke="none"/><ellipse cx="66.5" cy="60" rx="4.5" ry="3" fill="#F49FB0" opacity=".7" stroke="none"/>';
-    return '<span class="lima lima-'+e+'" aria-hidden="true" style="--lima:'+(+ukuran||72)+'px"><svg viewBox="0 0 100 100" fill="none" stroke="#163E7A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+LIMA_BADAN+'<g transform="translate(53 59) scale(.82) translate(-50 -56)">'+pipi+LIMA_WAJAH[e]+'</g></svg></span>';
+    return '<span class="lima lima-'+e+'" aria-hidden="true" style="--lima:'+(+ukuran||72)+'px"><svg viewBox="-2 -2 106 106" fill="none" stroke="#163E7A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+LIMA_BADAN+'<g stroke-width="4.4" transform="translate(55 19) scale(.66) translate(-50 -56)">'+pipi+LIMA_WAJAH[e]+'</g></svg></span>';
   }
   window.LT={konfirmasi,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
