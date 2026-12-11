@@ -142,7 +142,23 @@
     return '<span class="nelita nelita-'+e+'" aria-hidden="true" style="--nelita:'+(+ukuran||72)+'px"><svg viewBox="0 0 100 100" fill="none" stroke="#163E7A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+NELITA_BADAN
       +'<g stroke-width="3" transform="translate(50.7 25.5) rotate(-5) scale(1.15) translate(-50 -56)">'+pipi+NELITA_WAJAH[e]+'</g>'+(e==="senang"||e==="semangat"?NELITA_KILAU:"")+'</svg></span>';
   }
-  window.LT={konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,lima:nelita,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
+  // Nelita muncul di pojok bawah dengan balon percakapan; pesan berganti satu per satu, lalu pamit sendiri.
+  // daftar: [[ekspresi, teks], ...]. Ketuk Nelita atau tombol x untuk menutup.
+  function nelitaSapa(daftar,jeda=2600){
+    document.querySelector(".nelita-sapa")?.remove();
+    const w=document.createElement("div");w.className="nelita-sapa";w.setAttribute("role","status");w.setAttribute("aria-live","polite");
+    w.innerHTML='<div class="ns-balon"><button type="button" class="ns-tutup" aria-label="Tutup">×</button><p></p></div><div class="ns-tokoh"></div>';
+    document.body.appendChild(w);
+    let i=0,t=null;const p=w.querySelector("p"),tokoh=w.querySelector(".ns-tokoh");
+    const luar=e=>{if(!w.contains(e.target))tutup();};
+    const tutup=()=>{clearTimeout(t);document.removeEventListener("pointerdown",luar,true);w.classList.add("pamit");setTimeout(()=>w.remove(),260);};
+    document.addEventListener("pointerdown",luar,true);
+    const tampil=()=>{const [e,teks]=daftar[i];tokoh.innerHTML=nelita(e,78);p.textContent=teks;p.classList.remove("ganti");void p.offsetWidth;p.classList.add("ganti");
+      t=setTimeout(()=>{i++;if(i<daftar.length)tampil();else tutup();},i<daftar.length-1?jeda:jeda*2);};
+    w.querySelector(".ns-tutup").onclick=tutup;tokoh.onclick=tutup;
+    tampil();
+  }
+  window.LT={konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,lima:nelita,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
   // putaran memuat selama teks "Memeriksa akun..." tampil; hilang begitu teksnya diganti
   function memuat(){const g=document.getElementById("gateMsg");if(!g||!/Memeriksa/.test(g.textContent))return;

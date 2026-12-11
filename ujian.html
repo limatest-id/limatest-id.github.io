@@ -325,7 +325,7 @@ function mediaHtml(list){
    const android=/Android/i.test(ua)||(navigator.userAgentData?.platform==="Android")||(/Linux/.test(ua)&&sentuh&&!/CrOS/.test(ua));
    const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&sentuh);
    $("pinAndroid").hidden=true;$("pinIos").hidden=!ios;}
-  const show=v=>{VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;};
+  const show=v=>{if(v!=="vPilih")document.querySelector(".nelita-sapa")?.remove();VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;};
   const IKON={"🏁":"bendera","✅":"centang","🔒":"kunci","📱":"hp","⚠️":"awas","⏰":"bendera"};
   const SEDIH=["📱","⚠️","🔒"];
   const info=(icon,judul,teks,essay,ringkas)=>{$("iIcon").innerHTML=SEDIH.includes(icon)?LT.nelita("sedih",96):(IKON[icon]?LT.ik(IKON[icon]):"")+(icon==="✅"?LT.nelita("senang",68)+'<span class="cap">TERKIRIM</span>':"");$("vInfo").classList.toggle("rayakan",icon==="✅");$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
@@ -363,6 +363,9 @@ function mediaHtml(list){
       const g=u.providerData.find(p=>p.providerId==="google.com");
       $("linkBox").hidden=false;$("linkBtn").hidden=!!g;if(g)$("linkInfo").textContent="belajar.id terhubung: "+g.email;
       muatSesi();muatNilai();
+      // Nelita menyapa sekali per sesi browser
+      try{if(!sessionStorage.getItem("lt-nelita")){sessionStorage.setItem("lt-nelita","1");
+        setTimeout(()=>{if(!$("vPilih").hidden)LT.nelitaSapa([["senang","Hai! Aku Nelita, dari Negeri 5 Tangerang."],["semangat","Ayo semangat ujiannya ya, "+(depan.charAt(0)+depan.slice(1).toLowerCase())+"!"]]);},700);}}catch(e){}
     }catch(e){$("gateMsg").textContent="Gagal membaca akun: "+(e.code||e.message);show("vGate");}
   });
 

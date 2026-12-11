@@ -314,3 +314,16 @@ body.lt-ada-nav .lt-kaki{padding-bottom:calc(84px + env(safe-area-inset-bottom,0
 @media(pointer:coarse){body.lt-ada-nav:has(input:not([type=checkbox]):not([type=radio]):not([type=file]):focus,textarea:focus) .lt-nav{display:none}}
 @media print{.lt-nav{display:none}}
 body.lt-ada-nav header.appbar .tt{flex:1;min-width:0}body.lt-ada-nav header.appbar .sp{display:none}
+
+/* Nelita menyapa (LT.nelitaSapa): muncul dari bawah dengan balon percakapan */
+@keyframes ns-muncul{from{opacity:0;transform:translateY(40px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes ns-balon{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+.nelita-sapa{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:flex-end;gap:4px;max-width:calc(100vw - 28px);animation:ns-muncul .45s cubic-bezier(.3,1.4,.5,1) both}
+.nelita-sapa.pamit{opacity:0;transform:translateY(30px);transition:opacity .25s,transform .25s}
+.ns-tokoh{cursor:pointer;flex:none}
+.ns-balon{position:relative;background:#fff;border:2px solid var(--blue-d);border-radius:18px;padding:10px 30px 10px 14px;margin-bottom:46px;max-width:230px;box-shadow:0 3px 0 var(--alas-abu);transform-origin:100% 100%;animation:ns-balon .3s ease-out .25s both}
+.ns-balon::after{content:"";position:absolute;right:-9px;bottom:14px;width:14px;height:14px;background:#fff;border:2px solid var(--blue-d);border-left:0;border-bottom:0;transform:rotate(45deg)}
+.ns-balon p{margin:0;font-size:15px;font-weight:600;line-height:1.35;color:var(--blue-d)}
+.ns-balon p.ganti{animation:ns-balon .25s ease-out both}
+.ns-tutup{position:absolute;top:4px;right:6px;width:24px;height:24px;border:0;background:none;color:var(--muted);font-family:inherit;font-weight:700;font-size:18px;line-height:1;cursor:pointer;padding:0}
+@media print{.nelita-sapa{display:none}}
