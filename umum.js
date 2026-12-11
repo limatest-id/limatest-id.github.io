@@ -158,7 +158,21 @@
     w.querySelector(".ns-tutup").onclick=tutup;tokoh.onclick=tutup;
     tampil();
   }
-  window.LT={konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,lima:nelita,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
+  // layar pembuka ala aplikasi: logo di tengah, Nelita mengintip dari bawah dan menyapa lewat balon percakapan.
+  // daftar: [[ekspresi, teks], ...]. Ketuk di mana saja untuk melewati.
+  function nelitaPembuka(daftar,jeda=2000){
+    document.querySelector(".nelita-pembuka")?.remove();
+    const w=document.createElement("div");w.className="nelita-pembuka";w.setAttribute("role","status");w.setAttribute("aria-live","polite");
+    w.innerHTML='<div class="np-logo"><span class="lt-merk">Lima<em>test</em></span><small>SMP Negeri 5 Kota Tangerang</small></div><div class="np-bawah"><div class="ns-balon np-balon"><p></p></div><div class="np-tokoh"></div></div><span class="np-lewati">Ketuk untuk lanjut</span>';
+    document.body.appendChild(w);
+    const p=w.querySelector("p"),tokoh=w.querySelector(".np-tokoh"),balon=w.querySelector(".np-balon");let i=0,t=null,selesai=false;
+    const tutup=()=>{if(selesai)return;selesai=true;clearTimeout(t);w.classList.add("pamit");setTimeout(()=>w.remove(),400);};
+    const tampil=()=>{const [e,teks]=daftar[i];tokoh.innerHTML=nelita(e,200);p.textContent=teks;balon.classList.remove("ganti");void balon.offsetWidth;balon.classList.add("ganti");
+      t=setTimeout(()=>{i++;if(i<daftar.length)tampil();else tutup();},i<daftar.length-1?jeda:jeda*1.4);};
+    w.onclick=tutup;
+    t=setTimeout(tampil,700);
+  }
+  window.LT={konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima:nelita,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
   // putaran memuat selama teks "Memeriksa akun..." tampil; hilang begitu teksnya diganti
   function memuat(){const g=document.getElementById("gateMsg");if(!g||!/Memeriksa/.test(g.textContent))return;
