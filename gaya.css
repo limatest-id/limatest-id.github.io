@@ -388,3 +388,14 @@ body.fokus .ops .op[aria-pressed=true]{box-shadow:0 2px 0 var(--brick)}
              radial-gradient(circle,var(--pink-d) 0 3px,transparent 4px) 75% 55px/58px 104px;
   animation:lt-konfeti 2.6s ease-out .2s both}
 .rayakan>*{position:relative;z-index:1}
+
+/* ---- gradasi pastel "aurora" (butter, pink, biru muda) untuk halaman di luar layar soal ---- */
+html body{background:radial-gradient(circle at 12% 8%,#FFF1B8 0,transparent 45%),radial-gradient(circle at 92% 22%,#FFD9E2 0,transparent 42%),radial-gradient(circle at 35% 100%,#CFE3FF 0,transparent 55%),var(--bg);background-attachment:fixed}
+body.fokus{background:#FFFDF6}
+header.appbar{background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html body .shell .left{background:linear-gradient(165deg,#FFF1B8 0%,#FFD9E2 55%,#CFE3FF 115%);border-right-color:rgba(255,255,255,.6)}
+/* tulisan merek: gradasi biru */
+.lt-merk,.lt-merk em{background:linear-gradient(100deg,#163E7A 0%,#1D5FBF 55%,#2FA8E0 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent!important}
+.lt-merk em{background:none;-webkit-background-clip:border-box;background-clip:border-box}
+.np-logo .lt-merk,.np-logo .lt-merk em{background:none;-webkit-text-fill-color:#fff;color:#fff!important}
+.np-logo .lt-merk em{-webkit-text-fill-color:var(--butter);color:var(--butter)!important}
