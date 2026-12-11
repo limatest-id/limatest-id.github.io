@@ -57,7 +57,9 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px max(4vw,16px);padding-top:calc(10px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
 .uf{width:38px;height:50px;border-radius:7px;object-fit:cover;flex:none;border:2px solid var(--blue);background:var(--field);display:grid;place-items:center;font-weight:800;color:var(--blue-d)}
 .bar .t{font:700 22px/1 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
-.bar .t.low{color:var(--danger)}
+.bar .t{transition:color .4s,background-color .4s}
+.bar .t.mid{color:#7A5806;background:var(--butter);padding:4px 10px;border-radius:10px}
+.bar .t.low{color:#8F3F05;background:#FFE3CC;padding:4px 10px;border-radius:10px}   /* oranye lembut, sengaja bukan merah agar tidak panik */
 .bar .m{flex:1;font-size:14px;color:var(--muted);line-height:1.3}
 .bar .m b{color:var(--ink);display:block;font-size:15px}
 .navb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;min-height:42px}
@@ -260,7 +262,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
 </div></div>
 
 <div class="ov" id="ovWarn" hidden><div class="card">
-  <div class="big"><i class="ic ic-awas" aria-hidden="true"></i></div><h1 style="font-size:22px">Kamu keluar dari halaman ujian</h1>
+  <div class="big" id="wNel"><i class="ic ic-awas" aria-hidden="true"></i></div><h1 style="font-size:22px">Kamu keluar dari halaman ujian</h1>
   <p class="sub" id="wInfo"></p><button class="btn" id="wOk">Kembali ke ujian</button>
 </div></div>
 
@@ -412,7 +414,7 @@ function mediaHtml(list){
   function tiketHtml(x,i){
     const on=sekarang()>=JM(x),r=ruangSaya();
     const soalTx=(x.jumlahPG?x.jumlahPG+" PG":"")+(x.jumlahPG&&x.jumlahEssay?" + ":"")+(x.jumlahEssay?x.jumlahEssay+" essay":"");
-    return `<div class="uj tiket${on?" on":""}"><div class="tk-a">${LT.chipMapel(x.mapel)}<div class="tx"><b>${esc(namaUjian(x))}</b><small>${esc(jadwalTeks(x))}</small>`
+    return `<div class="uj tiket${on?" on":""}" style="--mpb:${LT.warnaMapel(x.mapel).bg};--mpi:${LT.warnaMapel(x.mapel).ink}"><div class="tk-a">${LT.chipMapel(x.mapel)}<div class="tx"><b>${esc(namaUjian(x))}</b><small>${esc(jadwalTeks(x))}</small>`
       +`<div class="tk-f"><span><em>Soal</em>${esc(soalTx||"-")}</span>${r.ruang?`<span><em>Ruang</em><i class="tk-v">${esc(r.ruang)}</i></span>`:""}${r.nomor?`<span><em>No. kursi</em><i class="tk-v">${esc(r.nomor)}</i></span>`:""}</div></div></div>`
       +`<div class="tk-s" aria-hidden="true"></div><div class="tk-b"><div><em>Mulai</em><span class="jm">${jam(JM(x))}</span></div><span class="stt">${on?"Berlangsung":"Terjadwal"}</span>`
       +(i==null?"":`<button class="btn masuk" data-i="${i}">Masuk</button>`)+`</div></div>`;
@@ -640,7 +642,7 @@ function mediaHtml(list){
     try{wake=await navigator.wakeLock?.request("screen");}catch(e){}
     // hemat kuota: perangkat sudah tercatat saat masuk; tulis ulang hanya bila HP direset pengawas
     if(P?.perangkat!==dev){try{await pRef.update({perangkat:dev,terakhir:FV.serverTimestamp()});P.perangkat=dev;}catch(e){}}
-    aturNav(null);$("pre").hidden=true;$("vUjian").hidden=false;$("uMapel").textContent=S.mapel;$("uMp").innerHTML=LT.chipMapel(S.mapel,true);$("bEss").hidden=!soal?.essay?.length;
+    aturNav(null);$("pre").hidden=true;$("vUjian").hidden=false;sapa10=false;document.body.classList.add("fokus");$("uMapel").textContent=S.mapel;$("uMp").innerHTML=LT.chipMapel(S.mapel,true);$("bEss").hidden=!soal?.essay?.length;
     history.pushState({u:1},"");aktif=true;lastV=sekarang();cekJaringan();
     $("uMapel").textContent=namaUjian(S);$("essNote").textContent=isUH()?"Ketik jawaban di kotak bawah tiap soal. Jawaban tersimpan otomatis.":"Tulis jawaban di lembar kertas. Tetap di halaman ini sampai selesai.";
     $("ovEssNote").textContent=isUH()?"Essay dijawab setelah jawaban PG dikirim.":"Tulis jawabannya di lembar jawaban kertas.";
@@ -772,12 +774,12 @@ function mediaHtml(list){
     aktif=false;
     clearTimeout(syncT);syncT=null;kotor=0;
     let ok=true;try{ok=await tungguServer(pRef.update({...(tahap==="pg"?{jawaban:{...jaw},ragu:[...ragu]}:{}),status:"selesai",kirim:ts,terakhir:ts}).then(hapusLokal));}catch(e){}
-    keluarUjian();info("✅",otomatis?"Waktu habis, ujian selesai":"Selesai! Kerja bagus",(soal?.essay?.length?(isUH()?"":"Kumpulkan lembar essay ke pengawas. "):"")+(isUH()&&soal?.essay?.length?"Nilai muncul setelah guru memeriksa essay.":"Nilai muncul setelah guru menutup sesi.")+(ok?"":CATATAN_PUTUS),false,ringkasan());
+    keluarUjian();info("✅",otomatis?"Waktu habis, ujian selesai":"Selesai! Kerja bagus",(ok?"Jawabanmu sudah tersimpan. ":"")+(soal?.essay?.length?(isUH()?"":"Kumpulkan lembar essay ke pengawas. "):"")+(isUH()&&soal?.essay?.length?"Nilai muncul setelah guru memeriksa essay.":"Nilai muncul setelah guru menutup sesi.")+(ok?"":CATATAN_PUTUS),false,ringkasan());
   }
   async function selesaiAkhir(){
     if(!aktif)return;if(isUH())await tungguServer(simpanSemuaEssay());aktif=false;
     let ok=true;try{ok=await tungguServer(pRef.update({status:"selesai",kirim:FV.serverTimestamp(),terakhir:FV.serverTimestamp()}));}catch(e){}
-    keluarUjian();info("✅","Selesai! Kerja bagus",(isUH()?"Nilai muncul setelah guru memeriksa jawaban essay.":"Kumpulkan lembar essay ke pengawas. Nilai PG muncul setelah guru menutup sesi.")+(ok?"":CATATAN_PUTUS),false,ringkasan());
+    keluarUjian();info("✅","Selesai! Kerja bagus",(ok?"Jawabanmu sudah tersimpan. ":"")+(isUH()?"Nilai muncul setelah guru memeriksa jawaban essay.":"Kumpulkan lembar essay ke pengawas. Nilai PG muncul setelah guru menutup sesi.")+(ok?"":CATATAN_PUTUS),false,ringkasan());
   }
   async function masukEssay(){
     tahap="essay";$("tahapPG").hidden=true;$("tahapEssay").hidden=false;$("bGrid").hidden=true;$("bEss").hidden=true;
@@ -797,12 +799,14 @@ function mediaHtml(list){
   $("selesaiEssay").onclick=async e=>{
     if(await LT.konfirmasi("Selesai mengerjakan essay?","Ujian ditutup dan kamu tidak bisa kembali ke halaman ini.","Ya, selesai"))selesaiAkhir();
   };
-  function keluarUjian(){clearInterval(tick);{const e=$("putus");if(e)e.hidden=true;}try{APP?.siagaUjian?.(false);APP?.lepas();APP?.aman(false);}catch(e){}cekT.forEach(clearTimeout);cekT=[];clearInterval(cekHitung);$("ovCek").hidden=true;$("wmUjian").hidden=true;try{wake?.release();}catch(e){}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});document.querySelectorAll(".ov").forEach(o=>o.hidden=true);}
+  function keluarUjian(){document.body.classList.remove("fokus");clearInterval(tick);{const e=$("putus");if(e)e.hidden=true;}try{APP?.siagaUjian?.(false);APP?.lepas();APP?.aman(false);}catch(e){}cekT.forEach(clearTimeout);cekT=[];clearInterval(cekHitung);$("ovCek").hidden=true;$("wmUjian").hidden=true;try{wake?.release();}catch(e){}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});document.querySelectorAll(".ov").forEach(o=>o.hidden=true);}
 
+  let sapa10=false;
   function waktu(){
     if(!JS(S))return;
     const sisa=Math.max(0,BATAS(S)-sekarang()),m=Math.floor(sisa/60000),s=Math.floor(sisa%60000/1000);
-    $("timer").textContent=`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("low",sisa<5*60000);
+    $("timer").textContent=`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("mid",sisa<10*60000&&sisa>=5*60000);$("timer").classList.toggle("low",sisa<5*60000);
+    if(sisa<10*60000&&sisa>0&&!sapa10){sapa10=true;try{LT.nelitaSapa([["kaget","Sisa 10 menit lagi. Tetap tenang, cek lagi soal yang ragu-ragu ya!"]],2000);}catch(e){}}
     if(sisa<=0&&aktif)kirim(true);
   }
 
@@ -880,7 +884,7 @@ function mediaHtml(list){
       db.collection("logPelanggaran").add({uid:user.uid,sesi:S.id,nama:me.nama,kelas:me.kelas,jenis,ke:n,waktu:FV.serverTimestamp()}).catch(()=>{});
     }catch(e){}
     if(n>=S.batasPelanggaran){aktif=false;setTimeout(diamkan,8000);keluarUjian();info("🔒","Ujian terkunci",`Kamu keluar dari halaman ujian ${n} kali. Hubungi pengawas untuk membukanya.`);return;}
-    $("wInfo").textContent=`Pelanggaran ${n} dari ${S.batasPelanggaran}. Jika mencapai ${S.batasPelanggaran}, ujian terkunci.`;$("ovWarn").hidden=false;
+    $("wNel").innerHTML=LT.nelita("bingung",84);$("wInfo").textContent=`Pelanggaran ${n} dari ${S.batasPelanggaran}. Jika mencapai ${S.batasPelanggaran}, ujian terkunci.`;$("ovWarn").hidden=false;
   }
   $("wOk").onclick=async()=>{diamkan();$("ovWarn").hidden=true;lastV=sekarang();if(APP&&aktif&&!APP.terkunci()){jedaSemat=sekarang()+20000;APP.kunci();}try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}};
   document.addEventListener("visibilitychange",()=>{if(document.hidden)langgar("keluar aplikasi/tab");});

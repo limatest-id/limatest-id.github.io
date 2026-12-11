@@ -2,11 +2,13 @@
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300..900&family=Cherry+Bomb+One&family=Comic+Neue:wght@700&display=swap");
 :root{
   color-scheme:light;
-  --bg:#FFFCF2;--card:#fff;--ink:#1B2433;--muted:#6B7587;--line:#DCE3ED;
+  --bg:#FFFCF2;--card:#fff;--ink:#1B2433;--muted:#5F6A7D;--line:#DCE3ED;
   --brick:#1D5FBF;          /* warna utama (biru) - nama lama dipertahankan */
   --blue-d:#163E7A;--sky:#2FA8E0;--field:#EEF3FA;
-  --ok:#1E8A5A;--warn:#B98A12;--danger:#B4443A;
+  --ok:#187A4F;--warn:#8A6508;--danger:#B4443A;
   --butter:#F5E2A0;--butter-d:#E3C766;--butter-s:#FDF7E2;--sel:#FDF7E2;
+  --pink:#FFD9E2;--pink-d:#F2A6BB;--pink-ink:#8A2E4C;--mint:#D9F2E6;--mint-d:#8FD0B0;--mint-ink:#17603F;
+  --aksen:var(--butter-d);--aksen-w:var(--butter);
 }
 body{font-family:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif!important;background:var(--bg)}
 /* tombol navigasi di pojok (Beranda / Jadwal / Keluar) */
@@ -93,7 +95,7 @@ a.latih .pn{margin-left:auto;font-size:18px;font-weight:700}
 }
 
 /* kaki halaman */
-.lt-kaki{text-align:center;font-size:10.5px;color:var(--muted);opacity:.8;padding:18px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+.lt-kaki{text-align:center;font-size:11.5px;color:var(--muted);padding:18px 16px calc(14px + env(safe-area-inset-bottom,0px))}
 body.mencetak .lt-kaki{display:none}
 
 /* tulisan merek Limatest: Cherry Bomb One, dua warna biru */
@@ -351,3 +353,38 @@ body.lt-ada-nav header.appbar .tt{flex:1;min-width:0}body.lt-ada-nav header.appb
 /* ruang bawah untuk nav bawah, termasuk safe-area HP */
 body.lt-ada-nav{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 .lt-nav[hidden]{display:none!important}
+
+/* ---- tema musiman: aksen berganti tiap periode (diatur umum.js), layar ujian tidak ikut ---- */
+:root[data-musim=pink]{--aksen:var(--pink-d);--aksen-w:var(--pink)}
+:root[data-musim=mint]{--aksen:var(--mint-d);--aksen-w:var(--mint)}
+header.appbar{border-bottom-color:var(--aksen)}
+body::after{color:var(--aksen-w)}
+:root[data-musim] a.latih{background:var(--aksen-w);border-color:var(--aksen);box-shadow:0 3px 0 var(--aksen)}
+
+/* ---- mode fokus: saat mengerjakan soal, dekorasi hilang, hanya biru + krem + teks ---- */
+body.fokus::after{display:none}
+body.fokus{background:#FFFDF6}
+body.fokus .card,body.fokus main>section,body.fokus body>section{animation:none}
+body.fokus .card{box-shadow:none}
+body.fokus .ops .op{box-shadow:0 2px 0 var(--alas-abu)}
+body.fokus .ops .op[aria-pressed=true]{box-shadow:0 2px 0 var(--brick)}
+
+/* ---- peta nomor soal: ikon bendera pada soal ragu (tidak hanya mengandalkan warna) ---- */
+.grid button{position:relative}
+.grid button.r::after{content:"";position:absolute;top:3px;right:3px;width:12px;height:12px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.3 2A6 6 0 0 0 20 3v11a6 6 0 0 1-4.7 1.9C13 16 11 14 8 14a6 6 0 0 0-4 1.4'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.3 2A6 6 0 0 0 20 3v11a6 6 0 0 1-4.7 1.9C13 16 11 14 8 14a6 6 0 0 0-4 1.4'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* ---- tiket: sisi kiri berwarna sesuai mapel ---- */
+.tiket .tk-a{border-radius:16px 0 0 16px;box-shadow:inset 8px 0 0 color-mix(in srgb,var(--mpi,#4D3C0C) 30%,var(--mpb,#FDF7E2));padding-left:26px}
+@media(max-width:600px){.tiket .tk-a{border-radius:16px 16px 0 0;box-shadow:inset 0 8px 0 color-mix(in srgb,var(--mpi,#4D3C0C) 30%,var(--mpb,#FDF7E2));padding:22px 18px 16px}}
+
+/* ---- layar selesai: konfeti butter, biru, dan pink jatuh sekali ---- */
+@keyframes lt-konfeti{0%{transform:translateY(-35%);opacity:1}80%{opacity:1}100%{transform:translateY(105%);opacity:0}}
+.rayakan{position:relative}
+.rayakan::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(circle,var(--butter-d) 0 3px,transparent 4px) 10% 0/64px 88px,
+             radial-gradient(circle,#BCD3F3 0 3px,transparent 4px) 40% 30px/78px 96px,
+             radial-gradient(circle,var(--pink-d) 0 3px,transparent 4px) 75% 55px/58px 104px;
+  animation:lt-konfeti 2.6s ease-out .2s both}
+.rayakan>*{position:relative;z-index:1}

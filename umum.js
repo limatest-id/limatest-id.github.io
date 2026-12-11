@@ -129,6 +129,7 @@
     [/pancasila|pkn|ppkn/i,"#FDE3D6","#8A3B1E","bendera"],[/pjok|olahraga|jasmani/i,"#E2F3D3","#3D6514","aktif"],[/seni|prakarya|budaya/i,"#F7E1F2","#7A2A6A","palet"]];
   function chipMapel(nama,kecil){const m=MAPEL.find(x=>x[0].test(String(nama||"")))||[0,"#FDF7E2","#4D3C0C","catat"];
     return '<span class="mp'+(kecil?" kecil":"")+'" style="--mpb:'+m[1]+';--mpi:'+m[2]+'" aria-hidden="true">'+ik(m[3])+'</span>';}
+  const warnaMapel=nama=>{const m=MAPEL.find(x=>x[0].test(String(nama||"")))||[0,"#FDF7E2","#4D3C0C"];return {bg:m[1],ink:m[2]};};
   const ik=n=>'<i class="ic ic-'+n+'" aria-hidden="true"></i>';   // ikon SVG (lihat gaya.css)
   // maskot "Nelita" (Negeri Lima Tangerang): gambar rancangan asli di folder nelita/, satu file per ekspresi
   // (badan + hiasan terpisah supaya hiasannya bisa bergerak).
@@ -167,7 +168,9 @@
     w.onclick=tutup;
     t=setTimeout(tampil,700);
   }
-  window.LT={konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
+  // tema musiman: aksen halaman di luar ujian berganti tiap periode (pink saat PTS, mint saat PAS); layar ujian tetap tenang
+  try{const b=new Date().getMonth()+1,m=[3,9,10].includes(b)?"pink":[5,6,11,12].includes(b)?"mint":"";if(m)document.documentElement.dataset.musim=m;}catch(e){}
+  window.LT={warnaMapel,konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
   // putaran memuat selama teks "Memeriksa akun..." tampil; hilang begitu teksnya diganti
   function memuat(){const g=document.getElementById("gateMsg");if(!g||!/Memeriksa/.test(g.textContent))return;
