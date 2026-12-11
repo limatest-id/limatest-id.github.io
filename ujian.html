@@ -374,6 +374,9 @@ function mediaHtml(list){
       const g=u.providerData.find(p=>p.providerId==="google.com");
       $("linkBox").hidden=false;$("linkBtn").hidden=!!g;if(g)$("linkInfo").textContent="belajar.id terhubung: "+g.email;
       muatSesi();muatNilai();
+      // tab tujuan dari halaman lain (mis. nav bawah latihan.html): ujian.html#nilai atau #profil
+      if(location.hash==="#nilai")show("vNilai");else if(location.hash==="#profil")bukaProfil();
+      if(location.hash)history.replaceState(null,"",location.pathname);
       // Nelita menyapa sekali per sesi browser
       try{if(!sessionStorage.getItem("lt-nelita")){sessionStorage.setItem("lt-nelita","1");
         LT.nelitaPembuka([["senang","Hai! Aku Nelita, alias NEgeri LIma TAngerang."],["semangat","Ayo semangat ujiannya ya, "+(depan.charAt(0)+depan.slice(1).toLowerCase())+"!"]]);}}catch(e){}

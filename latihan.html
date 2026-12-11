@@ -340,7 +340,7 @@ header.appbar button.keluar{display:none}
     }
     ambilSoal();urut=PG.map((_,i)=>i);urutOpsi=PG.map(q=>acak(q.o.map((_,i)=>i)));jaw={};ragu={};cur=0;pel=0;tahap="pg";
     $("essay").innerHTML=ESSAY.map((q,i)=>`<div class="ess"><b>${i+1}.</b> ${esc(q)}<textarea placeholder="Ketik jawaban nomor ${i+1}…"></textarea></div>`).join("");
-    $("atas").hidden=true;$("vUjian").hidden=false;$("tahapPG").hidden=false;$("tahapEssay").hidden=true;$("bGrid").hidden=false;
+    aturNav(false);$("atas").hidden=true;$("vUjian").hidden=false;$("tahapPG").hidden=false;$("tahapEssay").hidden=true;$("bGrid").hidden=false;
     try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}
     history.pushState({u:1},"");aktif=true;lastV=Date.now();
     akhir=Date.now()+DURASI*1000;clearInterval(tick);tick=setInterval(jalan,1000);jalan();render();LT.rumus($("essay"));jadwalkanCek();
@@ -360,6 +360,14 @@ header.appbar button.keluar{display:none}
   $("prev").onclick=()=>{if(cur>0){cur--;render();}};
   $("next").onclick=()=>{if(cur<PG.length-1){cur++;render();}else bukaGrid();};
   $("ragu").onclick=()=>{const qi=urut[cur];ragu[qi]=!ragu[qi];render();};
+  // ---------- navigasi bawah siswa (sama dengan ujian.html); hanya di layar awal latihan ----------
+  const navSiswa=document.createElement("nav");navSiswa.className="lt-nav";navSiswa.setAttribute("aria-label","Menu siswa");
+  navSiswa.innerHTML=[["beranda","ujian.html","rumah","Beranda"],["latihan","latihan.html","catat","Latihan"],["nilai","ujian.html#nilai","nilai","Nilai"],["profil","ujian.html#profil","profil","Profil"]]
+    .map(([h,url,i,t])=>`<a href="${url}" data-h="${h}"${h==="latihan"?' class="on" aria-current="page"':""}>${LT.ik(i)}<span>${t}</span></a>`).join("");
+  navSiswa.querySelector('[data-h="latihan"]').onclick=e=>{e.preventDefault();scrollTo(0,0);};
+  document.body.appendChild(navSiswa);
+  function aturNav(on){navSiswa.hidden=!on;document.body.classList.toggle("lt-ada-nav",on);}
+  aturNav(true);
   function bukaGrid(){$("grid").innerHTML=urut.map((qi,i)=>`<button data-i="${i}" class="${ragu[qi]?"r":jaw[qi]!=null?"j":""} ${i===cur?"c":""}">${i+1}</button>`).join("");$("ovGrid").hidden=false;}
   $("bGrid").onclick=bukaGrid;$("bTutup").onclick=()=>{$("ovGrid").hidden=true;};
   $("grid").onclick=e=>{const b=e.target.closest("button");if(!b)return;cur=+b.dataset.i;$("ovGrid").hidden=true;render();};
@@ -374,7 +382,7 @@ header.appbar button.keluar{display:none}
     aktif=false;clearInterval(tick);diamkan();cekT.forEach(clearTimeout);cekT=[];clearInterval(cekHitung);$("ovCek").hidden=true;try{APP?.siagaUjian?.(false);APP?.lepas();APP?.aman(false);}catch(e){}$("ovWarn").hidden=true;$("ovGrid").hidden=true;
     try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
     const benar=PG.filter((q,i)=>jaw[i]===q.k).length,nilai=Math.round(benar/PG.length*100);
-    $("vUjian").hidden=true;$("atas").hidden=false;$("vMulai").hidden=true;$("vSelesai").hidden=false;scrollTo(0,0);
+    $("vUjian").hidden=true;$("atas").hidden=false;$("vMulai").hidden=true;$("vSelesai").hidden=false;aturNav(false);scrollTo(0,0);
     $("sIcon").innerHTML=kunci?LT.nelita("kaget",110):LT.ik("centang")+LT.nelita("senang",68);$("sIcon").parentElement.classList.toggle("rayakan",!kunci);$("sJudul").textContent=kunci?"Ujian terkunci":otomatis?"Waktu habis":"Latihan selesai";
     $("sTeks").textContent=kunci?`Kamu keluar dari halaman ${pel} kali. Di ujian sungguhan, kamu harus meminta pengawas membuka kunci.`:"Di ujian sungguhan, nilai baru muncul setelah guru menutup sesi.";
     $("sHasil").innerHTML=`<div><b>${nilai}</b><small>Nilai PG</small></div><div><b>${benar}/${PG.length}</b><small>Benar</small></div><div><b>${pel}</b><small>Pelanggaran</small></div>`;
@@ -382,7 +390,7 @@ header.appbar button.keluar{display:none}
       <span class="${ok?"ok":"no"}">${ok?"✓ Benar":j==null?"✗ Tidak dijawab":"✗ Jawabanmu: "+esc(q.o[j])}</span>${ok?"":` · Kunci: <b>${esc(q.o[q.k])}</b>`}<br><small style="color:var(--muted)">${esc(q.b)}</small></div>`;}).join("");
     LT.rumus($("sBahas"));
   }
-  $("ulang").onclick=()=>{$("vSelesai").hidden=true;$("vMulai").hidden=false;$("tok").value="";$("msg").textContent="";};
+  $("ulang").onclick=()=>{$("vSelesai").hidden=true;$("vMulai").hidden=false;aturNav(true);$("tok").value="";$("msg").textContent="";};
 
   // ---------- pengaman (sama seperti ujian) ----------
   function langgar(jenis){
