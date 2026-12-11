@@ -130,6 +130,9 @@
   function chipMapel(nama,kecil){const m=MAPEL.find(x=>x[0].test(String(nama||"")))||[0,"#FDF7E2","#4D3C0C","catat"];
     return '<span class="mp'+(kecil?" kecil":"")+'" style="--mpb:'+m[1]+';--mpi:'+m[2]+'" aria-hidden="true">'+ik(m[3])+'</span>';}
   const warnaMapel=nama=>{const m=MAPEL.find(x=>x[0].test(String(nama||"")))||[0,"#FDF7E2","#4D3C0C"];return {bg:m[1],ink:m[2]};};
+  // warna post-it menurut urutan (bukan mapel): kuning, ungu, hijau, pink, biru, peach, tosca, hijau muda; lalu mengulang
+  const POSTIT=[["#FFE45C","#1D2B5E"],["#DDD3F7","#3F2F82"],["#BDEBCF","#13553A"],["#F9C6D4","#7A2442"],["#BFE0FA","#17407A"],["#FFD0B0","#7A3414"],["#B5E8EE","#0F5560"],["#D7F0A8","#34570F"]];
+  const postit=i=>{const p=POSTIT[((+i||0)%POSTIT.length+POSTIT.length)%POSTIT.length];return {bg:p[0],ink:p[1]};};
   const ik=n=>'<i class="ic ic-'+n+'" aria-hidden="true"></i>';   // ikon SVG (lihat gaya.css)
   // maskot "Nelita" (Negeri Lima Tangerang): gambar rancangan asli di folder nelita/, satu file per ekspresi
   // (badan + hiasan terpisah supaya hiasannya bisa bergerak).
@@ -170,7 +173,7 @@
   }
   // tema musiman: aksen halaman di luar ujian berganti tiap periode (pink saat PTS, mint saat PAS); layar ujian tetap tenang
   try{const b=new Date().getMonth()+1,m=[3,9,10].includes(b)?"pink":[5,6,11,12].includes(b)?"mint":"";if(m)document.documentElement.dataset.musim=m;}catch(e){}
-  window.LT={warnaMapel,konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
+  window.LT={postit,warnaMapel,konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
   // putaran memuat selama teks "Memeriksa akun..." tampil; hilang begitu teksnya diganti
   function memuat(){const g=document.getElementById("gateMsg");if(!g||!/Memeriksa/.test(g.textContent))return;

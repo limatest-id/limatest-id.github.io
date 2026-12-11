@@ -464,3 +464,25 @@ html body .shell{border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink)}
   .shell .go{margin-top:14px}
   .shell .or{margin-top:10px}
 }
+
+/* ---- tiket ujian = post-it; warna menurut urutan jadwal (kuning, ungu, hijau, ...) ---- */
+.tiket{--pb:#FFE45C;--pi:#1D2B5E}
+html body .tiket.tiket{--tk-bg:var(--pb);--tk-garis:color-mix(in srgb,var(--pi) 40%,transparent);--mpb:rgba(255,255,255,.55);--mpi:var(--pi);background:var(--pb);color:var(--pi);border:0;border-radius:4px;box-shadow:0 8px 14px -6px rgba(29,43,94,.4);transform:rotate(-.6deg)}
+html body .tiket.tiket:nth-child(even){transform:rotate(.6deg)}
+html body .tiket::after{content:"";position:absolute;left:50%;top:-10px;width:64px;height:18px;margin-left:-32px;background:rgba(255,255,255,.65);transform:rotate(3deg);pointer-events:none}
+html body .tiket .tk-a{box-shadow:none;border-radius:0}
+html body .tiket .tx b,html body .tiket .tk-b .jm,html body .tiket .tk-f span{color:var(--pi)}
+html body .tiket .tx small,html body .tiket .tk-f em,html body .tiket .tk-b em{color:color-mix(in srgb,var(--pi) 82%,transparent)}
+html body .tiket .tk-f .tk-v,html body .tiket.on .tk-f .tk-v{background:rgba(255,255,255,.65);color:var(--pi)}
+html body .tiket .stt,html body .tiket.on .stt{background:rgba(255,255,255,.6);color:var(--pi)}
+html body .tiket .btn.masuk:not(:disabled){background:var(--pi)!important;color:#fff;border:0;box-shadow:3px 3px 0 color-mix(in srgb,var(--pi) 40%,#fff)}
+html body .tiket .tk-s::before,html body .tiket .tk-s::after{display:none}
+html body .tk-ov .tiket{background:none;box-shadow:none;transform:none}
+html body .tk-ov .tiket::after{display:none}
+html body .tk-ov .tk-a,html body .tk-ov .tk-b{border:0;background:var(--pb);border-radius:4px}
+/* sapaan dan menu bawah */
+#halo{font-family:"Fraunces",serif;font-style:italic;font-weight:600;color:var(--ink)}
+#vPilih>.sub{font-family:"Caveat",cursive;font-size:21px;font-weight:600;color:var(--brick)}
+.lt-nav{background:#FFFEF9;border-top:2px solid var(--ink);box-shadow:none}
+.lt-nav a.on{background:none;color:var(--brick)}
+.lt-nav a.on span{border-bottom:3px solid var(--brick);padding-bottom:1px}

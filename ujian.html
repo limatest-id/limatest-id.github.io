@@ -412,9 +412,9 @@ function mediaHtml(list){
   const ruangSaya=()=>me.ruangUjian&&me.ruangUjian.periode===Kartu.periode()?{ruang:me.ruangUjian.ruang,nomor:me.ruangUjian.nomor}:{};
   // ---------- tiket ujian (boarding pass) ----------
   function tiketHtml(x,i){
-    const on=sekarang()>=JM(x),r=ruangSaya();
+    const on=sekarang()>=JM(x),r=ruangSaya(),pn=LT.postit(i==null?Math.max(0,sesiList.indexOf(x)):i);
     const soalTx=(x.jumlahPG?x.jumlahPG+" PG":"")+(x.jumlahPG&&x.jumlahEssay?" + ":"")+(x.jumlahEssay?x.jumlahEssay+" essay":"");
-    return `<div class="uj tiket${on?" on":""}" style="--mpb:${LT.warnaMapel(x.mapel).bg};--mpi:${LT.warnaMapel(x.mapel).ink}"><div class="tk-a">${LT.chipMapel(x.mapel)}<div class="tx"><b>${esc(namaUjian(x))}</b><small>${esc(jadwalTeks(x))}</small>`
+    return `<div class="uj tiket${on?" on":""}" style="--pb:${pn.bg};--pi:${pn.ink}"><div class="tk-a">${LT.chipMapel(x.mapel)}<div class="tx"><b>${esc(namaUjian(x))}</b><small>${esc(jadwalTeks(x))}</small>`
       +`<div class="tk-f"><span><em>Soal</em>${esc(soalTx||"-")}</span>${r.ruang?`<span><em>Ruang</em><i class="tk-v">${esc(r.ruang)}</i></span>`:""}${r.nomor?`<span><em>No. kursi</em><i class="tk-v">${esc(r.nomor)}</i></span>`:""}</div></div></div>`
       +`<div class="tk-s" aria-hidden="true"></div><div class="tk-b"><div><em>Mulai</em><span class="jm">${jam(JM(x))}</span></div><span class="stt">${on?"Berlangsung":"Terjadwal"}</span>`
       +(i==null?"":`<button class="btn masuk" data-i="${i}">Masuk</button>`)+`</div></div>`;
