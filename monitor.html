@@ -62,6 +62,46 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .ej .jw{white-space:pre-wrap;font-size:14.5px}.ej .jw i{color:var(--muted)}.ej small{display:block;color:var(--muted);font-size:12px;font-weight:700}
 .ej input{width:78px;font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;text-align:center}
 .ej input.isi{border-color:var(--ok);background:#F1FAF5}
+/* alih tampilan Tabel | Denah */
+.alih{display:inline-grid;grid-template-columns:1fr 1fr;background:#EEF3F9;border-radius:12px;padding:4px;margin:0 0 10px}
+.alih button{border:0;background:none;font:inherit;font-weight:700;font-size:14px;color:var(--muted);padding:8px 22px;border-radius:9px;cursor:pointer;min-height:40px}
+.alih button[aria-selected=true]{background:#fff;color:var(--blue-d);box-shadow:0 1px 3px rgba(22,62,122,.15)}
+/* denah ruang */
+.dn-atas{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.dn-atas label{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.dn-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin:0 0 12px}
+.dn-leg span{display:inline-flex;align-items:center;gap:5px}
+.dn-leg i.k{width:14px;height:14px;border-radius:4px;border:2px solid;display:inline-block}
+.meja-p{margin:0 auto 14px;max-width:260px;text-align:center;padding:8px 12px;border-radius:10px;background:var(--butter-s);border:2px solid var(--butter-d);color:#4D3C0C;font-weight:700;font-size:14px}
+.dn-grid{display:grid;grid-template-columns:repeat(var(--kol,6),minmax(0,1fr));gap:8px}
+.kursi{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:1px;text-align:left;font:inherit;font-size:12.5px;line-height:1.3;padding:6px 8px 7px;border-radius:10px;border:2px solid;cursor:pointer;min-height:96px;color:var(--ink);box-shadow:0 3px 0 rgba(27,36,51,.12)}
+.kursi:active{transform:translateY(2px);box-shadow:none}
+.kursi .ks{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.kursi .no{font-weight:800;font-size:13px;font-variant-numeric:tabular-nums}
+.kursi .st{display:flex;align-items:center;gap:3px;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kursi .nm{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kursi .pr{font-variant-numeric:tabular-nums;font-size:12px}
+.kursi .pl{color:var(--danger);font-weight:800;display:inline-flex;align-items:center;gap:2px}
+.kursi .ck{font-size:10.5px;font-weight:700;color:var(--danger)}
+.k-abu{background:#F3F5F8;border-color:#C9D1DC;color:#55606F}
+.k-kuning{background:#FFF6D6;border-color:#E3C766}.k-kuning .st{color:#7A5C00}
+.k-hijau{background:#E6F5EC;border-color:#7CC7A0}.k-hijau .st{color:#17603F}
+.k-biru{background:#E5EFFC;border-color:#86AEE6}.k-biru .st{color:var(--blue-d)}
+.k-merah{background:#FBE7E4;border-color:var(--danger)}.k-merah .st{color:var(--danger)}
+.kedip{animation:dn-kedip 1s steps(2,jump-none) infinite}
+@keyframes dn-kedip{0%{background:#FBE7E4}100%{background:#F2B8B0}}
+.kursi.kosong{background:none;border:2px dashed var(--line);color:var(--muted);cursor:default;box-shadow:none;justify-content:center;align-items:center;font-size:12px}
+.kursi.lain{background:none;border:2px dashed #C9D1DC;color:var(--muted);cursor:default;box-shadow:none}
+.kursi.cari{outline:3px solid var(--blue);outline-offset:2px}
+.dn-tanpa{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.dn-tanpa h3{font-size:15px;margin:0 0 8px;color:var(--blue-d)}
+.dn-tanpa .daf{display:flex;flex-wrap:wrap;gap:6px}
+.dn-tanpa button{font:inherit;font-size:13px;padding:5px 10px;border-radius:99px;border-width:2px;border-style:solid;cursor:pointer;text-align:left}
+.dn-tanpa button small{color:var(--muted);font-size:11px;margin-left:4px}
+.dn-det dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 14px;font-size:14.5px}
+.dn-det dt{color:var(--muted)}.dn-det dd{margin:0;font-weight:600}
+.dn-det .aksi{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+@media (max-width:700px){.dn-grid{gap:6px}.kursi{padding:5px 6px;min-height:92px}.kursi .nm{font-size:13px}}
 </style>
 </head>
 <body>
@@ -93,7 +133,30 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     <p class="sub" id="nMsg" style="margin:10px 0 0"></p>
   </div>
 
-  <div class="scroll"><table><thead><tr>
+  <div class="alih" role="tablist" aria-label="Tampilan peserta">
+    <button type="button" role="tab" id="vTabel" aria-selected="true" aria-controls="tabelView">Tabel</button>
+    <button type="button" role="tab" id="vDenah" aria-selected="false" aria-controls="denah">Denah</button>
+  </div>
+
+  <div class="card" id="denah" role="tabpanel" hidden>
+    <div class="dn-atas">
+      <label>Ruang <select id="dRuang"><option value="">Memuat…</option></select></label>
+      <label>Kolom <select id="dKolom"><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+      <span class="sub" id="dInfo" style="margin:0;font-size:13.5px"></span>
+    </div>
+    <div class="dn-leg" aria-hidden="true">
+      <span><i class="k" style="background:#F3F5F8;border-color:#C9D1DC"></i>Belum hadir</span>
+      <span><i class="k" style="background:#FFF6D6;border-color:#E3C766"></i>Hadir, belum mulai</span>
+      <span><i class="k" style="background:#E6F5EC;border-color:#7CC7A0"></i>Mengerjakan</span>
+      <span><i class="k" style="background:#E5EFFC;border-color:#86AEE6"></i>Selesai</span>
+      <span><i class="k" style="background:#FBE7E4;border-color:#B4443A"></i>Pelanggaran baru / terkunci</span>
+    </div>
+    <div class="meja-p">Meja pengawas</div>
+    <div class="dn-grid" id="dGrid"></div>
+    <div class="dn-tanpa" id="dTanpa" hidden><h3 id="dTanpaJ">Tanpa kursi</h3><div class="daf" id="dTanpaL"></div></div>
+  </div>
+
+  <div class="scroll" id="tabelView" role="tabpanel"><table><thead><tr>
     <th data-k="no">No</th><th data-k="nama">Nama</th><th data-k="kelas">Kelas</th><th data-k="hadir" title="Centang peserta didik yang ada di ruangan">Hadir</th><th data-k="status">Status</th><th data-k="dijawab">Dijawab</th>
     <th data-k="pelanggaran">Pelanggaran</th><th data-k="nilai">Nilai</th><th data-k="aktif">Aktif terakhir</th><th>Tindakan</th></tr></thead><tbody id="tb"></tbody></table></div>
 
@@ -109,6 +172,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="kartu.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
@@ -122,10 +186,17 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   const sesiRef=db.collection("sesi").doc(sid);
   let unsub=null,awal=true;
   const siswaDimuat=new Set();
+  // data peserta didik per kelas dibaca sekali saja, lalu dipakai bersama oleh tabel (muatSiswa) dan denah
+  const userKelas=new Map();
+  function ambilKelas(k){
+    if(!userKelas.has(k))userKelas.set(k,db.collection("users").where("peran","==","siswa").where("kelas","==",k).get()
+      .then(us=>{const m=new Map();us.forEach(d=>{const x=d.data();if(x.aktif!==false&&(!S.agama||x.agama===S.agama))m.set(d.id,x);});return m;})
+      .catch(e=>{userKelas.delete(k);throw e;}));
+    return userKelas.get(k);
+  }
   async function muatSiswa(k){
     if(!k||siswaDimuat.has(k))return;siswaDimuat.add(k);
-    try{const us=await db.collection("users").where("peran","==","siswa").where("kelas","==",k).get();
-      us.forEach(d=>{const x=d.data();if(x.aktif!==false&&(!S.agama||x.agama===S.agama))siswa.set(d.id,x);});gambar();}catch(e){siswaDimuat.delete(k);}
+    try{(await ambilKelas(k)).forEach((x,id)=>siswa.set(id,x));gambar();}catch(e){siswaDimuat.delete(k);}
   }
   // kehadiran per HARI per kelas: satu dokumen per kelas, berlaku untuk semua mapel hari itu
   const hadirH={};let unsubH=[];
@@ -140,9 +211,11 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     unsub=q.onSnapshot(s=>{const lama=peserta;peserta=new Map();s.forEach(d=>peserta.set(d.id,d.data()));
       if(UHE)peserta.forEach((p,uid)=>autoNilaiEssay(uid,p));
       if(!awal){const baru=[...peserta.entries()].filter(([u,p])=>(p.pelanggaran||0)>(lama.get(u)?.pelanggaran||0));
+        baru.forEach(([u])=>pelBaru.set(u,Date.now()));
         if(baru.length){bip(baru.some(([,p])=>p.status==="terkunci"));LT.toast("Pelanggaran: "+baru.map(([,p])=>p.nama+" ("+p.kelas+") ke-"+p.pelanggaran+(p.status==="terkunci"?", TERKUNCI":"")).join(" · "),"gagal");}}
       awal=false;gambar();if(UHE&&!essDigambar){essDigambar=true;gambarEssay();}else if(UHE){gambarEssay();}},e=>{$("nMsg").textContent="Gagal memuat peserta: "+(e.code||e.message);});
   }
+  const pelBaru=new Map();   // uid -> waktu pelanggaran terakhir yang belum dilihat pengawas (untuk kursi berkedip)
   let actx=null;
   document.addEventListener("pointerdown",()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}},{capture:true});
   function bip(kunci){if(!$("bunyiOn").checked||!actx)return;try{const t=actx.currentTime;[0,0.25,...(kunci?[0.5,0.75]:[])].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=kunci?1046:784;
@@ -185,14 +258,21 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   });
 
   let rowsTampil=[],namaSaya="";
+  // satu baris data peserta (dipakai tabel, denah, dan jendela detail kursi)
+  function barisSatu(id,s){s=s||{};const p=peserta.get(id);
+    return {id,nama:p?.nama||s.nama||"?",nisn:p?.nisn||s.nisn||"",kelas:p?.kelas||s.kelas||"",status:p?.status||"belum",
+      dijawab:p?Object.keys(p.jawaban||{}).length:0,pelanggaran:p?.pelanggaran||0,nilai:p?.nilai??null,benar:p?.jumlahBenar??null,
+      aktif:p?.terakhir?.toMillis?.()||0,hadir:hadirH[p?.kelas||s.kelas]?.[id]?1:0,hadirOleh:hadirH[p?.kelas||s.kelas]?.[id]?.oleh||"",kirim:p?.kirim?.toMillis?.()||0,p};
+  }
   function baris(){
     const ids=new Set([...siswa.keys(),...peserta.keys()]),out=[];
-    for(const id of ids){const s=siswa.get(id)||{},p=peserta.get(id);
-      out.push({id,nama:p?.nama||s.nama||"?",nisn:p?.nisn||s.nisn||"",kelas:p?.kelas||s.kelas||"",status:p?.status||"belum",
-        dijawab:p?Object.keys(p.jawaban||{}).length:0,pelanggaran:p?.pelanggaran||0,nilai:p?.nilai??null,benar:p?.jumlahBenar??null,
-        aktif:p?.terakhir?.toMillis?.()||0,hadir:hadirH[p?.kelas||s.kelas]?.[id]?1:0,hadirOleh:hadirH[p?.kelas||s.kelas]?.[id]?.oleh||"",kirim:p?.kirim?.toMillis?.()||0,p});}
+    for(const id of ids)out.push(barisSatu(id,siswa.get(id)));
     return out;
   }
+  const labelStatus=st=>({belum:"belum masuk",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[st]||st;
+  // tombol Hadir & Tindakan: markup yang sama untuk baris tabel dan jendela detail kursi
+  const selHadir=r=>r.p?`<button class="hd ${r.hadir?"ya":"cek"}" data-a="hadir" data-id="${r.id}" title="${r.hadir?"Ketuk untuk membatalkan":"Mengerjakan tapi belum dicek hadir di ruangan"}">${r.hadir?"✓ Hadir":'<i class="ic ic-awas" aria-hidden="true"></i> Cek'}</button>${r.hadir&&r.hadirOleh?`<small class="hdo">oleh ${esc(r.hadirOleh)}</small>`:""}`:'<span class="sub" style="font-size:12px">-</span>';
+  const selTindakan=r=>`${r.status==="terkunci"?`<button class="btn sm" data-a="buka" data-id="${r.id}">Buka kunci</button> `:""}${r.p&&r.status!=="selesai"?`<button class="btn ghost sm" data-a="reset" data-id="${r.id}">Reset HP</button>`:""}`;
   let saring="semua";   // kotak statistik yang sedang dipilih
   function gambar(){
     const all=baris(),c=k=>all.filter(r=>r.status===k).length;
@@ -215,14 +295,15 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     rows.sort((a,b)=>{const x=a[sortK],y=b[sortK];return (x>y?1:x<y?-1:a.nama.localeCompare(b.nama))*sortDir;});
     const now=Date.now();
     $("tb").innerHTML=rows.map((r,i)=>`<tr><td class="n">${i+1}</td><td>${esc(r.nama)}<br><small style="color:var(--muted)">${esc(r.nisn)}</small></td><td>${esc(r.kelas)}</td>
-      <td>${r.p?`<button class="hd ${r.hadir?"ya":"cek"}" data-a="hadir" data-id="${r.id}" title="${r.hadir?"Ketuk untuk membatalkan":"Mengerjakan tapi belum dicek hadir di ruangan"}">${r.hadir?"✓ Hadir":'<i class="ic ic-awas" aria-hidden="true"></i> Cek'}</button>${r.hadir&&r.hadirOleh?`<small class="hdo">oleh ${esc(r.hadirOleh)}</small>`:""}`:'<span class="sub" style="font-size:12px">-</span>'}</td>
-      <td><span class="tag t-${r.status}">${({belum:"belum masuk",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[r.status]||r.status}</span></td>
+      <td>${selHadir(r)}</td>
+      <td><span class="tag t-${r.status}">${labelStatus(r.status)}</span></td>
       <td><span class="mini"><i style="width:${S.jumlahPG?r.dijawab/S.jumlahPG*100:0}%"></i></span>${r.dijawab}/${S.jumlahPG}</td>
       <td class="n ${r.pelanggaran?"pel":""}">${r.pelanggaran}</td><td class="n">${r.nilai??"-"}</td>
       <td>${r.aktif?(now-r.aktif<120000?"baru saja":jam(r.p.terakhir)):""}</td>
-      <td>${r.status==="terkunci"?`<button class="btn sm" data-a="buka" data-id="${r.id}">Buka kunci</button> `:""}${r.p&&r.status!=="selesai"?`<button class="btn ghost sm" data-a="reset" data-id="${r.id}">Reset HP</button>`:""}</td></tr>`).join("")
+      <td>${selTindakan(r)}</td></tr>`).join("")
       ||'<tr><td colspan="10" class="sub" style="padding:16px">Tidak ada data.</td></tr>';
     rowsTampil=rows;
+    if(modeDenah)gambarDenah();
   }
   $("fKelas").onchange=()=>{dengar();muatSiswa($("fKelas").value);};
   $("fStatus").onchange=()=>{saring=$("fStatus").value||"semua";gambar();if(UHE)gambarEssay();};
@@ -235,7 +316,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     saring=(saring===f&&f!=="semua")?"semua":f;
     $("fStatus").value=["belum","mengerjakan","essay","selesai","terkunci"].includes(saring)?saring:"";
     gambar();if(UHE)gambarEssay();
-    document.querySelector(".scroll")?.scrollIntoView({behavior:"smooth",block:"start"});
+    (modeDenah?$("denah"):$("tabelView")).scrollIntoView({behavior:"smooth",block:"start"});
   });
 
   // ---------- nilai essay otomatis (Ulangan Harian) ----------
@@ -370,8 +451,9 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     try{const b=db.batch();Object.entries(perK).forEach(([k,h])=>b.set(hadirRef(k),{tanggal:tglUjian(),kelas:k,h},{merge:true}));await b.commit();
       LT.toast(ids.length+" peserta didik ditandai hadir","ok");}catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
   };
-  $("tb").onclick=async e=>{
-    const b=e.target.closest("button[data-a]");if(!b)return;b.disabled=true;
+  // tindakan per peserta (Hadir, Buka kunci, Reset HP): dipakai baris tabel dan jendela detail kursi denah
+  async function aksi(b){
+    b.disabled=true;
     const ref=sesiRef.collection("peserta").doc(b.dataset.id);
     try{
       if(b.dataset.a==="buka"){const p=peserta.get(b.dataset.id);await ref.update({status:p?.kirimPG?"essay":"mengerjakan",dibukaGuru:FV.increment(1)});}
@@ -380,7 +462,121 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         if(sdh)await hadirRef(k).update({["h."+id]:FV.delete()});else await hadirRef(k).set({tanggal:tglUjian(),kelas:k,h:{[id]:{oleh:namaSaya,jam:FV.serverTimestamp()}}},{merge:true});b.disabled=false;return;}
       b.textContent="✓";
     }catch(err){b.textContent="Gagal";}
-  };
+  }
+  $("tb").onclick=e=>{const b=e.target.closest("button[data-a]");if(b)aksi(b);};
+
+  // ---------- denah ruang ----------
+  // Data ruang & nomor kursi diambil dari users.ruangUjian periode ini (sama dengan kartu ujian).
+  // Status, progres, pelanggaran, dan hadir memakai listener yang sudah berjalan (peserta & hadirHarian).
+  let modeDenah=false,dataRuang=null,detailId=null;
+  const dataUjianSiswa=x=>Kartu.dataUjian(x);
+  const angkaKursi=nomor=>{const m=String(nomor||"").match(/(\d+)\D*$/);return m?+m[1]:0;};
+  const simpanan=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){}return null;};
+  async function siapkanDenah(){
+    if(dataRuang)return;
+    $("dInfo").textContent="Memuat data ruang…";
+    try{const hasil=await Promise.all((S.kelas||[]).map(ambilKelas));
+      dataRuang=new Map();hasil.forEach(m=>m.forEach((x,id)=>dataRuang.set(id,x)));}
+    catch(e){$("dInfo").textContent="Gagal memuat data ruang: "+(e.code||e.message);return;}
+    const ruang=[...new Set([...dataRuang.values()].map(x=>dataUjianSiswa(x).ruang).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"id",{numeric:true}));
+    const terakhir=simpanan("limatest_denahRuang_"+sid);
+    $("dRuang").innerHTML=ruang.length?ruang.map(r=>`<option${r===terakhir?" selected":""}>${esc(r)}</option>`).join(""):'<option value="">Belum ada data ruang</option>';
+    aturKolom();gambarDenah();
+  }
+  function aturKolom(){const v=simpanan("limatest_denahKolom_"+$("dRuang").value);$("dKolom").value=["4","5","6","7","8"].includes(v)?v:"6";}
+  function kelasKursi(r){
+    if(r.status==="terkunci")return ["k-merah kedip","kunci","Terkunci"];
+    const baru=pelBaru.get(r.id);
+    if(baru&&Date.now()-baru<180000)return ["k-merah kedip","awas","Pelanggaran"];
+    if(r.status==="selesai")return ["k-biru","centang","Selesai"];
+    if(r.status==="mengerjakan")return ["k-hijau","pensil","Mengerjakan"];
+    if(r.status==="essay")return ["k-hijau","pensil","Essay"];
+    if(r.hadir)return ["k-kuning","profil","Hadir"];
+    return ["k-abu","","Belum hadir"];
+  }
+  function kursiHtml(r,no,cocok){
+    const [k,ik,teks]=kelasKursi(r);
+    const depan=LT.sapaan({nama:r.nama,peran:"siswa"});
+    return `<button type="button" class="kursi ${k}${cocok?" cari":""}" data-u="${esc(r.id)}" aria-label="Kursi ${no}, ${esc(r.nama)}, ${teks}${r.pelanggaran?", "+r.pelanggaran+" pelanggaran":""}">
+      <span class="ks"><span class="no">${no}</span>${r.pelanggaran?`<span class="pl" title="Pelanggaran">${LT.ik("awas")}${r.pelanggaran}</span>`:""}</span>
+      <span class="nm">${esc(depan)}</span>
+      <span class="st">${ik?LT.ik(ik):""}${teks}</span>
+      <span class="pr">${r.dijawab}/${S.jumlahPG||0}</span>
+      ${r.p&&!r.hadir?'<span class="ck">belum dicek hadir</span>':""}</button>`;
+  }
+  function gambarDenah(){
+    if(!dataRuang){siapkanDenah();return;}
+    const rg=$("dRuang").value,kol=+$("dKolom").value||6,fk=$("fKelas").value,q=$("cari").value.trim().toLowerCase();
+    // semua peserta sesi yang diketahui: data kelas sesi + yang sudah masuk ujian
+    const ids=new Set([...dataRuang.keys(),...peserta.keys()]);
+    const diRuang=[],tanpa=[];
+    for(const id of ids){
+      const x=dataRuang.get(id)||siswa.get(id),r=barisSatu(id,x),du=x?dataUjianSiswa(x):{};
+      if(fk&&r.kelas!==fk&&!(du.ruang&&du.ruang===rg))continue;
+      if(!du.ruang){tanpa.push([r,"belum ada ruang"]);continue;}
+      if(du.ruang!==rg)continue;
+      const n=angkaKursi(du.nomor);
+      if(!n){tanpa.push([r,"ruang "+du.ruang+", nomor tidak terbaca"]);continue;}
+      diRuang.push({r,n,nomor:du.nomor});
+    }
+    // kursi = angka terakhir di nomor peserta (R1-07 -> 7); kalau nomornya tidak berurutan wajar, pakai urutan nomor
+    diRuang.sort((a,b)=>a.n-b.n||String(a.nomor).localeCompare(String(b.nomor),"id",{numeric:true}));
+    const maks=diRuang.length?diRuang[diRuang.length-1].n:0;
+    if(maks>diRuang.length*2+10)diRuang.forEach((d,i)=>d.n=i+1);
+    const kursi=new Map();
+    diRuang.forEach(d=>{if(kursi.has(d.n))tanpa.push([d.r,"nomor kursi "+d.n+" ganda"]);else kursi.set(d.n,d);});
+    const jml=Math.max(0,...kursi.keys());
+    $("dGrid").style.setProperty("--kol",kol);
+    let html="";
+    for(let n=1;n<=jml;n++){const d=kursi.get(n);
+      if(!d){html+=`<div class="kursi kosong" aria-hidden="true">${n}</div>`;continue;}
+      if(fk&&d.r.kelas!==fk){html+=`<div class="kursi lain"><span class="ks"><span class="no">${n}</span><span class="st">${esc(d.r.kelas)}</span></span><span class="sub" style="font-size:11.5px;margin:0">kelas lain</span></div>`;continue;}
+      html+=kursiHtml(d.r,n,q&&(d.r.nama.toLowerCase().includes(q)||d.r.nisn.includes(q)));
+    }
+    html=html||`<p class="sub" style="grid-column:1/-1;margin:0">${rg?"Belum ada peserta di ruang ini.":"Belum ada data ruang untuk "+esc(Kartu.periode())+". Atur di halaman Admin, menu Ruang ujian."}</p>`;
+    if($("dGrid")._h!==html){$("dGrid").innerHTML=html;$("dGrid")._h=html;}
+    const n=[...kursi.values()].filter(d=>!fk||d.r.kelas===fk);
+    $("dInfo").textContent=rg?`${n.length} kursi terisi · ${n.filter(d=>d.r.p).length} sudah masuk ujian`+(fk?` · hanya kelas ${fk} yang dipantau; pilih Semua kelas untuk seluruh ruang`:""):"";
+    tanpa.sort((a,b)=>String(a[0].kelas).localeCompare(b[0].kelas)||a[0].nama.localeCompare(b[0].nama,"id"));
+    $("dTanpa").hidden=!tanpa.length;
+    $("dTanpaJ").textContent=`Tanpa kursi (${tanpa.length})`;
+    const htmlT=tanpa.map(([r,alasan])=>{const [k,ik,teks]=kelasKursi(r);
+      return `<button type="button" class="kursi-t ${k}" data-u="${esc(r.id)}">${ik?LT.ik(ik)+" ":""}${esc(r.nama)} <small>${esc(r.kelas)} · ${teks.toLowerCase()} · ${esc(alasan)}</small></button>`;}).join("");
+    if($("dTanpaL")._h!==htmlT){$("dTanpaL").innerHTML=htmlT;$("dTanpaL")._h=htmlT;}
+    if(detailId)gambarDetail();
+  }
+  function gambarDetail(){
+    const x=dataRuang?.get(detailId)||siswa.get(detailId),r=barisSatu(detailId,x),du=x?dataUjianSiswa(x):{};
+    let o=document.querySelector(".lt-ov.dn-ov");
+    if(!o){o=document.createElement("div");o.className="lt-ov dn-ov";
+      o.onclick=e=>{if(e.target===o||e.target.closest(".tutup")){o.remove();detailId=null;return;}
+        const b=e.target.closest("button[data-a]");if(b)aksi(b).then(()=>{if(detailId)gambarDetail();});};
+      document.body.appendChild(o);}
+    const [,ik,teks]=kelasKursi(r);
+    const html=`<div class="lt-mdl dn-det" role="dialog" aria-modal="true" aria-label="Detail ${esc(r.nama)}"><h3>${esc(r.nama)}</h3>
+      <dl><dt>NISN</dt><dd>${esc(r.nisn)||"-"}</dd><dt>Kelas</dt><dd>${esc(r.kelas)}</dd>
+      <dt>Ruang</dt><dd>${du.ruang?esc(du.ruang)+(du.nomor?" · No. "+esc(du.nomor):""):"-"}</dd>
+      <dt>Status</dt><dd><span class="tag t-${r.status}">${labelStatus(r.status)}</span> ${ik?LT.ik(ik):""} ${teks}</dd>
+      <dt>Dijawab</dt><dd>${r.dijawab}/${S.jumlahPG||0}</dd>
+      <dt>Pelanggaran</dt><dd class="${r.pelanggaran?"pel":""}">${r.pelanggaran}</dd>
+      <dt>Aktif terakhir</dt><dd>${r.aktif?(Date.now()-r.aktif<120000?"baru saja":jam(r.p.terakhir)):"-"}</dd></dl>
+      <div class="aksi"><span>${selHadir(r)}</span>${selTindakan(r)}</div>
+      <div class="a"><button type="button" class="n tutup">Tutup</button></div></div>`;
+    // ganti isi hanya bila berubah, supaya tombol tidak hilang di tengah ketukan saat data realtime masuk
+    if(o._h!==html){o.innerHTML=html;o._h=html;}
+  }
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&detailId){document.querySelector(".lt-ov.dn-ov")?.remove();detailId=null;}});
+  function bukaDetail(id){detailId=id;if(pelBaru.delete(id))gambarDenah();else gambarDetail();}
+  $("dGrid").onclick=e=>{const k=e.target.closest(".kursi[data-u]");if(k)bukaDetail(k.dataset.u);};
+  $("dTanpaL").onclick=e=>{const k=e.target.closest("[data-u]");if(k)bukaDetail(k.dataset.u);};
+  $("dRuang").onchange=()=>{simpanan("limatest_denahRuang_"+sid,$("dRuang").value);aturKolom();gambarDenah();};
+  $("dKolom").onchange=()=>{simpanan("limatest_denahKolom_"+$("dRuang").value,$("dKolom").value);gambarDenah();};
+  function pilihTampilan(denah){
+    modeDenah=denah;$("vTabel").setAttribute("aria-selected",String(!denah));$("vDenah").setAttribute("aria-selected",String(denah));
+    $("tabelView").hidden=denah;$("denah").hidden=!denah;if(denah)gambarDenah();
+  }
+  $("vTabel").onclick=()=>pilihTampilan(false);
+  $("vDenah").onclick=()=>pilihTampilan(true);
 
   // ---------- penilaian ----------
   // perpanjang batas akhir sesi (dihitung dari batas lama, atau dari sekarang kalau sudah lewat); peserta didik yang sedang mengerjakan ikut berubah langsung
