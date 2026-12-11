@@ -134,7 +134,7 @@ body::after{content:"5";position:fixed;right:-.06em;bottom:-.22em;z-index:-1;poi
 
 /* gerak halus: tombol terasa ditekan, kartu & layar muncul pelan */
 button,.btn,.go,.ghost,a.latih,.navbtn,.step{transition:background-color .15s,border-color .15s,box-shadow .15s,transform .1s}
-button:active:not(:disabled),.btn:active,.go:active,.ghost:active,a.latih:active,.navbtn:active{transform:scale(.98)}
+button:active:not(:disabled){transform:scale(.98)}
 @keyframes lt-muncul{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 main>section,body>section,.card,.box,.lt-mdl{animation:lt-muncul .28s ease-out both}
 .lt-toast{animation:lt-muncul .22s ease-out both}
@@ -154,3 +154,29 @@ main>section,body>section,.card,.box,.lt-mdl{animation:lt-muncul .28s ease-out b
 .rayakan .big .ic{animation:lt-letup .55s cubic-bezier(.3,1.4,.5,1) both}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* gaya timbul (ala Duolingo): tombol punya "alas" lebih gelap, amblas saat ditekan */
+:root{--alas-biru:#123F80;--alas-abu:#C9D3E1;--alas-butter:#C9A93F;--alas-hijau:#14603F}
+.btn:not(.ghost):not(:disabled),.go:not(:disabled),.lt-mdl button.y{box-shadow:0 4px 0 var(--alas-biru)}
+.btn.ok:not(:disabled){box-shadow:0 4px 0 var(--alas-hijau)}
+.lt-mdl button.y.bahaya{box-shadow:0 4px 0 #7E2A22}
+.btn.ghost,.ghost,.navb,.navbtn,header a,.brand>a,.lt-mdl button:not(.y),header.appbar button.keluar,.mini{border-width:2px!important;box-shadow:0 3px 0 var(--alas-abu)}
+a.latih{border-width:2px;box-shadow:0 3px 0 var(--alas-butter)}
+.step{border-width:2px!important;box-shadow:0 4px 0 var(--alas-abu)}
+.btn:active:not(:disabled),.go:active:not(:disabled),.ghost:active,.navb:active,.navbtn:active,header a:active,.brand>a:active,a.latih:active,.lt-mdl button:active,header.appbar button.keluar:active,.mini:active{transform:translateY(3px)!important;box-shadow:0 1px 0 var(--alas-abu)!important}
+.btn:not(.ghost):active:not(:disabled),.go:active:not(:disabled),.lt-mdl button.y:active{box-shadow:0 1px 0 var(--alas-biru)!important}
+/* pilihan jawaban: yang dipilih biru, ukuran tetap (tidak menutupi pilihan lain) */
+.ops{gap:14px!important}
+.ops .op{border:2px solid var(--line);box-shadow:0 4px 0 var(--alas-abu);transition:background-color .12s,border-color .12s,box-shadow .1s,transform .1s}
+.ops .op:active{transform:translateY(3px);box-shadow:0 1px 0 var(--alas-abu)}
+.ops .op[aria-pressed=true]{border-color:var(--brick);background:#EAF2FD;color:var(--blue-d);font-weight:700;box-shadow:0 4px 0 var(--brick)}
+.ops .op[aria-pressed=true]:active{box-shadow:0 1px 0 var(--brick)}
+/* tombol Ragu & daftar nomor soal */
+.rg[aria-pressed=true]{box-shadow:0 4px 0 var(--alas-butter)!important}
+.grid{gap:10px!important}
+.grid button{border-width:2px!important;box-shadow:0 3px 0 var(--alas-abu)}
+.grid button.j{box-shadow:0 3px 0 var(--alas-biru)}
+.grid button.r{box-shadow:0 3px 0 var(--alas-butter)}
+.grid button:active{transform:translateY(2px);box-shadow:none}
+@media print{.btn,.go,.ghost,.step,a.latih{box-shadow:none!important}}
+.nav .btn{white-space:nowrap;padding-left:8px!important;padding-right:8px!important}
