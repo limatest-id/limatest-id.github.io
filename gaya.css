@@ -2,7 +2,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300..900&family=Cherry+Bomb+One&family=Comic+Neue:wght@700&display=swap");
 :root{
   color-scheme:light;
-  --bg:#BDD6F6;--card:#FFF4CC;--surf:#FFF4CC;--surf2:#FFFAE3;--ink:#1F3560;--muted:#3C5079;--line:#C3D4EC;
+  --bg:#FFFCF2;--card:#fff;--ink:#1B2433;--muted:#5F6A7D;--line:#DCE3ED;
   --brick:#1D5FBF;          /* warna utama (biru) - nama lama dipertahankan */
   --blue-d:#163E7A;--sky:#2FA8E0;--field:#EEF3FA;
   --ok:#187A4F;--warn:#8A6508;--danger:#B4443A;
@@ -12,7 +12,7 @@
 }
 body{font-family:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif!important;background:var(--bg)}
 /* tombol navigasi di pojok (Beranda / Jadwal / Keluar) */
-header a,.brand>a,.navbtn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;background:var(--surf);border:1px solid var(--line);color:var(--blue-d)!important;font-weight:700;font-size:14px;text-decoration:none!important;box-shadow:0 1px 2px rgba(22,62,122,.06);min-height:40px;white-space:nowrap}
+header a,.brand>a,.navbtn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--blue-d)!important;font-weight:700;font-size:14px;text-decoration:none!important;box-shadow:0 1px 2px rgba(22,62,122,.06);min-height:40px;white-space:nowrap}
 @media(hover:hover){header a:hover,.brand>a:hover,.navbtn:hover{border-color:var(--brick);background:var(--field)}}
 header a::before,.brand>a::before{content:"←";font-weight:800}
 /* tombol utama */
@@ -27,18 +27,18 @@ h2{color:var(--blue-d);font-weight:750;letter-spacing:-.01em;line-height:1.25}
 h3{letter-spacing:-.005em}
 .sub{text-wrap:pretty}
 /* bilah atas seragam */
-header.appbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:18px;box-shadow:0 1px 3px rgba(22,62,122,.05);border-bottom:3px solid var(--butter-d)}
+header.appbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:18px;box-shadow:0 1px 3px rgba(22,62,122,.05);border-bottom:3px solid var(--butter-d)}
 header.appbar .logo{width:40px;height:40px;object-fit:contain}
 header.appbar .tt b{display:block;font-size:16px;color:var(--blue-d);line-height:1.2}
 header.appbar .tt span{display:block;font-size:12.5px;color:var(--muted)}
 header.appbar .sp{flex:1}
 header.appbar .who{font-size:13.5px;font-weight:600;color:var(--ink)}
-header.appbar button.keluar{display:inline-flex;align-items:center;padding:8px 14px;border-radius:10px;background:var(--surf);border:1px solid var(--line);color:var(--danger);font:inherit;font-weight:700;font-size:14px;cursor:pointer;min-height:40px}
+header.appbar button.keluar{display:inline-flex;align-items:center;padding:8px 14px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--danger);font:inherit;font-weight:700;font-size:14px;cursor:pointer;min-height:40px}
 @media(hover:hover){header.appbar button.keluar:hover{border-color:var(--danger)}}
 @media(max-width:600px){header.appbar .tt span,header.appbar .who{display:none}}
 /* langkah */
 .langkah{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 14px}
-.langkah span{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;background:var(--surf);border:1px solid var(--line)}
+.langkah span{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;background:#fff;border:1px solid var(--line)}
 .langkah span i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--ink);font-size:11px}
 .langkah span.on{border-color:var(--brick);color:var(--blue-d);background:var(--field)}
 .langkah span.on i{background:var(--brick);color:#fff}
@@ -47,11 +47,11 @@ header.appbar button.keluar{display:inline-flex;align-items:center;padding:8px 1
 @media(max-width:600px){.langkah{flex-wrap:nowrap}.langkah span:not(.on){font-size:0;gap:0;padding:5px}.langkah span:not(.on) i{font-size:11px}}
 /* jendela konfirmasi & notifikasi */
 .lt-ov{position:fixed;inset:0;z-index:50;background:rgba(15,30,60,.45);display:grid;place-items:center;padding:18px}
-.lt-mdl{background:var(--surf);border-radius:18px;max-width:420px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(15,30,60,.3)}
+.lt-mdl{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(15,30,60,.3)}
 .lt-mdl h3{margin:0 0 6px;font-size:19px;color:var(--blue-d)}
 .lt-mdl p{margin:0 0 18px;color:var(--muted);font-size:14.5px}
 .lt-mdl .a{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
-.lt-mdl button{font:inherit;font-weight:700;font-size:15px;border-radius:10px;padding:11px 18px;cursor:pointer;min-height:44px;border:1px solid var(--line);background:var(--surf);color:var(--ink)}
+.lt-mdl button{font:inherit;font-weight:700;font-size:15px;border-radius:10px;padding:11px 18px;cursor:pointer;min-height:44px;border:1px solid var(--line);background:#fff;color:var(--ink)}
 .lt-mdl button.y{border:0;color:#fff;background:var(--brick)}
 .lt-mdl button.y.bahaya{background:var(--danger)}
 .lt-toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:60;background:var(--blue-d);color:#fff;padding:11px 18px;border-radius:12px;font-weight:600;font-size:14.5px;box-shadow:0 10px 30px rgba(15,30,60,.25);max-width:calc(100vw - 32px)}
@@ -254,7 +254,7 @@ a.latih{border-width:2px;box-shadow:0 3px 0 var(--alas-butter)}
 .tk-f span{font-size:15px;font-weight:700;color:var(--ink);line-height:1.2}
 .tk-f em,.tk-b em{display:block;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 .tk-f .tk-v{font-style:normal;color:var(--blue-d);background:var(--butter);border-radius:8px;padding:2px 8px;margin-top:2px;display:inline-block}
-.tiket.on .tk-f .tk-v{font-style:normal;background:var(--surf)}
+.tiket.on .tk-f .tk-v{font-style:normal;background:#fff}
 /* garis sobekan: putus-putus dengan dua lekukan setengah lingkaran */
 .tk-s{position:relative;width:0;border-left:2px dashed var(--tk-garis);margin:14px 0}
 .tk-s::before,.tk-s::after{content:"";position:absolute;left:-12px;width:22px;height:22px;border-radius:50%;background:var(--bg);border:2px solid transparent}
@@ -307,7 +307,7 @@ body.lt-guru label.f{font-weight:500;font-size:.8125rem;color:var(--muted)}
 body.lt-guru .card{padding:14px}
 
 /* navigasi bawah panel guru (juga dipakai siswa di ujian.html) */
-.lt-nav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:center;gap:2px;background:var(--surf);border-top:2px solid var(--butter-d);padding:4px max(4px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));box-shadow:0 -4px 16px rgba(22,62,122,.07)}
+.lt-nav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:center;gap:2px;background:#fff;border-top:2px solid var(--butter-d);padding:4px max(4px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));box-shadow:0 -4px 16px rgba(22,62,122,.07)}
 .lt-nav a{flex:1;max-width:130px;min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px;color:var(--muted);font-size:.72rem;font-weight:600;line-height:1.15;text-align:center;text-decoration:none}
 .lt-nav a .ic{width:22px;height:22px}
 .lt-nav a.on{color:var(--blue-d);background:var(--field);font-weight:800}
@@ -324,8 +324,8 @@ body.lt-ada-nav header.appbar .tt{flex:1;min-width:0}body.lt-ada-nav header.appb
 .nelita-sapa{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:flex-end;gap:4px;max-width:calc(100vw - 28px);animation:ns-muncul .45s cubic-bezier(.3,1.4,.5,1) both}
 .nelita-sapa.pamit{opacity:0;transform:translateY(30px);transition:opacity .25s,transform .25s}
 .ns-tokoh{cursor:pointer;flex:none}
-.ns-balon{position:relative;background:var(--surf);border:2px solid var(--blue-d);border-radius:18px;padding:10px 30px 10px 14px;margin-bottom:46px;max-width:230px;box-shadow:0 3px 0 var(--alas-abu);transform-origin:100% 100%;animation:ns-balon .3s ease-out .25s both}
-.ns-balon::after{content:"";position:absolute;right:-9px;bottom:14px;width:14px;height:14px;background:var(--surf);border:2px solid var(--blue-d);border-left:0;border-bottom:0;transform:rotate(45deg)}
+.ns-balon{position:relative;background:#fff;border:2px solid var(--blue-d);border-radius:18px;padding:10px 30px 10px 14px;margin-bottom:46px;max-width:230px;box-shadow:0 3px 0 var(--alas-abu);transform-origin:100% 100%;animation:ns-balon .3s ease-out .25s both}
+.ns-balon::after{content:"";position:absolute;right:-9px;bottom:14px;width:14px;height:14px;background:#fff;border:2px solid var(--blue-d);border-left:0;border-bottom:0;transform:rotate(45deg)}
 .ns-balon p{margin:0;font-family:"Comic Sans MS","Comic Neue","Chalkboard SE",cursive;font-size:17px;font-weight:700;line-height:1.3;letter-spacing:0;color:var(--blue-d)}
 .ns-balon p.ganti{animation:ns-balon .25s ease-out both}
 .ns-tutup{position:absolute;top:4px;right:6px;width:24px;height:24px;border:0;background:none;color:var(--muted);font-family:inherit;font-weight:700;font-size:18px;line-height:1;cursor:pointer;padding:0}
@@ -363,7 +363,7 @@ body::after{color:var(--aksen-w)}
 
 /* ---- mode fokus: saat mengerjakan soal, dekorasi hilang, hanya biru + krem + teks ---- */
 body.fokus::after{display:none}
-body.fokus{--bg:#FFFDF6;--card:#fff;--surf:#fff;--surf2:#fff;--line:#DCE3ED;--muted:#4B5669;background:#FFFDF6}
+body.fokus{background:#FFFDF6}
 body.fokus .card,body.fokus main>section,body.fokus body>section{animation:none}
 body.fokus .card{box-shadow:none}
 body.fokus .ops .op{box-shadow:0 2px 0 var(--alas-abu)}
@@ -389,6 +389,22 @@ body.fokus .ops .op[aria-pressed=true]{box-shadow:0 2px 0 var(--brick)}
   animation:lt-konfeti 2.6s ease-out .2s both}
 .rayakan>*{position:relative;z-index:1}
 
-/* ---- tema: latar biru, permukaan butter, teks biru tua (layar soal tetap krem polos) ---- */
-html body input:not([type=checkbox]):not([type=radio]):not([type=range]),html body select,html body textarea{background:var(--surf2)}
-body::after{color:var(--butter);opacity:.35}
+/* ---- gradasi pastel "aurora" (butter, pink, biru muda) untuk halaman di luar layar soal ---- */
+html body{background:radial-gradient(circle at 12% 8%,#FFF1B8 0,transparent 45%),radial-gradient(circle at 92% 22%,#FFD9E2 0,transparent 42%),radial-gradient(circle at 35% 100%,#CFE3FF 0,transparent 55%),var(--bg);background-attachment:fixed}
+body.fokus{background:#FFFDF6}
+header.appbar{background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html body .shell .left{background:linear-gradient(165deg,#FFF1B8 0%,#FFD9E2 55%,#CFE3FF 115%);border-right-color:rgba(255,255,255,.6)}
+/* tulisan merek: gradasi biru */
+.lt-merk,.lt-merk em{background:linear-gradient(100deg,#163E7A 0%,#1D5FBF 55%,#2FA8E0 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent!important}
+.lt-merk em{background:none;-webkit-background-clip:border-box;background-clip:border-box}
+.np-logo .lt-merk,.np-logo .lt-merk em{background:none;-webkit-text-fill-color:#fff;color:#fff!important}
+.np-logo .lt-merk em{-webkit-text-fill-color:var(--butter);color:var(--butter)!important}
+
+/* ---- header & panel login: butter -> biru terang -> biru tua berangsur ---- */
+header.appbar{background:linear-gradient(100deg,#FFE08A 0%,#A9D8D6 28%,#4F8CE0 62%,#163E7A 100%);-webkit-backdrop-filter:none;backdrop-filter:none;border-color:rgba(255,255,255,.6);box-shadow:0 6px 16px rgba(22,62,122,.18)}
+header.appbar .who{color:#fff}
+header.appbar .tt span{color:#33415C}
+header.appbar .logo{background:#fff;border-radius:12px;padding:3px}
+html body .shell .left{background:linear-gradient(170deg,#FFE08A 0%,#A9D8D6 38%,#4F8CE0 100%);border-right-color:rgba(255,255,255,.5)}
+html body .shell .left .tag{color:#1B2F52}
+header.appbar .lt-merk{background-image:linear-gradient(100deg,#0F2F66 0%,#163E7A 55%,#1D5FBF 100%)}

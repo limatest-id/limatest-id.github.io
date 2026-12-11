@@ -14,16 +14,16 @@
 [hidden]{display:none!important}
 body{margin:0;color:var(--ink);font-size:15px;line-height:1.5;padding:20px max(4vw,16px) 48px}
 main{max-width:1100px;margin:0 auto}
-.card{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
 h1{margin:0 0 4px;font-size:28px;letter-spacing:-.02em}
 .sub{color:var(--muted);margin:0}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 select,.btn{font:inherit;font-size:15px;min-height:42px;border-radius:10px}
-select{padding:8px 12px;border:1px solid var(--line);background:var(--surf);color:var(--ink)}
+select{padding:8px 12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
 .btn{padding:8px 16px;border:0;color:#fff;font-weight:700;cursor:pointer}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
 .stat{background:var(--field);border-radius:12px;padding:10px 14px}.stat b{display:block;font-size:24px;color:var(--blue-d);font-variant-numeric:tabular-nums}.stat span{font-size:13px;color:var(--muted)}
-.scroll{overflow-x:auto;background:var(--surf);border:1px solid var(--line);border-radius:14px}
+.scroll{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:14px}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 th{background:var(--field);color:var(--blue-d);font-weight:700;position:sticky;top:0}
@@ -45,7 +45,7 @@ td.rata{font-weight:800;color:var(--blue-d);text-align:center}
       <div style="margin-right:auto"><h1 id="judul"></h1><p class="sub">Rekap nilai PG PTS semua mapel. Essay dinilai di kertas.</p></div>
       <select id="periode"></select>
       <button class="btn" id="unduh" type="button">Unduh Excel</button>
-      <button class="btn" id="kartuBtn" type="button" style="background:var(--surf)!important;color:var(--blue-d);border:1px solid var(--line)"><i class="ic ic-cetak" aria-hidden="true"></i> Cetak kartu ujian</button>
+      <button class="btn" id="kartuBtn" type="button" style="background:#fff!important;color:var(--blue-d);border:1px solid var(--line)"><i class="ic ic-cetak" aria-hidden="true"></i> Cetak kartu ujian</button>
     </div>
     <div class="stats" id="stats"></div>
   </div>
