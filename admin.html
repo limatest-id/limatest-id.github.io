@@ -55,7 +55,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 .log{font-size:14px;color:var(--muted);min-height:1.4em}
 .note{font-size:14px;color:var(--muted);margin:8px 0 0}
 .msg{color:var(--danger);font-size:15px;margin:10px 0}
-#ruangView select,#ruangView input:not([type=file]){font:inherit;font-size:15px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:42px}
+#ruangView select,#ruangView input:not([type=file]),#pengawasView select{font:inherit;font-size:15px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:42px}
 .ttdprev{margin-top:6px;min-height:40px}.ttdprev img{max-height:70px;max-width:180px;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px;border:1px solid var(--line);border-radius:6px}
 </style>
 </head>
@@ -82,6 +82,7 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
     <button id="tabS" aria-pressed="false">Unggah peserta didik</button>
     <button id="tabG" aria-pressed="false">Unggah guru</button>
     <button id="tabR" aria-pressed="false">Ruang ujian</button>
+    <button id="tabP" aria-pressed="false">Jadwal pengawas</button>
   </div>
 
   <section id="ruangView" hidden>
@@ -121,6 +122,29 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
         <label class="btn ghost" for="fDir">Pilih satu folder</label><input type="file" id="fDir" webkitdirectory multiple hidden>
       </div>
       <p class="note" id="fInfo"></p>
+    </div>
+  </section>
+
+  <section id="pengawasView" hidden>
+    <div class="card">
+      <h2 style="margin:0 0 4px;font-size:19px">Jadwal pengawas</h2>
+      <p class="note">Satu baris = satu pengawas di satu ruang pada satu sesi. Kolom: <b>Tanggal</b>, <b>Sesi</b> (1, 2, 3, ...), <b>Jam</b> (jam mulai, cth. 07.30), <b>Ruang</b>, <b>NIP</b>. Kolom Nama boleh ada untuk memudahkan, tetapi pengawas dicocokkan lewat NIP. Mengunggah ulang tanggal yang sama menggantikan jadwal tanggal itu.</p>
+      <p class="note">Di monitor, pengawas hanya melihat peserta didik di ruang yang ia jaga pada sesi itu. Admin dan guru mapel sesi tetap bisa melihat semua ruang.</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="pTemplate" type="button">Unduh template</button>
+        <label class="btn" for="pFile" style="display:inline-flex;align-items:center">Pilih file Excel jadwal</label>
+        <input type="file" id="pFile" accept=".xlsx,.xls" hidden>
+        <span class="note" id="pNama"></span>
+      </div>
+      <div class="stats" id="pStats" style="margin-top:12px"></div>
+      <p class="note" id="pInfo"></p>
+      <div class="scroll" id="pPrev" hidden style="margin:10px 0"><table><thead><tr><th>Status</th><th>Tanggal</th><th>Sesi</th><th>Jam</th><th>Ruang</th><th>NIP</th><th>Pengawas</th><th>Catatan</th></tr></thead><tbody id="pBody"></tbody></table></div>
+      <div class="row"><button class="btn" id="pSimpan" type="button" disabled>Simpan jadwal pengawas</button></div>
+    </div>
+    <div class="card">
+      <div class="row"><h2 style="margin:0;font-size:19px;margin-right:auto">Jadwal tersimpan</h2><button class="btn ghost" id="pMuat" type="button">Muat ulang</button></div>
+      <p class="note">Mulai hari ini dan seterusnya.</p>
+      <div id="pTersimpan" style="margin-top:8px"></div>
     </div>
   </section>
 
@@ -221,11 +245,11 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
 
   // ---------- tab ----------
   let sibuk=false;
-  const setMode=m=>{if(sibuk)return;$("tabS").setAttribute("aria-pressed",m==="siswa");$("tabG").setAttribute("aria-pressed",m==="guru");$("tabD").setAttribute("aria-pressed",m==="daftar");$("tabR").setAttribute("aria-pressed",m==="ruang");
-    $("daftarView").hidden=m!=="daftar";$("ruangView").hidden=m!=="ruang";$("unggahCard").hidden=m==="daftar"||m==="ruang";if(m==="ruang"){$("preview").hidden=true;$("rPeriode").textContent=Kartu.periode();if(!$("kTgl").value)$("kTgl").valueAsDate=new Date();muatAtur();isiPilihan();return;}if(m==="daftar"){$("preview").hidden=true;if(!daftar[$("dPeran").value])siapDaftar();return;}
+  const setMode=m=>{if(sibuk)return;$("tabS").setAttribute("aria-pressed",m==="siswa");$("tabG").setAttribute("aria-pressed",m==="guru");$("tabD").setAttribute("aria-pressed",m==="daftar");$("tabR").setAttribute("aria-pressed",m==="ruang");$("tabP").setAttribute("aria-pressed",m==="pengawas");
+    $("daftarView").hidden=m!=="daftar";$("ruangView").hidden=m!=="ruang";$("pengawasView").hidden=m!=="pengawas";$("unggahCard").hidden=m==="daftar"||m==="ruang"||m==="pengawas";if(m==="pengawas"){$("preview").hidden=true;muatJadwal();return;}if(m==="ruang"){$("preview").hidden=true;$("rPeriode").textContent=Kartu.periode();if(!$("kTgl").value)$("kTgl").valueAsDate=new Date();muatAtur();isiPilihan();return;}if(m==="daftar"){$("preview").hidden=true;if(!daftar[$("dPeran").value])siapDaftar();return;}
     mode=m;rows=[];$("pwSiswaRow").hidden=true;
     $("pwGuruRow").hidden=m!=="guru";$("preview").hidden=true;$("file").value="";$("fname").textContent="";$("err").textContent="";};
-  $("tabS").onclick=()=>setMode("siswa");$("tabG").onclick=()=>setMode("guru");$("tabD").onclick=()=>setMode("daftar");$("tabR").onclick=()=>setMode("ruang");
+  $("tabS").onclick=()=>setMode("siswa");$("tabG").onclick=()=>setMode("guru");$("tabD").onclick=()=>setMode("daftar");$("tabR").onclick=()=>setMode("ruang");$("tabP").onclick=()=>setMode("pengawas");
 
   // ---------- normalisasi ----------
   const digits=v=>String(v??"").replace(/\D/g,"");
@@ -535,6 +559,91 @@ th{position:sticky;top:0;background:var(--card);font-size:13px;color:var(--muted
       $("rInfo").textContent=`Tersimpan: ${ok.length} peserta didik.`;LT.toast("Ruang ujian tersimpan","ok");}
     catch(e){$("rSimpan").disabled=false;LT.toast("Gagal: "+(e.code||e.message),"gagal");}
   };
+  // ---------- jadwal pengawas (satu dokumen jadwalPengawas/{yyyy-mm-dd} per tanggal) ----------
+  let jadwalRows=[];
+  async function semuaGuru(){if(!daftar.guru){const snap=await db.collection("users").where("peran","in",["guru","admin"]).get();daftar.guru=snap.docs.map(d=>({uid:d.id,...d.data()}));}return daftar.guru.filter(x=>x.aktif!==false);}
+  const isoTgl=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const bacaTgl=v=>{   // angka tanggal Excel, "14/12/2026", "14-12-26", atau "2026-12-14"
+    if(v==null||v==="")return "";
+    if(v instanceof Date&&!isNaN(v))return isoTgl(v);
+    if(typeof v==="number"){const d=new Date(Math.round((v-25569)*864e5));return isoTgl(new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));}
+    let m=String(v).trim().match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
+    m=String(v).trim().match(/^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{2,4})$/);if(m){const y=m[3].length===2?"20"+m[3]:m[3];return y+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");}
+    return "";
+  };
+  const bacaJam=v=>{   // "07.30", "7:30", "07.30-09.30", atau angka jam Excel -> {teks:"07.30", menit:450}
+    if(v==null||v==="")return null;
+    if(typeof v==="number"){const t=Math.round((v%1)*1440);return {teks:String(Math.floor(t/60)).padStart(2,"0")+"."+String(t%60).padStart(2,"0"),menit:t};}
+    const m=String(v).match(/(\d{1,2})[.:](\d{2})/);if(!m||+m[1]>23||+m[2]>59)return undefined;
+    return {teks:m[1].padStart(2,"0")+"."+m[2],menit:+m[1]*60+ +m[2]};
+  };
+  const tglTampil=t=>new Date(t+"T00:00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  $("pTemplate").onclick=async()=>{
+    try{const rg=[...new Set((await semuaSiswa()).map(x=>Kartu.dataUjian(x).ruang).filter(Boolean))].sort(urutKelas);
+      const g=(await semuaGuru()).filter(x=>x.nip).sort((a,b)=>String(a.nama).localeCompare(b.nama,"id"));
+      const contoh=(rg.length?rg:["R01","R02"]).map(r=>({Tanggal:"",Sesi:1,Jam:"07.30",Ruang:r,NIP:"",Nama:""}));
+      const wb=XLSX.utils.book_new();
+      const w1=XLSX.utils.json_to_sheet(contoh);w1["!cols"]=[{wch:12},{wch:6},{wch:8},{wch:10},{wch:20},{wch:34}];XLSX.utils.book_append_sheet(wb,w1,"Jadwal");
+      const w2=XLSX.utils.json_to_sheet(g.map(x=>({NIP:x.nip,Nama:x.nama})));w2["!cols"]=[{wch:20},{wch:40}];XLSX.utils.book_append_sheet(wb,w2,"Daftar guru");
+      XLSX.writeFile(wb,"Template_Jadwal_Pengawas_limatest.xlsx");}
+    catch(e){LT.toast("Gagal: "+(e.code||e.message),"gagal");}
+  };
+  $("pFile").onchange=async()=>{
+    const f=$("pFile").files[0];if(!f)return;$("pNama").textContent=f.name;$("pSimpan").disabled=true;$("pInfo").textContent="Membaca…";
+    try{
+      const wb=XLSX.read(await f.arrayBuffer());const sh=wb.Sheets[wb.SheetNames.find(n=>/jadwal|pengawas/i.test(n))||wb.SheetNames[0]];
+      const raw=XLSX.utils.sheet_to_json(sh,{defval:"",raw:true});
+      const guru=new Map((await semuaGuru()).filter(x=>x.nip).map(x=>[String(x.nip),x]));
+      const ruangAda=new Set((await semuaSiswa()).map(x=>Kartu.dataUjian(x).ruang).filter(Boolean));
+      jadwalRows=raw.map(r=>{
+        const nip=digits(col(r,"NIP")),jam=bacaJam(col(r,"Jam")),x=guru.get(nip);
+        const o={tanggal:bacaTgl(col(r,"Tanggal")),sesi:parseInt(digits(col(r,"Sesi")),10)||0,jam,ruang:clean(col(r,"Ruang")),nip,x,masalah:[],catatan:[]};
+        if(!o.tanggal)o.masalah.push("tanggal tidak terbaca");
+        if(!o.sesi)o.masalah.push("sesi kosong");
+        if(!o.ruang)o.masalah.push("ruang kosong");
+        if(!nip)o.masalah.push("NIP kosong");else if(!x)o.masalah.push("NIP tidak dikenal");
+        if(jam===undefined)o.masalah.push("jam tidak terbaca");
+        if(o.ruang&&!ruangAda.has(o.ruang))o.catatan.push("ruang belum ada di data ruang "+Kartu.periode());
+        return o;
+      }).filter(o=>o.tanggal||o.nip||o.ruang);
+      // satu pengawas tidak boleh di dua ruang pada sesi yang sama; jam wajib bila sehari lebih dari satu sesi
+      const kunci={};jadwalRows.forEach(o=>{if(!o.x)return;const k=o.tanggal+"|"+o.sesi+"|"+o.nip;(kunci[k]=kunci[k]||new Set()).add(o.ruang);});
+      jadwalRows.forEach(o=>{if(o.x&&kunci[o.tanggal+"|"+o.sesi+"|"+o.nip].size>1)o.masalah.push("pengawas di dua ruang pada sesi yang sama");});
+      const perTgl={};jadwalRows.forEach(o=>{if(o.tanggal)(perTgl[o.tanggal]=perTgl[o.tanggal]||new Set()).add(o.sesi);});
+      jadwalRows.forEach(o=>{if(!o.jam&&o.tanggal&&perTgl[o.tanggal].size>1)o.masalah.push("jam wajib karena ada lebih dari satu sesi");});
+      const jamSesi={};jadwalRows.forEach(o=>{if(o.jam){const k=o.tanggal+"|"+o.sesi;jamSesi[k]=jamSesi[k]||o.jam.teks;if(jamSesi[k]!==o.jam.teks)o.catatan.push("jam berbeda dengan baris lain sesi ini ("+jamSesi[k]+")");}});
+      const ok=jadwalRows.filter(o=>!o.masalah.length),bad=jadwalRows.filter(o=>o.masalah.length),tgl=[...new Set(ok.map(o=>o.tanggal))].sort();
+      $("pStats").innerHTML=[["Siap disimpan",ok.length,"new"],["Tanggal",tgl.length,""],["Ruang",new Set(ok.map(o=>o.ruang)).size,""],["Bermasalah",bad.length,bad.length?"bad":""]].map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
+      $("pBody").innerHTML=[...bad,...ok].map(o=>`<tr><td><span class="tag ${o.masalah.length?"t-bad":"t-new"}">${o.masalah.length?"dilewati":"siap"}</span></td><td>${esc(o.tanggal||"-")}</td><td>${o.sesi||"-"}</td><td>${esc(o.jam?.teks||"-")}</td><td>${esc(o.ruang||"-")}</td><td>${esc(o.nip||"-")}</td><td>${esc(o.x?.nama||"")}</td><td>${esc([...o.masalah,...o.catatan].join("; "))}</td></tr>`).join("");
+      $("pPrev").hidden=!jadwalRows.length;
+      $("pInfo").textContent=tgl.length?"Tanggal yang akan disimpan (jadwal lama di tanggal ini tergantikan): "+tgl.map(tglTampil).join(", "):"Tidak ada baris yang siap disimpan.";
+      $("pSimpan").disabled=!ok.length;
+    }catch(e){$("pInfo").textContent="File tidak bisa dibaca: "+e.message;}
+  };
+  $("pSimpan").onclick=async()=>{
+    const ok=jadwalRows.filter(o=>!o.masalah.length),per={};
+    ok.forEach(o=>(per[o.tanggal]=per[o.tanggal]||[]).push({sesi:o.sesi,jam:o.jam?.teks||"",menit:o.jam?o.jam.menit:null,ruang:o.ruang,uid:o.x.uid,nip:o.nip,nama:o.x.nama||""}));
+    const tgl=Object.keys(per).sort();
+    if(!await LT.konfirmasi("Simpan jadwal pengawas?",`${ok.length} baris untuk ${tgl.length} tanggal. Jadwal lama di tanggal tersebut tergantikan.`+(jadwalRows.length>ok.length?` ${jadwalRows.length-ok.length} baris bermasalah tidak ikut tersimpan.`:""),"Simpan"))return;
+    $("pSimpan").disabled=true;
+    try{const b=db.batch();tgl.forEach(t=>b.set(db.collection("jadwalPengawas").doc(t),{tanggal:t,periode:Kartu.periode(),daftar:per[t].sort((a,c)=>a.sesi-c.sesi||urutKelas(a.ruang,c.ruang)),diunggah:firebase.firestore.FieldValue.serverTimestamp(),oleh:adminUid}));await b.commit();
+      $("pInfo").textContent=`Tersimpan: ${ok.length} baris, ${tgl.length} tanggal.`;LT.toast("Jadwal pengawas tersimpan","ok");muatJadwal(true);}
+    catch(e){$("pSimpan").disabled=false;LT.toast("Gagal: "+(e.code||e.message),"gagal");}
+  };
+  let jadwalDimuat=false;
+  async function muatJadwal(paksa){
+    if(jadwalDimuat&&!paksa)return;jadwalDimuat=true;$("pTersimpan").innerHTML='<p class="note">Memuat…</p>';
+    try{const q=await db.collection("jadwalPengawas").where("tanggal",">=",isoTgl(new Date())).orderBy("tanggal").get();
+      $("pTersimpan").innerHTML=q.docs.map(d=>{const x=d.data(),l=x.daftar||[];
+        return `<details style="border-top:1px solid var(--line);padding:8px 0"><summary style="cursor:pointer;font-weight:700">${esc(tglTampil(x.tanggal))} <span class="note">${new Set(l.map(o=>o.sesi)).size} sesi · ${new Set(l.map(o=>o.ruang)).size} ruang · ${l.length} pengawas</span></summary>
+          <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Sesi</th><th>Jam</th><th>Ruang</th><th>NIP</th><th>Pengawas</th></tr></thead><tbody>${l.map(o=>`<tr><td>${o.sesi}</td><td>${esc(o.jam||"-")}</td><td>${esc(o.ruang)}</td><td>${esc(o.nip)}</td><td>${esc(o.nama)}</td></tr>`).join("")}</tbody></table></div>
+          <div class="row" style="margin-top:8px"><button class="btn ghost" type="button" data-hapus="${esc(d.id)}" style="color:var(--danger);min-height:38px;padding:6px 14px">Hapus jadwal tanggal ini</button></div></details>`;}).join("")||'<p class="note">Belum ada jadwal.</p>';}
+    catch(e){jadwalDimuat=false;$("pTersimpan").innerHTML=`<p class="msg">Gagal memuat: ${esc(e.code||e.message)}</p>`;}
+  }
+  $("pMuat").onclick=()=>muatJadwal(true);
+  $("pTersimpan").onclick=async e=>{const b=e.target.closest("[data-hapus]");if(!b)return;
+    if(!await LT.konfirmasi("Hapus jadwal "+tglTampil(b.dataset.hapus)+"?","Pengawas tanggal itu kembali melihat semua ruang di monitor.","Hapus",true))return;
+    try{await db.collection("jadwalPengawas").doc(b.dataset.hapus).delete();LT.toast("Jadwal dihapus","ok");muatJadwal(true);}catch(err){LT.toast("Gagal: "+(err.code||err.message),"gagal");}};
   // ---------- cetak kartu ujian sekolah ----------
   let atur={};
   const tglId=v=>{const d=v?new Date(v+"T00:00:00"):new Date();return d.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});};

@@ -164,3 +164,38 @@ describe("log pelanggaran", () => {
     await assertSucceeds(getDoc(doc(guru1, "logPelanggaran/l1")));
   });
 });
+
+describe("jadwal pengawas", () => {
+  const jadwal = { tanggal: "2026-12-14", daftar: [{ sesi: 1, jam: "07.30", ruang: "R01", uid: "guru1", nip: "1", nama: "Guru Satu" }] };
+
+  test("guru bisa membaca jadwal pengawas, tapi tidak bisa mengubahnya", async () => {
+    await seed(testEnv, async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/guru1"), { peran: "guru" });
+      await setDoc(doc(db, "jadwalPengawas/2026-12-14"), jadwal);
+    });
+    const guru1 = testEnv.authenticatedContext("guru1").firestore();
+    await assertSucceeds(getDoc(doc(guru1, "jadwalPengawas/2026-12-14")));
+    await assertFails(setDoc(doc(guru1, "jadwalPengawas/2026-12-14"), { ...jadwal, daftar: [] }));
+    await assertFails(setDoc(doc(guru1, "jadwalPengawas/2026-12-15"), jadwal));
+  });
+
+  test("admin bisa menulis jadwal pengawas", async () => {
+    await seed(testEnv, async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "users/admin1"), { peran: "admin" });
+    });
+    const admin1 = testEnv.authenticatedContext("admin1").firestore();
+    await assertSucceeds(setDoc(doc(admin1, "jadwalPengawas/2026-12-14"), jadwal));
+  });
+
+  test("siswa tidak bisa membaca atau menulis jadwal pengawas", async () => {
+    await seed(testEnv, async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/siswa1"), { peran: "siswa", kelas: "7A" });
+      await setDoc(doc(db, "jadwalPengawas/2026-12-14"), jadwal);
+    });
+    const siswa1 = testEnv.authenticatedContext("siswa1").firestore();
+    await assertFails(getDoc(doc(siswa1, "jadwalPengawas/2026-12-14")));
+    await assertFails(setDoc(doc(siswa1, "jadwalPengawas/2026-12-14"), jadwal));
+  });
+});

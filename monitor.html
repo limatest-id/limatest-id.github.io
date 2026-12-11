@@ -62,6 +62,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .ej .jw{white-space:pre-wrap;font-size:14.5px}.ej .jw i{color:var(--muted)}.ej small{display:block;color:var(--muted);font-size:12px;font-weight:700}
 .ej input{width:78px;font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;text-align:center}
 .ej input.isi{border-color:var(--ok);background:#F1FAF5}
+/* mode pengawas: hanya ruang yang dijaga; tombol yang berlaku untuk seluruh sesi disembunyikan */
+.jaga .sesi-luas{display:none!important}
+.jaga-info{background:var(--butter-s);border:2px solid var(--butter-d);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:15px;color:#4D3C0C}
+.jaga-info a{font-weight:700;margin-left:6px}
 /* alih tampilan Tabel | Denah */
 .alih{display:inline-grid;grid-template-columns:1fr 1fr;background:#EEF3F9;border-radius:12px;padding:4px;margin:0 0 10px}
 .alih button{border:0;background:none;font:inherit;font-weight:700;font-size:14px;color:var(--muted);padding:8px 22px;border-radius:9px;cursor:pointer;min-height:40px}
@@ -113,6 +117,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <section id="app" hidden>
   <h1 id="judul"></h1>
   <p class="sub" id="info"></p>
+  <p class="jaga-info" id="jagaInfo" hidden></p>
   <div class="stats" id="stats"></div>
 
   <div class="card">
@@ -123,12 +128,12 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <button class="hd ya" id="hadirSemua" type="button" style="padding:8px 14px">✓ Hadir semua</button>
       <div style="flex:1"></div>
       <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer"><input type="checkbox" id="bunyiOn" checked style="width:18px;height:18px"> <i class="ic ic-lonceng" aria-hidden="true"></i> Bunyi saat ada pelanggaran</label>
-      <select id="perpMnt" style="min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--card,#fff);color:var(--ink)"><option value="10">+10 menit</option><option value="15">+15 menit</option><option value="30">+30 menit</option><option value="60">+60 menit</option></select>
-      <button class="btn ghost" id="perp" type="button">⏱ Perpanjang waktu</button>
-      <button class="btn ok" id="nilai">Nilai &amp; tutup sesi</button>
-      <button class="btn" id="terbit" hidden>Terbitkan nilai ke peserta didik</button>
-      <button class="btn" id="buka" hidden title="Hanya nilai pilihan ganda">Tampilkan nilai ke peserta didik (hanya pilihan ganda)</button>
-      <button class="btn ghost" id="unduh">Unduh rekap Excel</button>
+      <select class="sesi-luas" id="perpMnt" style="min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--card,#fff);color:var(--ink)"><option value="10">+10 menit</option><option value="15">+15 menit</option><option value="30">+30 menit</option><option value="60">+60 menit</option></select>
+      <button class="btn ghost sesi-luas" id="perp" type="button">⏱ Perpanjang waktu</button>
+      <button class="btn ok sesi-luas" id="nilai">Nilai &amp; tutup sesi</button>
+      <button class="btn sesi-luas" id="terbit" hidden>Terbitkan nilai ke peserta didik</button>
+      <button class="btn sesi-luas" id="buka" hidden title="Hanya nilai pilihan ganda">Tampilkan nilai ke peserta didik (hanya pilihan ganda)</button>
+      <button class="btn ghost sesi-luas" id="unduh">Unduh rekap Excel</button>
     </div>
     <p class="sub" id="nMsg" style="margin:10px 0 0"></p>
   </div>
@@ -160,7 +165,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     <th data-k="no">No</th><th data-k="nama">Nama</th><th data-k="kelas">Kelas</th><th data-k="hadir" title="Centang peserta didik yang ada di ruangan">Hadir</th><th data-k="status">Status</th><th data-k="dijawab">Dijawab</th>
     <th data-k="pelanggaran">Pelanggaran</th><th data-k="nilai">Nilai</th><th data-k="aktif">Aktif terakhir</th><th>Tindakan</th></tr></thead><tbody id="tb"></tbody></table></div>
 
-  <div class="card" id="essCard" hidden>
+  <div class="card sesi-luas" id="essCard" hidden>
     <div class="row"><h2 style="margin:0;margin-right:auto;font-size:19px">Nilai essay</h2>
       <label style="font-size:14px;color:var(--muted)">Skor maks tiap essay <input type="number" id="maksE" min="1" max="100" value="10" style="width:70px;font:inherit;font-size:15px;padding:6px;border:1px solid var(--line);border-radius:8px;text-align:center"></label>
       <button class="btn ghost" id="muatEss" type="button">Muat ulang jawaban</button></div>
@@ -207,13 +212,25 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   }
   function dengar(){
     unsub?.();awal=true;const k=$("fKelas")?.value;
+    const gagal=e=>{$("nMsg").textContent="Gagal memuat peserta: "+(e.code||e.message);};
+    // mode pengawas: hanya mendengarkan peserta didik di ruang yang dijaga (maks. 30 id per kueri)
+    if(jaga){
+      if(!ruangUid.length){unsub=()=>{};peserta=new Map();awal=false;gambar();return;}
+      const bag=[],total=Math.ceil(ruangUid.length/30),fs=[];
+      for(let i=0;i<total;i++)fs.push(sesiRef.collection("peserta").where(firebase.firestore.FieldPath.documentId(),"in",ruangUid.slice(i*30,i*30+30))
+        .onSnapshot(s=>{const m=new Map();s.forEach(d=>m.set(d.id,d.data()));bag[i]=m;if(bag.filter(Boolean).length===total)olah(new Map(bag.flatMap(x=>[...x])));},gagal));
+      unsub=()=>fs.forEach(f=>f());return;
+    }
     const q=k?sesiRef.collection("peserta").where("kelas","==",k):sesiRef.collection("peserta");
-    unsub=q.onSnapshot(s=>{const lama=peserta;peserta=new Map();s.forEach(d=>peserta.set(d.id,d.data()));
+    unsub=q.onSnapshot(s=>{const m=new Map();s.forEach(d=>m.set(d.id,d.data()));olah(m);},gagal);
+  }
+  function olah(petaBaru){
+    {const lama=peserta;peserta=petaBaru;
       if(UHE)peserta.forEach((p,uid)=>autoNilaiEssay(uid,p));
       if(!awal){const baru=[...peserta.entries()].filter(([u,p])=>(p.pelanggaran||0)>(lama.get(u)?.pelanggaran||0));
         baru.forEach(([u])=>pelBaru.set(u,Date.now()));
         if(baru.length){bip(baru.some(([,p])=>p.status==="terkunci"));LT.toast("Pelanggaran: "+baru.map(([,p])=>p.nama+" ("+p.kelas+") ke-"+p.pelanggaran+(p.status==="terkunci"?", TERKUNCI":"")).join(" · "),"gagal");}}
-      awal=false;gambar();if(UHE&&!essDigambar){essDigambar=true;gambarEssay();}else if(UHE){gambarEssay();}},e=>{$("nMsg").textContent="Gagal memuat peserta: "+(e.code||e.message);});
+      awal=false;gambar();if(UHE&&!essDigambar){essDigambar=true;gambarEssay();}else if(UHE){gambarEssay();}}
   }
   const pelBaru=new Map();   // uid -> waktu pelanggaran terakhir yang belum dilihat pengawas (untuk kursi berkedip)
   let actx=null;
@@ -237,7 +254,16 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       UHE=S.jenis==="UH"&&S.jumlahEssay>0;
       const jm=S.jadwalMulai?.toDate(),js=S.jadwalSelesai?.toDate();
       $("info").textContent=(jm?(js&&jm.toDateString()!==js.toDateString()?jm.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+" "+jam(S.jadwalMulai)+" s.d. "+js.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+" "+jam(S.jadwalSelesai):jm.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+", "+jam(S.jadwalMulai)+"-"+jam(S.jadwalSelesai))+" · ":"")+`${S.jumlahPG} soal · batas pelanggaran ${S.batasPelanggaran}`+(S.agama?` · peserta didik ${S.agama}`:"");
-      $("fKelas").innerHTML+=S.kelas.map(k=>`<option>${esc(k)}</option>`).join("");
+      // jadwal pengawas: kalau akun ini menjaga satu ruang pada sesi ini, monitor hanya memuat ruang itu
+      const uidAkun=snap.id,bolehSemua=me.peran==="admin"||S.dibuatOleh===uidAkun||(me.mapel||[]).includes(S.mapel);
+      const jagaSaya=S.jenis==="UH"?null:await cariJaga(uidAkun);
+      if(jagaSaya&&!(bolehSemua&&new URLSearchParams(location.search).get("semua")==="1")){
+        jaga=jagaSaya;$("app").classList.add("jaga");await muatRuangJaga();
+        $("jagaInfo").innerHTML=`Anda mengawasi <b>Ruang ${esc(jaga.ruang)}</b> · sesi ${jaga.sesi}${jaga.jam?" ("+esc(jaga.jam)+")":""}. Hanya ${ruangUid.length} peserta didik ruang ini yang tampil.`+(bolehSemua?`<a href="?id=${encodeURIComponent(sid)}&semua=1">Lihat semua ruang</a>`:"");
+        $("jagaInfo").hidden=false;
+      }else if(jagaSaya){$("jagaInfo").innerHTML=`Menampilkan semua ruang.<a href="?id=${encodeURIComponent(sid)}">Kembali ke Ruang ${esc(jagaSaya.ruang)}</a>`;$("jagaInfo").hidden=false;}
+      const kelasTampil=jaga?S.kelas.filter(k=>[...siswa.values()].some(x=>x.kelas===k)):S.kelas;
+      $("fKelas").innerHTML+=kelasTampil.map(k=>`<option>${esc(k)}</option>`).join("");
       $("gate").hidden=true;$("app").hidden=false;
       // hemat kuota baca: daftar peserta didik (termasuk yang belum masuk) dimuat per kelas saat kelas dipilih
       dengarHadir();
@@ -258,6 +284,31 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   });
 
   let rowsTampil=[],namaSaya="";
+  // ---------- jadwal pengawas ----------
+  let jaga=null,ruangUid=[];
+  // Cocokkan sesi ujian ini dengan baris jadwal hari itu: jam mulai terdekat (selisih maks. 90 menit);
+  // baris tanpa jam hanya mungkin kalau hari itu cuma ada satu sesi.
+  async function cariJaga(uidAkun){
+    try{
+      const d=(await db.collection("jadwalPengawas").doc(tglUjian()).get()).data();if(!d)return null;
+      const l=d.daftar||[],m=S.jadwalMulai?.toDate?.(),mnt=m?m.getHours()*60+m.getMinutes():null;
+      let sesi=null,beda=1e9;
+      l.forEach(o=>{if(o.menit==null||mnt==null)return;const x=Math.abs(o.menit-mnt);if(x<beda&&x<=90){beda=x;sesi=o.sesi;}});
+      if(sesi==null&&new Set(l.map(o=>o.sesi)).size===1&&l.every(o=>o.menit==null))sesi=l[0]?.sesi;
+      const o=l.find(o=>o.sesi===sesi&&o.uid===uidAkun);
+      return o?{ruang:o.ruang,sesi:o.sesi,jam:o.jam||""}:null;
+    }catch(e){return null;}
+  }
+  // Peserta didik di ruang yang dijaga: satu kueri berdasarkan ruang (±30 dokumen), bukan seluruh jenjang
+  async function muatRuangJaga(){
+    const per=Kartu.periode(),cocok=x=>x.peran==="siswa"&&x.aktif!==false&&(S.kelas||[]).includes(x.kelas)&&(!S.agama||x.agama===S.agama)&&x.ruangUjian?.periode===per&&x.ruangUjian?.ruang===jaga.ruang;
+    let daftarUser=[];
+    try{(await db.collection("users").where("ruangUjian.ruang","==",jaga.ruang).where("ruangUjian.periode","==",per).get()).forEach(d=>daftarUser.push([d.id,d.data()]));}
+    catch(e){// cadangan: baca per kelas (lebih boros, tapi monitor tetap jalan)
+      (await Promise.all((S.kelas||[]).map(ambilKelas))).forEach(m=>m.forEach((x,id)=>daftarUser.push([id,x])));}
+    daftarUser.filter(([,x])=>cocok(x)).forEach(([id,x])=>siswa.set(id,x));
+    ruangUid=[...siswa.keys()];
+  }
   // satu baris data peserta (dipakai tabel, denah, dan jendela detail kursi)
   function barisSatu(id,s){s=s||{};const p=peserta.get(id);
     return {id,nama:p?.nama||s.nama||"?",nisn:p?.nisn||s.nisn||"",kelas:p?.kelas||s.kelas||"",status:p?.status||"belum",
@@ -280,7 +331,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const belumHadir=all.filter(r=>r.p&&!r.hadir).length;
     $("stats").innerHTML=[
       ["Peserta",all.length,"","semua"],
-      ["Belum masuk",$("fKelas").value?c("belum"):"pilih kelas","","belum"],
+      ["Belum masuk",$("fKelas").value||jaga?c("belum"):"pilih kelas","","belum"],
       ["Mengerjakan PG",c("mengerjakan"),"warn","mengerjakan"],
       ["Tahap essay",c("essay"),"","essay"],
       ["Selesai",c("selesai"),"ok","selesai"],
@@ -305,7 +356,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     rowsTampil=rows;
     if(modeDenah)gambarDenah();
   }
-  $("fKelas").onchange=()=>{dengar();muatSiswa($("fKelas").value);};
+  $("fKelas").onchange=()=>{if(jaga){gambar();if(UHE)gambarEssay();return;}dengar();muatSiswa($("fKelas").value);};
   $("fStatus").onchange=()=>{saring=$("fStatus").value||"semua";gambar();if(UHE)gambarEssay();};
   $("cari").oninput=()=>{gambar();if(UHE)gambarEssay();};
 
@@ -475,12 +526,13 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   async function siapkanDenah(){
     if(dataRuang)return;
     $("dInfo").textContent="Memuat data ruang…";
-    try{const hasil=await Promise.all((S.kelas||[]).map(ambilKelas));
+    try{const hasil=jaga?[siswa]:await Promise.all((S.kelas||[]).map(ambilKelas));
       dataRuang=new Map();hasil.forEach(m=>m.forEach((x,id)=>dataRuang.set(id,x)));}
     catch(e){$("dInfo").textContent="Gagal memuat data ruang: "+(e.code||e.message);return;}
     const ruang=[...new Set([...dataRuang.values()].map(x=>dataUjianSiswa(x).ruang).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"id",{numeric:true}));
     const terakhir=simpanan("limatest_denahRuang_"+sid);
     $("dRuang").innerHTML=ruang.length?ruang.map(r=>`<option${r===terakhir?" selected":""}>${esc(r)}</option>`).join(""):'<option value="">Belum ada data ruang</option>';
+    $("dRuang").disabled=!!jaga;
     aturKolom();gambarDenah();
   }
   function aturKolom(){const v=simpanan("limatest_denahKolom_"+$("dRuang").value);$("dKolom").value=["4","5","6","7","8"].includes(v)?v:"6";}
@@ -619,7 +671,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       if(!kunci&&S.jumlahPG)throw new Error("kunci jawaban tidak ditemukan");kunci=kunci||[];
       const uh=S.jenis==="UH",mE=uh?(S.jumlahEssay||0)*maks():0;
       // ambil SEMUA peserta (bukan hanya kelas yang sedang difilter)
-      const ts=FV.serverTimestamp(),ps=$("fKelas").value?(await sesiRef.collection("peserta").get()).docs.map(d=>[d.id,d.data()]):[...peserta.entries()];
+      const ts=FV.serverTimestamp(),ps=$("fKelas").value||jaga?(await sesiRef.collection("peserta").get()).docs.map(d=>[d.id,d.data()]):[...peserta.entries()];
       for(let i=0;i<ps.length;i+=200){
         const batch=db.batch();
         for(const [uid,p] of ps.slice(i,i+200)){

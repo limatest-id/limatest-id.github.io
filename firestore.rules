@@ -106,6 +106,12 @@ service cloud.firestore {
     // Kehadiran harian per kelas (dicentang guru/pengawas di monitor)
     match /hadirHarian/{id} { allow read, write: if guru(); }
 
+    // Jadwal pengawas ruang ujian, satu dokumen per tanggal. Diunggah admin, dibaca guru di monitor.
+    match /jadwalPengawas/{tanggal} {
+      allow read: if guru();
+      allow write: if admin();
+    }
+
     // ---------- Sesi ujian ----------
     match /sesi/{sid} {
       allow read: if masuk();

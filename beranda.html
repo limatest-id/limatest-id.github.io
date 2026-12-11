@@ -54,6 +54,10 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
     <div class="list" id="aktifList"></div>
     <p style="font-size:13px;color:var(--muted);margin:6px 0 0" id="aktifNote"></p>
   </section>
+  <section id="jagaBox" hidden>
+    <h2>Tugas mengawas hari ini</h2>
+    <div class="list" id="jagaList"></div>
+  </section>
   <h2>Ujian hari ini</h2>
   <div class="list" id="hari"><div class="empty">Memuat…</div></div>
 </section>
@@ -70,6 +74,20 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const JM=x=>x.jadwalMulai?.toMillis?.()??0,JS=x=>x.jadwalSelesai?.toMillis?.()??0;
   const jam=ms=>new Date(ms).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+  // tugas mengawas dari jadwal pengawas (admin): satu dokumen per tanggal, sesi hari ini sudah dibaca di atas
+  async function tugasJaga(uid,sesiHari){
+    try{
+      const d=new Date(),tgl=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+      const tugas=((await db.collection("jadwalPengawas").doc(tgl).get()).data()?.daftar||[]).filter(o=>o.uid===uid).sort((a,b)=>a.sesi-b.sesi);
+      if(!tugas.length)return;
+      const menit=x=>{const t=new Date(JM(x));return t.getHours()*60+t.getMinutes();};
+      $("jagaList").innerHTML=tugas.map(o=>{
+        const cocok=sesiHari.filter(x=>x.jadwalMulai&&x.jenis!=="UH"&&(o.menit==null||Math.abs(menit(x)-o.menit)<=90)).sort((a,b)=>JM(a)-JM(b));
+        return `<div class="item"><div class="tm">Sesi ${o.sesi}${o.jam?"<br>"+esc(o.jam):""}</div><div class="tx"><b>Ruang ${esc(o.ruang)}</b><small>${cocok.length?cocok.map(x=>esc(x.mapel)+" kelas "+esc(x.jenjang)).join(" · "):"Belum ada ujian yang cocok dengan jam sesi ini"}</small></div>
+          ${cocok.map(x=>{const k=keadaan(x);return k==="terjadwal"?`<span class="st terjadwal">${esc(x.mapel)}: ${jam(JM(x))}</span>`:`<a class="mini" href="monitor.html?id=${esc(x.id)}">Monitor ${esc(x.mapel)}</a>`;}).join("")}</div>`;}).join("");
+      $("jagaBox").hidden=false;
+    }catch(e){}
+  }
   const keadaan=r=>r.status==="selesai"||Date.now()>JS(r)?"selesai":Date.now()>=JM(r)?"berjalan":"terjadwal";
 
   // nilai PG otomatis terlihat peserta didik 3 minggu setelah ujian (dijalankan saat guru/admin membuka beranda)
@@ -125,6 +143,7 @@ h2{font-size:18px;margin:26px 0 10px;color:var(--blue-d)}
         <div class="tx"><b>${esc(x.mapel)}</b><small>Kelas ${esc(x.kelas.join(", "))}</small></div><span class="st ${k}">${k}</span>
         ${k!=="terjadwal"?`<a class="mini" href="monitor.html?id=${esc(x.id)}">Monitor</a>`:""}</div>`;}).join("")
         :'<div class="empty">Tidak ada ujian hari ini.</div>';
+      tugasJaga(uid,ss.docs.map(d=>({id:d.id,...d.data()})));
       bukaNilaiOtomatis();
       // panel "Aktif hari ini", hanya untuk admin. Daftar kosong kembali tiap lewat pukul 23.59.
       if(me.peran==="admin"){$("aktifBox").hidden=false;muatAktif();}
