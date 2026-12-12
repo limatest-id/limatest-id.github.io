@@ -201,7 +201,7 @@ service cloud.firestore {
                   || request.resource.data.status == 'selesai')
               && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['terakhir'])
                   || request.resource.data.terakhir == request.time));
-        allow delete: if guru();
+        allow delete: if guruAksesSesi(sid);
       }
     }
 
