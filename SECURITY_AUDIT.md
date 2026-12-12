@@ -34,7 +34,7 @@ This document records the scope of the current hardening pass. It is not a produ
 ## Known items deliberately not changed yet
 
 - `/users/{uid}` still permits any authenticated teacher to read any user profile. The monitor page currently loads the student roster by class, but the user schema does not provide a reliable list of all classes taught by each teacher. Restricting this without first adding a trusted class-assignment mapping and changing the roster query would break legitimate monitoring.
-- `/hadirHarian`, `/bankSoal`, `/kunciJawaban`, and `/bankSoal/{id}/gambar` still have broad teacher access. Their current application queries and collaboration workflows need a separate authorization design.
+- `/hadirHarian` still has broad teacher access. Bank soal, gambar, and answer-key access has now been scoped to the creator, invited collaborators, or (for UH only) teachers assigned to the same subject. The related editor, dashboard, and session-scheduling queries were updated to retrieve only those authorized banks.
 - Top-level session metadata (`/sesi/{sid}`) remains readable to any signed-in account because the current student schedule queries are client-filtered and need a query redesign before the read rule can safely be narrowed.
 - A client-created violation log is still evidence supplied by the client, not a cryptographically tamper-proof record. For stronger integrity, log creation should move to a trusted backend/Cloud Function.
 - Participant nested values (for example answer-map indexes and option ranges) still need validation against the actual session package schema.
@@ -51,3 +51,16 @@ The edits are committed only to this branch. The full Firestore Emulator test su
 - Regression tests cover allowed ordinary session/result edits, denied reassignment attempts, and admin override behavior.
 
 These additions are branch-only and require a fresh local Firestore Emulator run before merge or deployment.
+
+
+## Bank-question access hardening (branch follow-up)
+
+- Read access is restricted to the creator, explicitly invited collaborators, and teachers assigned to the same subject for UH banks. A same-subject teacher does not automatically gain access to PTS/ASTS.
+- Cross-subject invited collaborators can read and edit UH, PTS, and ASTS banks.
+- Bank identity fields (creator, type, subject, grade, creation timestamp) are immutable through ordinary updates. Only the creator/admin can change collaborators or archive a bank; only the creator/admin can delete it.
+- Image reads follow bank read access; image writes require bank edit access.
+- Answer-key reads follow bank read access; answer-key writes require bank edit access. Orphan answer-key creation is denied. The post-write document lookup supports atomic bank/key creation if used by a client batch.
+- `guru.html`, `beranda.html`, and `sesi.html` now query owner, collaborator, and same-subject UH banks separately so Firestore Rules can authorize each query. A composite index for UH subject queries is registered in `firestore.indexes.json`.
+- New bank creation now creates the parent document before uploading images so image write rules can authorize against the parent. The editor uploads new image IDs before removing old image documents.
+
+**Validation required:** run the full Firestore Emulator suite after pulling this branch. These changes have not yet been verified by a fresh local test run and must not be deployed or merged until that run passes and the UI flows are manually checked.
