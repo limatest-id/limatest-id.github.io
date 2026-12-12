@@ -120,7 +120,14 @@ service cloud.firestore {
     match /sesi/{sid} {
       allow read: if masuk();
       allow create: if guru() && request.resource.data.get('dibuatOleh', '') == uidSaya();
-      allow update, delete: if guruAksesSesi(sid);
+      // Admin boleh mengelola seluruh metadata sesi. Guru yang berwenang
+      // boleh mengubah konfigurasi sesi, tetapi tidak boleh memindahkan
+      // kepemilikan atau mengganti mapel setelah sesi dibuat.
+      allow update: if admin()
+        || (guruAksesSesi(sid)
+            && request.resource.data.get('dibuatOleh', '') == resource.data.get('dibuatOleh', '')
+            && request.resource.data.get('mapel', '') == resource.data.get('mapel', ''));
+      allow delete: if guruAksesSesi(sid);
 
       // Salinan soal tanpa kunci; siswa hanya bisa membaca saat sesinya berjalan DAN sudah masuk dengan token benar.
       match /paket/{doc} {
@@ -210,7 +217,13 @@ service cloud.firestore {
       allow read: if guruAksesSesi(resource.data.sesi)
         || (masuk() && resource.data.uid == request.auth.uid && resource.data.terbuka == true);
       allow create: if guruAksesSesi(request.resource.data.sesi);
-      allow update, delete: if guruAksesSesi(resource.data.sesi);
+      // Relasi hasil ke sesi dan peserta bersifat tetap bagi guru.
+      // Admin tetap dapat melakukan koreksi administratif penuh.
+      allow update: if admin()
+        || (guruAksesSesi(resource.data.sesi)
+            && request.resource.data.sesi == resource.data.sesi
+            && request.resource.data.uid == resource.data.uid);
+      allow delete: if guruAksesSesi(resource.data.sesi);
     }
 
     // ---------- Log pelanggaran ----------
