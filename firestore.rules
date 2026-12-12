@@ -35,6 +35,16 @@ service cloud.firestore {
         && request.time <= sesiDoc(sid).jadwalSelesai + duration.value(2, 'm');
     }
 
+    // Guru hanya boleh mengelola data ujian yang dibuatnya atau mapel yang diampunya.
+    // Admin tetap memiliki akses penuh.
+    function guruAksesSesi(sid) {
+      return admin()
+        || (guru() && (
+          sesiDoc(sid).get('dibuatOleh', '') == uidSaya()
+          || profil().get('mapel', []).hasAny([sesiDoc(sid).get('mapel', '')])
+        ));
+    }
+
     // ---------- Akun ----------
     match /users/{uid} {
       allow read: if masuk() && (request.auth.uid == uid || guru());
@@ -109,22 +119,23 @@ service cloud.firestore {
     // ---------- Sesi ujian ----------
     match /sesi/{sid} {
       allow read: if masuk();
-      allow write: if guru();
+      allow create: if guru() && request.resource.data.get('dibuatOleh', '') == uidSaya();
+      allow update, delete: if guruAksesSesi(sid);
 
       // Salinan soal tanpa kunci; siswa hanya bisa membaca saat sesinya berjalan DAN sudah masuk dengan token benar.
       match /paket/{doc} {
-        allow read: if guru() || (siswa() && sesiBerjalanUntukSaya(sid)
+        allow read: if guruAksesSesi(sid) || (siswa() && sesiBerjalanUntukSaya(sid)
           && exists(/databases/$(database)/documents/sesi/$(sid)/peserta/$(request.auth.uid)));
-        allow write: if guru();
+        allow write: if guruAksesSesi(sid);
       }
 
-      // Token sesi: hanya guru yang bisa membaca.
-      match /rahasia/{doc} { allow read, write: if guru(); }
+      // Token sesi: hanya guru yang berhak atas sesi tersebut yang bisa membaca atau mengganti.
+      match /rahasia/{doc} { allow read, write: if guruAksesSesi(sid); }
 
       // Lembar jawaban per siswa (dibuat siswa hanya dengan token yang benar).
       match /peserta/{uid} {
-        allow read: if guru() || (masuk() && request.auth.uid == uid);
-        allow create: if guru()
+        allow read: if guruAksesSesi(sid) || (masuk() && request.auth.uid == uid);
+        allow create: if guruAksesSesi(sid)
           || (siswa() && request.auth.uid == uid && sesiBerjalanUntukSaya(sid)
               // Dokumen awal hanya boleh berisi field yang dipakai alur masuk ujian.
               && request.resource.data.keys().hasOnly([
@@ -144,7 +155,7 @@ service cloud.firestore {
               && request.resource.data.token is string
               && request.resource.data.token
                    == get(/databases/$(database)/documents/sesi/$(sid)/rahasia/token).data.token);
-        allow update: if guru()
+        allow update: if guruAksesSesi(sid)
           || (siswa() && request.auth.uid == uid && sesiBerjalanUntukSaya(sid)
               && !(resource.data.status in ['selesai', 'terkunci'])
               // Allowlist perubahan siswa: field lain (termasuk nilai dan metadata baru) ditolak.
@@ -196,9 +207,10 @@ service cloud.firestore {
 
     // ---------- Hasil: siswa baru bisa lihat setelah guru membukanya ----------
     match /hasil/{id} {
-      allow read: if guru()
+      allow read: if guruAksesSesi(resource.data.sesi)
         || (masuk() && resource.data.uid == request.auth.uid && resource.data.terbuka == true);
-      allow write: if guru();
+      allow create: if guruAksesSesi(request.resource.data.sesi);
+      allow update, delete: if guruAksesSesi(resource.data.sesi);
     }
 
     // ---------- Log pelanggaran ----------
@@ -220,7 +232,7 @@ service cloud.firestore {
         && request.resource.data.ke >= 1
         && request.resource.data.ke <= 20
         && request.resource.data.waktu == request.time;
-      allow read, delete: if guru();
+      allow read, delete: if guruAksesSesi(resource.data.sesi);
     }
   }
 }
