@@ -42,3 +42,12 @@ This document records the scope of the current hardening pass. It is not a produ
 ## Validation status
 
 The edits are committed only to this branch. The full Firestore Emulator test suite has **not yet been rerun after these changes**. Do not deploy or merge until the local emulator tests pass and the remaining access model is reviewed.
+
+
+## Additional integrity hardening (branch follow-up)
+
+- Session creator (dibuatOleh) and subject (mapel) are immutable to teachers after creation; admins retain explicit override capability.
+- Result records retain immutable session (sesi) and student (uid) associations for teachers; admins retain explicit override capability.
+- Regression tests cover allowed ordinary session/result edits, denied reassignment attempts, and admin override behavior.
+
+These additions are branch-only and require a fresh local Firestore Emulator run before merge or deployment.
