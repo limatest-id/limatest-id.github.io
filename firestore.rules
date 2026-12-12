@@ -143,9 +143,15 @@ service cloud.firestore {
       allow read: if guru()
         && exists(/databases/$(database)/documents/bankSoal/$(id))
         && bolehBacaBank(get(/databases/$(database)/documents/bankSoal/$(id)).data);
-      allow create, update, delete: if guru()
+      // getAfter() mendukung pembuatan bank dan kunci dalam satu batch.
+      allow create, update: if guru()
+        && existsAfter(/databases/$(database)/documents/bankSoal/$(id))
+        && bolehUbahBank(getAfter(/databases/$(database)/documents/bankSoal/$(id)).data);
+      // Saat bank dan kunci dihapus dalam satu batch, otorisasi memakai
+      // dokumen bank sebelum batch diterapkan.
+      allow delete: if guru()
         && exists(/databases/$(database)/documents/bankSoal/$(id))
-        && bolehUbahBank(get(/databases/$(database)/documents/bankSoal/$(id)).data);
+        && pemilikBank(get(/databases/$(database)/documents/bankSoal/$(id)).data);
     }
 
     // Kehadiran harian per kelas (dicentang guru/pengawas di monitor)
