@@ -156,9 +156,17 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   });
 
   async function muatBank(){
-    // hemat kuota: guru hanya membaca bank soal mapelnya sendiri
-    const snap=await (me.peran!=="admin"&&me.mapel?.length?db.collection("bankSoal").where("mapel","in",me.mapel.slice(0,30)):db.collection("bankSoal").orderBy("dibuat","desc").limit(100)).get();
-    banks=[];snap.forEach(d=>{const x=d.data();if(x.arsip)return;if(me.peran==="admin"||x.pembuat===uidSaya||me.mapel?.includes(x.mapel))banks.push({id:d.id,...x});});
+    // Query dipisah agar setiap hasil memenuhi aturan baca: pemilik,
+    // kolaborator, atau UH pada mapel yang diampu.
+    let snaps;
+    if(me.peran==="admin")snaps=[await db.collection("bankSoal").orderBy("dibuat","desc").limit(100).get()];
+    else snaps=await Promise.all([
+      db.collection("bankSoal").where("pembuat","==",uidSaya).get(),
+      db.collection("bankSoal").where("kolaborator","array-contains",uidSaya).get(),
+      ...(me.mapel?.length?[db.collection("bankSoal").where("jenis","==","UH").where("mapel","in",me.mapel.slice(0,30)).get()]:[])
+    ]);
+    const gabung=new Map();snaps.forEach(s=>s.forEach(d=>gabung.set(d.id,d)));
+    banks=[...gabung.values()].map(d=>({id:d.id,...d.data()})).filter(x=>!x.arsip);
     banks.sort((a,b)=>(b.dibuat?.toMillis?.()||0)-(a.dibuat?.toMillis?.()||0));
     $("bank").innerHTML=banks.length?banks.map((b,i)=>`<option value="${i}">${b.jenis==="UH"?esc(b.judul||"UH")+" · ":""}${esc(b.mapel)} · Kelas ${esc(b.jenjang)} · ${esc(b.periode)} (${b.jumlahPG} PG)</option>`).join(""):'<option value="">Belum ada bank soal - unggah dulu di halaman Bank soal</option>';
     $("buat").disabled=!banks.length;gambarKelas();
