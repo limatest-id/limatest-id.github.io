@@ -57,7 +57,7 @@ These additions are branch-only and require a fresh local Firestore Emulator run
 
 - Read access is restricted to the creator, explicitly invited collaborators, and teachers assigned to the same subject (for all bank types). A same-subject teacher may read PTS/ASTS questions but cannot edit them or read their answer keys without an invitation.
 - Cross-subject invited collaborators can read and edit UH, PTS, and ASTS banks.
-- Bank identity fields (creator, type, subject, grade, creation timestamp) are immutable through ordinary updates. Only the creator/admin can change collaborators or archive a bank; only the creator/admin can delete it.
+- Bank creation is limited to a teacher's assigned subject (admins may create any subject bank). Bank identity fields (creator, type, subject, grade, creation timestamp) are immutable through ordinary updates. Only the creator/admin can change collaborators or archive a bank; only the creator/admin can delete it.
 - Image reads follow bank read access; image writes require bank edit access.
 - Answer-key reads and writes require bank edit access, which is narrower than question read access for same-subject PTS/ASTS. Orphan answer-key creation is denied. The post-write document lookup supports atomic bank/key creation if used by a client batch.
 - `guru.html`, `beranda.html`, and `sesi.html` now query owner, collaborator, and same-subject banks separately so Firestore Rules can authorize each query.
