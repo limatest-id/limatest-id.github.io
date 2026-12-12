@@ -1,50 +1,138 @@
 # Limatest
 
-Aplikasi ujian digital untuk SMP Negeri 5 Kota Tangerang: PTS dan ulangan harian untuk peserta didik, guru, dan admin. Web app statis (HTML + vanilla JS) + Firebase (Auth & Firestore), plus pembungkus Android (WebView) di folder `android/`.
+**Limatest** adalah aplikasi asesmen digital untuk membantu sekolah menyelenggarakan ujian dan ulangan harian secara lebih terstruktur. Aplikasi ini dikembangkan untuk mendukung kegiatan penilaian di **SMP Negeri 5 Kota Tangerang**, dengan alur yang menghubungkan guru, peserta didik, admin, dan wali kelas.
 
-## Struktur
+Limatest bukan hanya halaman untuk mengerjakan soal. Aplikasi ini mencakup pengelolaan bank soal, pengaturan sesi ujian, pelaksanaan ujian, pemantauan, serta pengolahan hasil penilaian.
 
-| File / folder | Isi |
+🌐 **Aplikasi:** https://limatest-id.github.io/
+
+## Fitur utama
+
+### Untuk guru
+- Menyusun dan mengelola bank soal.
+- Mengimpor soal dari dokumen Word serta menyunting soal secara manual.
+- Menyusun soal dengan stimulus atau wacana dan mendukung penulisan rumus.
+- Mengelola sesi dan jadwal ujian.
+- Memantau pelaksanaan ujian dan melihat respons peserta.
+- Mengolah hasil penilaian serta mengekspor data.
+
+### Untuk peserta didik
+- Mengakses sesi ujian sesuai pengaturan sekolah.
+- Mengerjakan soal melalui antarmuka web.
+- Menggunakan tampilan yang mendukung perangkat komputer maupun ponsel.
+- Mengikuti latihan soal melalui halaman latihan.
+
+### Untuk admin dan wali kelas
+- Mengakses fungsi pengelolaan sesuai peran.
+- Mendukung kebutuhan administrasi pelaksanaan ujian dan pemantauan kelas.
+
+Ketersediaan menu dan tindakan ditentukan oleh peran serta hak akses akun.
+
+## Penilaian pilihan ganda dan esai
+
+Limatest mendukung pengolahan nilai pilihan ganda dan esai. Pada skema penilaian yang diterapkan saat ini, komposisi nilai adalah:
+
+| Komponen | Bobot |
+|---|---:|
+| Pilihan ganda | 80% |
+| Esai | 20% |
+
+Penilaian esai menggunakan pencocokan konsep/kata kunci dan padanan kata sebagai bantuan penilaian awal. Mekanisme ini **bukan penilaian semantik yang dapat memahami seluruh konteks jawaban**. Karena itu:
+- Jawaban yang terdeteksi sesuai dapat memperoleh nilai otomatis.
+- Jawaban yang terdeteksi sebagian dapat memperoleh nilai parsial sesuai aturan penilaian.
+- Jawaban yang tidak terdeteksi ditandai untuk diperiksa guru.
+- Guru tetap dapat memeriksa dan mengubah nilai esai secara manual.
+
+Nilai otomatis sebaiknya diperlakukan sebagai rekomendasi awal, bukan pengganti pertimbangan profesional guru.
+
+## Teknologi
+
+- **Frontend:** HTML, CSS, dan JavaScript (vanilla).
+- **Backend layanan:** Firebase Authentication dan Cloud Firestore.
+- **Hosting:** GitHub Pages.
+- **PWA:** manifest dan service worker untuk mendukung instalasi serta caching halaman.
+- **Android:** project WebView pada folder `android/`.
+- **Pengujian:** ESLint dan pengujian Firestore Rules menggunakan Firebase Emulator.
+
+Aplikasi web disajikan langsung dari file di root repository; tidak memerlukan proses bundling/build frontend.
+
+## Struktur repository
+
+| File/folder | Kegunaan |
 |---|---|
-| `index.html`, `beranda.html` | Login & beranda |
-| `ujian.html` | Halaman siswa mengerjakan ujian (anti-kecurangan, token sesi, KaTeX) |
-| `guru.html`, `sesi.html`, `monitor.html`, `admin.html` | Panel guru/admin: bank soal, kelola sesi ujian, pengawasan langsung |
-| `wali.html`, `latihan.html` | Panel wali kelas & latihan soal |
-| `umum.js` | Fungsi bersama (bilah atas, dialog konfirmasi, notifikasi, render rumus) |
-| `kartu.js`, `rumus.js` | Cetak kartu peserta (QR/barcode) & utilitas rumus/export |
-| `sw.js` + `manifest.webmanifest` | PWA: install ke HP, cache halaman untuk dibuka cepat/offline |
-| `firestore.rules` | Aturan akses Firestore — bagian paling kritikal (lihat di bawah) |
-| `android/` | Project Android (WebView) yang dirakit jadi APK oleh CI |
-| `test/` | Test otomatis untuk `firestore.rules` |
+| `index.html`, `beranda.html` | Akses awal, login, dan beranda |
+| `guru.html` | Panel guru dan pengelolaan bank soal |
+| `sesi.html` | Pengelolaan sesi ujian |
+| `monitor.html` | Pemantauan ujian dan pengolahan nilai |
+| `ujian.html` | Antarmuka peserta didik saat ujian |
+| `admin.html` | Panel administrasi |
+| `wali.html` | Panel wali kelas |
+| `latihan.html` | Fitur latihan soal |
+| `umum.js` | Fungsi antarmuka dan utilitas bersama |
+| `kartu.js`, `rumus.js` | Utilitas kartu peserta, rumus, dan fungsi terkait |
+| `firestore.rules` | Aturan keamanan akses Firestore |
+| `test/` | Pengujian otomatis Firestore Rules |
+| `sw.js`, `manifest.webmanifest` | Dukungan Progressive Web App |
+| `android/` | Project aplikasi Android berbasis WebView |
+| `.github/workflows/` | Otomasi pemeriksaan dan build |
 
-Tidak ada proses build untuk web app-nya — semua file di root langsung disajikan apa adanya oleh GitHub Pages.
+## Menjalankan dan menguji secara lokal
 
-## Menjalankan & mengetes secara lokal
+Persyaratan:
+- Node.js versi 18 atau lebih baru.
+- Java, diperlukan untuk menjalankan Firebase Emulator pada pengujian Firestore Rules.
 
-Perlu [Node.js](https://nodejs.org) (≥ 18) dan Java (untuk emulator Firestore saat test).
+Perintah yang tersedia:
 
 ```bash
-npm install        # sekali saja, memasang alat lint & test
-npm audit            # cek dependensi lint/test dari lubang keamanan dikenal
-npm run lint        # cek JS dari typo/variabel tak dikenal (ESLint)
-npm run test:rules   # jalankan test firestore.rules di emulator lokal
-npm test             # lint + test:rules
+npm install
+npm run lint
+npm run test:rules
+npm test
+npm audit
 ```
 
-Untuk membuka web app-nya sendiri secara lokal, jalankan server statis apa saja dari root folder, misalnya `npx serve .`, lalu buka `http://localhost:3000`. Firebase (Auth/Firestore) yang dipakai tetap yang production, jadi hati-hati saat mencoba fitur yang menulis data (misalnya pakai akun uji coba, bukan akun sekolah asli).
+Untuk menjalankan frontend secara lokal, gunakan server statis dari root repository, misalnya:
 
-### Kenapa ada test untuk `firestore.rules`?
+```bash
+npx serve .
+```
 
-`firestore.rules` adalah satu-satunya hal yang menjaga agar siswa tidak bisa mengisi nilai sendiri, mengintip token sesi ujian siswa lain, atau menurunkan jumlah pelanggarannya sendiri — semuanya diatur lewat kode, tidak lewat UI. `test/*.test.js` mensimulasikan percobaan semacam itu dan memastikan Firestore menolaknya, memakai [`@firebase/rules-unit-testing`](https://firebase.google.com/docs/rules/unit-tests) + emulator lokal (tidak menyentuh data production). Kalau menambah/mengubah aturan di `firestore.rules`, tambahkan juga test-nya di `test/`.
+Lalu buka alamat lokal yang ditampilkan oleh server.
 
-## Otomasi (GitHub Actions)
+**Catatan:** konfigurasi Firebase pada aplikasi dapat terhubung ke proyek yang digunakan aplikasi. Hindari pengujian yang menulis atau mengubah data menggunakan akun dan data sekolah sebenarnya. Gunakan akun serta data uji yang sesuai.
 
-- **`.github/workflows/ci.yml`** — jalan di setiap push & pull request: cek `npm audit`, lint JS, lalu test `firestore.rules` di emulator. Kalau ini merah, berarti ada aturan keamanan yang kebuka atau kode JS error.
-- **`.github/workflows/apk.yml`** — jalan saat ada push ke `main` yang menyentuh folder `android/`: merakit APK dan menerbitkannya sebagai [GitHub Release bertag `android-latest`](https://github.com/limatest-id/limatest-id.github.io/releases/tag/android-latest) (bukan di-commit ke `unduh/`, supaya git history tidak terus menggelembung tiap build). Link unduh aplikasi di `index.html`, `ujian.html`, dan `manifest.webmanifest` mengarah ke tag ini.
-- **`.github/dependabot.yml`** — tiap minggu otomatis buka pull request kalau ada dependensi (npm, Gradle di `android/`, atau GitHub Actions) yang punya versi baru/ketahuan ada lubang keamanan.
+## Keamanan dan pengujian
 
-Disarankan mengaktifkan *branch protection* di Settings → Branches untuk `main` agar `ci.yml` wajib hijau sebelum pull request bisa digabung — ini tidak bisa diatur lewat file, harus lewat pengaturan repo di GitHub.
+Aturan pada `firestore.rules` merupakan bagian penting dari keamanan aplikasi. Aturan tersebut perlu memastikan bahwa pengguna hanya dapat membaca atau mengubah data sesuai perannya dan tidak dapat memanipulasi data ujian yang bukan kewenangannya.
 
-## Deploy
+Perubahan pada aturan Firestore sebaiknya disertai pengujian di folder `test/`. Pengujian lokal menggunakan Firebase Emulator agar skenario aturan dapat diperiksa tanpa menguji langsung pada data production.
 
-Situs ini disajikan langsung oleh GitHub Pages dari branch `main` (tanpa build step) — begitu sebuah perubahan masuk ke `main`, situsnya ikut berubah. Karena itu, lebih aman mengerjakan perubahan di branch lain dan membuka pull request dulu daripada commit langsung ke `main`.
+Repository juga menggunakan GitHub Actions untuk pemeriksaan kode dan pengujian. Periksa hasil workflow terbaru sebelum menganggap suatu perubahan telah lolos seluruh pengujian. Perintah audit dependensi perlu diperiksa hasilnya secara tersendiri; status workflow yang berhasil tidak selalu berarti tidak ada temuan audit.
+
+## Deployment
+
+GitHub Pages menyajikan aplikasi dari branch `main`. Perubahan yang masuk ke branch tersebut akan menjadi bagian dari situs yang dipublikasikan.
+
+Untuk mengurangi risiko perubahan langsung pada aplikasi aktif, disarankan:
+1. Membuat branch untuk pekerjaan baru.
+2. Menguji perubahan secara lokal.
+3. Membuka pull request.
+4. Memeriksa hasil GitHub Actions.
+5. Menggabungkan perubahan setelah pemeriksaan selesai.
+
+Build APK Android dikelola melalui workflow pada folder `.github/workflows/`. Lihat bagian **Releases** pada repository untuk distribusi hasil build jika tersedia.
+
+## Arah pengembangan
+
+Pengembangan Limatest diarahkan pada empat kebutuhan utama:
+1. **Kemudahan guru:** membuat dan mengelola asesmen tanpa alur yang rumit.
+2. **Kenyamanan peserta didik:** mengerjakan ujian melalui antarmuka yang jelas dan responsif.
+3. **Akuntabilitas penilaian:** menyediakan bantuan otomatis, pemeriksaan guru, dan jejak pengelolaan nilai yang dapat dipercaya.
+4. **Kegunaan data:** membantu guru membaca hasil asesmen untuk tindak lanjut pembelajaran.
+
+Limatest dikembangkan secara bertahap. Fitur yang tersedia, batasan teknis, dan hasil pengujian perlu terus dievaluasi berdasarkan penggunaan nyata di sekolah.
+
+---
+
+**Dikembangkan untuk mendukung asesmen digital di lingkungan SMP Negeri 5 Kota Tangerang.**
