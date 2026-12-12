@@ -4,6 +4,9 @@ const { initializeTestEnvironment } = require("@firebase/rules-unit-testing");
 
 const PROJECT_ID = "limatest-rules-test";
 
+// Inisialisasi Firebase Emulator pada Windows dapat melebihi timeout default Jest.
+jest.setTimeout(20000);
+
 function buatTestEnv() {
   return initializeTestEnvironment({
     projectId: PROJECT_ID,
