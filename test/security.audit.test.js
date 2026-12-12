@@ -3,7 +3,7 @@
 // Regresi untuk aturan yang telah diperketat di branch audit; jalankan di emulator sebelum review.
 
 const { assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
-const { doc, setDoc, updateDoc } = require("firebase/firestore");
+const { doc, getDoc, setDoc, updateDoc } = require("firebase/firestore");
 const { buatTestEnv, seed } = require("./helpers");
 
 let testEnv;
@@ -132,5 +132,54 @@ describe("audit: pembatasan field dokumen peserta", () => {
     const siswa = testEnv.authenticatedContext("siswa1").firestore();
     await assertFails(updateDoc(doc(siswa, "sesi/s1/peserta/siswa1"), { kelas: "8A" }));
     await assertFails(updateDoc(doc(siswa, "sesi/s1/peserta/siswa1"), { aksesKhusus: true }));
+  });
+});
+
+
+describe("audit: integritas kepemilikan sesi dan relasi hasil", () => {
+  test("guru boleh mengubah konfigurasi sesi tetapi tidak boleh memindahkan pembuat atau mapel", async () => {
+    await seed(testEnv, async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/guru1"), { peran: "guru", mapel: ["Informatika"] });
+      await setDoc(doc(db, "users/guru2"), { peran: "guru", mapel: ["Matematika"] });
+      await setDoc(doc(db, "sesi/s1"), {
+        dibuatOleh: "guru1", mapel: "Informatika", status: "berjalan", kelas: ["7A"]
+      });
+    });
+    const guru = testEnv.authenticatedContext("guru1").firestore();
+    const sesi = doc(guru, "sesi/s1");
+    await assertSucceeds(updateDoc(sesi, { status: "selesai" }));
+    await assertFails(updateDoc(sesi, { dibuatOleh: "guru2" }));
+    await assertFails(updateDoc(sesi, { mapel: "Matematika" }));
+  });
+
+  test("guru tidak boleh mengubah relasi hasil ke sesi atau siswa", async () => {
+    await seed(testEnv, async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/guru1"), { peran: "guru", mapel: ["Informatika"] });
+      await setDoc(doc(db, "sesi/s1"), {
+        dibuatOleh: "guru1", mapel: "Informatika", status: "selesai", kelas: ["7A"]
+      });
+      await setDoc(doc(db, "hasil/h1"), { sesi: "s1", uid: "siswa1", nilai: 80, terbuka: false });
+    });
+    const guru = testEnv.authenticatedContext("guru1").firestore();
+    const hasil = doc(guru, "hasil/h1");
+    await assertSucceeds(updateDoc(hasil, { nilai: 90 }));
+    await assertFails(updateDoc(hasil, { sesi: "sesi-lain" }));
+    await assertFails(updateDoc(hasil, { uid: "siswa-lain" }));
+  });
+
+  test("admin tetap dapat melakukan koreksi administratif pada identitas sesi dan relasi hasil", async () => {
+    await seed(testEnv, async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/admin1"), { peran: "admin" });
+      await setDoc(doc(db, "sesi/s1"), {
+        dibuatOleh: "guru1", mapel: "Informatika", status: "selesai", kelas: ["7A"]
+      });
+      await setDoc(doc(db, "hasil/h1"), { sesi: "s1", uid: "siswa1", nilai: 80, terbuka: false });
+    });
+    const admin = testEnv.authenticatedContext("admin1").firestore();
+    await assertSucceeds(updateDoc(doc(admin, "sesi/s1"), { dibuatOleh: "guru2", mapel: "Matematika" }));
+    await assertSucceeds(updateDoc(doc(admin, "hasil/h1"), { sesi: "sesi-lain", uid: "siswa-lain" }));
   });
 });
