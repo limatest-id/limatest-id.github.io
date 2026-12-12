@@ -109,12 +109,14 @@ describe("bank soal, kolaborator, gambar & kunci jawaban", () => {
     await assertFails(updateDoc(doc(guru, "kunciJawaban/b1"), { kunci: ["C"] }));
   });
 
-  test("guru mapel sama tidak otomatis boleh membaca PTS/ASTS", async () => {
+  test("guru mapel sama boleh membaca PTS/ASTS, tetapi tidak boleh mengedit atau membaca kunci", async () => {
     await siapkanBank("PTS", []);
     const guru = testEnv.authenticatedContext("guruInf").firestore();
-    await assertFails(getDoc(doc(guru, "bankSoal/b1")));
+    await assertSucceeds(getDoc(doc(guru, "bankSoal/b1")));
+    await assertSucceeds(getDoc(doc(guru, "bankSoal/b1/gambar/g1")));
     await assertFails(getDoc(doc(guru, "kunciJawaban/b1")));
-    await assertFails(getDoc(doc(guru, "bankSoal/b1/gambar/g1")));
+    await assertFails(updateDoc(doc(guru, "bankSoal/b1"), { pg: [{ q: "Tidak boleh" }] }));
+    await assertFails(setDoc(doc(guru, "bankSoal/b1/gambar/g2"), { data: "tidak boleh" }));
   });
 
   test("kolaborator lintas mapel boleh membaca dan mengedit UH maupun PTS", async () => {
@@ -189,7 +191,7 @@ describe("bank soal, kolaborator, gambar & kunci jawaban", () => {
     await siapkanBank("UH", []);
     const guru = testEnv.authenticatedContext("guruInf").firestore();
     const sesuai = await getDocs(query(collection(guru, "bankSoal"),
-      where("jenis", "==", "UH"), where("mapel", "==", "Informatika")));
+      where("mapel", "==", "Informatika")));
     expect(sesuai.size).toBe(1);
     await assertFails(getDocs(collection(guru, "bankSoal")));
   });
