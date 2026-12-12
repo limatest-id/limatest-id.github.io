@@ -691,32 +691,43 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       if(np!==t||ne!==5){const ket=[np!==t?`${np} soal PG (ketentuan ${t})`:"",ne!==5?`${ne} essay (ketentuan 5)`:""].filter(Boolean).join(" dan ");
         if(!await LT.konfirmasi("Jumlah soal belum sesuai ketentuan PTS","Bank soal ini berisi "+ket+". Tetap simpan?","Simpan tetap",false,"Perbaiki dulu"))return;}}
     $("save").disabled=true;$("saveMsg").textContent="Menyimpan…";
+    let refSimpan=null,bankBaru=false;const imageIdsSimpan=[];
     try{
-      const ref=editId?db.collection("bankSoal").doc(editId):db.collection("bankSoal").doc(), gref=ref.collection("gambar");
-      const lama=editId?await gref.get():null;
+      const ref=editId?db.collection("bankSoal").doc(editId):db.collection("bankSoal").doc();
+      refSimpan=ref;bankBaru=!editId;
+      const gref=ref.collection("gambar"),lama=editId?await gref.get():null;
       let gi=0;const gambar=[];
-      const simpanImg=a=>a.map(d=>{const id="g"+(++gi);gambar.push([id,d]);return id;});
+      const simpanImg=a=>a.map(d=>{const id="g"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+(++gi);gambar.push([id,d]);return id;});
       const wacana=(hasil.wacana||[]).map(x=>({teks:x.teks,img:simpanImg(x.img||[]),media:x.media||[]}));
       const pg=hasil.pg.map(x=>({q:x.q,img:simpanImg(x.img),media:x.media||[],...(x.w!=null?{w:x.w}:{}),opsi:x.opsi.map(o=>({teks:o.teks,img:simpanImg(o.img),tetap:TETAP.test(o.teks)}))}));
       const essay=hasil.essay.map(x=>({q:x.q,img:simpanImg(x.img),media:x.media||[]}));
       if(gambar.some(([,d])=>d.length>900000))throw new Error("ada gambar terlalu besar");
       const ts=firebase.firestore.FieldValue.serverTimestamp();
       const meta={mapel:$("mapel").value,jenjang:$("jenjang").value,jenis,judul:jenis==="UH"?judul:"",periode,pg,essay,wacana,jumlahPG:pg.length,jumlahEssay:essay.length};
+      // Bank baru harus dibuat lebih dahulu agar Rules dapat mengotorisasi
+      // unggahan gambar berdasarkan dokumen induk dan pemiliknya.
+      if(bankBaru)await ref.set({...meta,pembuat:uidSaya,namaPembuat:me.nama||"",kolaborator:[],dibuat:ts});
+      for(const [id,data] of gambar){await gref.doc(id).set({data});imageIdsSimpan.push(id);}
       const b=db.batch();
       if(editId)b.set(ref,{...meta,diubah:ts,diubahOleh:me.nama||""},{merge:true});
-      else b.set(ref,{...meta,pembuat:uidSaya,namaPembuat:me.nama||"",kolaborator:[],dibuat:ts});
       b.set(db.collection("kunciJawaban").doc(ref.id),{kunci:hasil.pg.map(x=>x.kunci),kataEssay:hasil.essay.map(x=>(x.kata||[]).join(" ; ")),dibuat:ts});
-      // Dokumen induk dibuat lebih dahulu agar Rules dapat memeriksa hak akses
-      // saat gambar dan kunci ditulis. Gambar baru diunggah setelah batch ini.
       await b.commit();
-      for(const [id,data] of gambar)await gref.doc(id).set({data});
+      // Gambar lama baru dihapus setelah bank dan kunci berhasil diperbarui.
       if(lama){
-        const keep=new Set(gambar.map(([id])=>id));
-        const stale=lama.docs.filter(d=>!keep.has(d.id));
-        for(let i=0;i<stale.length;i+=400){const hapus=db.batch();stale.slice(i,i+400).forEach(d=>hapus.delete(d.ref));await hapus.commit();}
+        for(let i=0;i<lama.docs.length;i+=400){
+          const hapus=db.batch();lama.docs.slice(i,i+400).forEach(d=>hapus.delete(d.ref));
+          try{await hapus.commit();}catch(e){console.warn("Gambar lama belum seluruhnya terhapus",e);}
+        }
       }
       $("saveMsg").innerHTML='<span class="ok">Tersimpan ✓</span>';LT.toast("Bank soal tersimpan","ok");$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;editId=null;muatDaftar();
-    }catch(e){$("saveMsg").textContent="Gagal menyimpan: "+(e.code||e.message);$("save").disabled=false;}
+    }catch(e){
+      // Jika unggahan bank baru gagal, bersihkan dokumen induk dan gambar parsial.
+      try{
+        for(let i=0;i<imageIdsSimpan.length;i+=400){const hapus=db.batch();imageIdsSimpan.slice(i,i+400).forEach(id=>hapus.delete(refSimpan.collection("gambar").doc(id)));await hapus.commit();}
+        if(bankBaru&&refSimpan){const hapus=db.batch();hapus.delete(refSimpan);hapus.delete(db.collection("kunciJawaban").doc(refSimpan.id));await hapus.commit();}
+      }catch(rollback){console.warn("Pembersihan setelah gagal simpan belum tuntas",rollback);}
+      $("saveMsg").textContent="Gagal menyimpan: "+(e.code||e.message);$("save").disabled=false;
+    }
   };
 
   // ---------- buka bank soal untuk diedit ----------
