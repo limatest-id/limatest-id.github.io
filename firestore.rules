@@ -90,27 +90,62 @@ service cloud.firestore {
       allow read, write: if admin();
     }
 
-    // ---------- Bank soal & kunci: hanya guru/admin ----------
-    // Semua guru boleh membaca. Yang boleh mengubah hanya: admin, guru yang
-    // membuatnya, kolaborator yang ditambahkan pembuat, dan khusus Ulangan
-    // Harian, sesama guru mapel yang sama. Soal PTS/ASTS terkunci untuk
-    // pembuatnya kecuali ia mengundang rekannya sebagai kolaborator.
-    function bolehUbahBank(b) {
+    // ---------- Bank soal, gambar, dan kunci jawaban ----------
+    // Hak baca dan edit mengikuti kebijakan yang sama:
+    // pembuat/kolaborator selalu boleh; guru mapel yang sama hanya untuk UH.
+    function bolehBacaBank(b) {
       return admin()
         || b.get('pembuat', '') == uidSaya()
         || b.get('kolaborator', []).hasAny([uidSaya()])
-        || (b.get('jenis', 'PTS') == 'UH' && profil().get('mapel', []).hasAny([b.get('mapel', '')]));
+        || (b.get('jenis', 'PTS') == 'UH'
+            && profil().get('mapel', []).hasAny([b.get('mapel', '')]));
+    }
+    function bolehUbahBank(b) {
+      return bolehBacaBank(b);
+    }
+    function pemilikBank(b) {
+      return admin() || b.get('pembuat', '') == uidSaya();
+    }
+    function identitasBankTetap() {
+      return request.resource.data.get('pembuat', '') == resource.data.get('pembuat', '')
+        && request.resource.data.get('jenis', 'PTS') == resource.data.get('jenis', 'PTS')
+        && request.resource.data.get('mapel', '') == resource.data.get('mapel', '')
+        && request.resource.data.get('jenjang', '') == resource.data.get('jenjang', '')
+        && request.resource.data.get('dibuat', null) == resource.data.get('dibuat', null);
+    }
+    function perubahanIsiBankDiizinkan() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'pg', 'essay', 'wacana', 'jumlahPG', 'jumlahEssay', 'diubah', 'diubahOleh',
+        'kolaborator', 'arsip'
+      ])
+      && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['kolaborator', 'arsip'])
+          || pemilikBank(resource.data));
     }
     match /bankSoal/{id} {
-      allow read: if guru();
-      allow create: if guru() && request.resource.data.get('pembuat', '') == uidSaya();
-      allow update, delete: if guru() && bolehUbahBank(resource.data);
-      match /gambar/{g} { allow read, write: if guru(); }
+      allow read: if guru() && bolehBacaBank(resource.data);
+      allow create: if guru()
+        && request.resource.data.get('pembuat', '') == uidSaya()
+        && request.resource.data.get('kolaborator', []) is list
+        && request.resource.data.get('kolaborator', []).size() == 0;
+      allow update: if guru() && bolehUbahBank(resource.data)
+        && identitasBankTetap() && perubahanIsiBankDiizinkan();
+      allow delete: if guru() && pemilikBank(resource.data);
+      match /gambar/{g} {
+        allow read: if guru()
+          && exists(/databases/$(database)/documents/bankSoal/$(id))
+          && bolehBacaBank(get(/databases/$(database)/documents/bankSoal/$(id)).data);
+        allow create, update, delete: if guru()
+          && exists(/databases/$(database)/documents/bankSoal/$(id))
+          && bolehUbahBank(get(/databases/$(database)/documents/bankSoal/$(id)).data);
+      }
     }
     match /kunciJawaban/{id} {
-      allow read: if guru();
-      allow write: if guru() && (!exists(/databases/$(database)/documents/bankSoal/$(id))
-        || bolehUbahBank(get(/databases/$(database)/documents/bankSoal/$(id)).data));
+      allow read: if guru()
+        && exists(/databases/$(database)/documents/bankSoal/$(id))
+        && bolehBacaBank(get(/databases/$(database)/documents/bankSoal/$(id)).data);
+      allow create, update, delete: if guru()
+        && exists(/databases/$(database)/documents/bankSoal/$(id))
+        && bolehUbahBank(get(/databases/$(database)/documents/bankSoal/$(id)).data);
     }
 
     // Kehadiran harian per kelas (dicentang guru/pengawas di monitor)
