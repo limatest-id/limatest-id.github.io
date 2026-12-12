@@ -792,7 +792,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       else snaps=await Promise.all([
         db.collection("bankSoal").where("pembuat","==",uidSaya).get(),
         db.collection("bankSoal").where("kolaborator","array-contains",uidSaya).get(),
-        ...(me.mapel?.length?[db.collection("bankSoal").where("jenis","==","UH").where("mapel","in",me.mapel.slice(0,30)).get()]:[])
+        ...(me.mapel?.length?[db.collection("bankSoal").where("mapel","in",me.mapel.slice(0,30)).get()]:[])
       ]);
       const gabung=new Map();snaps.forEach(s=>s.forEach(d=>gabung.set(d.id,d)));
       const semua=[...gabung.values()].map(d=>[d.id,d.data()]);
