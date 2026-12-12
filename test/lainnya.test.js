@@ -185,6 +185,10 @@ describe("bank soal, kolaborator, gambar & kunci jawaban", () => {
     await assertSucceeds(setDoc(doc(guru1, "kunciJawaban/b2"), { kunci: ["A"] }));
     await assertFails(getDoc(doc(guru2, "bankSoal/b2")));
     await assertFails(setDoc(doc(guru2, "kunciJawaban/b2"), { kunci: ["B"] }));
+    await assertFails(setDoc(doc(guru2, "bankSoal/b3"), {
+      pembuat: "guru2", kolaborator: [], jenis: "UH", mapel: "Informatika",
+      jenjang: "9", dibuat: Timestamp.now(), pg: [], essay: [], wacana: []
+    }));
   });
 
   test("query bank mapel sendiri diizinkan, sedangkan query bank tanpa batas akses ditolak", async () => {
