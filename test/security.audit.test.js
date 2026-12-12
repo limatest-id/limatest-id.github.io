@@ -1,7 +1,6 @@
 // Regresi keamanan tambahan untuk temuan audit Firestore.
 // Tes di file ini menyatakan perilaku yang diharapkan setelah hardening.
-// Beberapa tes sengaja diperkirakan GAGAL pada rules saat ini; jangan ubah rules
-// sebelum hasil dan dampaknya terhadap alur aplikasi ditinjau bersama.
+// Regresi untuk aturan yang telah diperketat di branch audit; jalankan di emulator sebelum review.
 
 const { assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
 const { doc, setDoc, updateDoc } = require("firebase/firestore");
