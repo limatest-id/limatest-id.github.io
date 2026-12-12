@@ -154,6 +154,10 @@ describe("log pelanggaran", () => {
       uid: "siswa1", sesi: "s1", nama: "Siswa Satu", kelas: "7A",
       jenis: "keluar aplikasi/tab", ke: 1, waktu: serverTimestamp()
     }));
+    await assertFails(setDoc(doc(siswa1, "logPelanggaran/l-extra"), {
+      uid: "siswa1", sesi: "s1", nama: "Siswa Satu", kelas: "7A",
+      jenis: "keluar aplikasi/tab", ke: 1, waktu: serverTimestamp(), hadiah: true
+    }));
     await assertFails(getDoc(doc(siswa1, "logPelanggaran/l1")));
   });
 
