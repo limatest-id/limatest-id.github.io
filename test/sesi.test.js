@@ -31,11 +31,13 @@ async function siapkanSesiBerjalan(opsi = {}) {
   const sekarang = Date.now();
   await seed(testEnv, async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, "users/guru1"), { peran: "guru" });
+    await setDoc(doc(db, "users/guru1"), { peran: "guru", mapel: ["Informatika"] });
     await setDoc(doc(db, "users/siswa1"), { peran: "siswa", kelas: "7A" });
     await setDoc(doc(db, "users/siswa2"), { peran: "siswa", kelas: "7A" });
     await setDoc(doc(db, "sesi/s1"), {
       status: opsi.status || "berjalan",
+      dibuatOleh: "guru1",
+      mapel: "Informatika",
       kelas: ["7A"],
       jadwalMulai: Timestamp.fromMillis(sekarang - 5 * MENIT),
       jadwalSelesai: Timestamp.fromMillis(sekarang + 30 * MENIT),
@@ -192,7 +194,7 @@ test("setelah tahap essay dimulai, jawaban PG terkunci dan tidak bisa balik ke t
   );
   // Tapi masih boleh mengisi jawaban essay.
   await assertSucceeds(
-    updateDoc(doc(siswa1, "sesi/s1/peserta/siswa1"), { esai: { "1": "jawaban essay" } })
+    updateDoc(doc(siswa1, "sesi/s1/peserta/siswa1"), { jawabanEssay: { "1": "jawaban essay" } })
   );
 });
 
