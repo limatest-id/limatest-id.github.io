@@ -191,7 +191,7 @@ h2{margin:20px 0 8px;color:var(--blue-d)}
       $("tgl").textContent=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
       $("peran").textContent=me.peran==="admin"?"Admin":"Guru"+(me.mapel?.length?" · "+me.mapel.join(", "):"");
       $("gate").hidden=true;$("app").hidden=false;
-      const milikBank=x=>me.peran==="admin"||x.pembuat===uid||(x.kolaborator||[]).includes(uid)||(x.jenis==="UH"&&me.mapel?.includes(x.mapel));
+      const milikBank=x=>me.peran==="admin"||x.pembuat===uid||(x.kolaborator||[]).includes(uid)||me.mapel?.includes(x.mapel);
       const milikSesi=x=>me.peran==="admin"||x.dibuatOleh===uid||me.mapel?.includes(x.mapel);
       // Bank non-admin diambil lewat query yang masing-masing memenuhi Firestore Rules:
       // pemilik, kolaborator, dan UH pada mapel yang diampu.
@@ -201,7 +201,7 @@ h2{margin:20px 0 8px;color:var(--blue-d)}
         :[
           db.collection("bankSoal").where("pembuat","==",uid).get(),
           db.collection("bankSoal").where("kolaborator","array-contains",uid).get(),
-          ...(me.mapel?.length?[db.collection("bankSoal").where("jenis","==","UH").where("mapel","in",me.mapel.slice(0,30)).get()]:[])
+          ...(me.mapel?.length?[db.collection("bankSoal").where("mapel","in",me.mapel.slice(0,30)).get()]:[])
         ];
       const qs=db.collection("sesi");
       const [bss,depan,lalu]=await Promise.all([Promise.all(qb),
