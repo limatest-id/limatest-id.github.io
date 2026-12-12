@@ -93,7 +93,7 @@ describe("bank soal, kolaborator, gambar & kunci jawaban", () => {
     await assertSucceeds(getDoc(doc(guru, "bankSoal/b1")));
     await assertSucceeds(getDoc(doc(guru, "kunciJawaban/b1")));
     await assertSucceeds(getDoc(doc(guru, "bankSoal/b1/gambar/g1")));
-    await assertSucceeds(updateDoc(doc(guru, "bankSoal/b1"), { pg: [{ q: "Soal baru" }] }));
+    await assertSucceeds(updateDoc(doc(guru, "bankSoal/b1"), { pg: [{ q: "Soal baru" }], periode: "2027/2028" }));
     await assertSucceeds(updateDoc(doc(guru, "kunciJawaban/b1"), { kunci: ["B"] }));
     await assertSucceeds(setDoc(doc(guru, "bankSoal/b1/gambar/g2"), { data: "gambar baru" }));
   });
@@ -187,7 +187,7 @@ describe("bank soal, kolaborator, gambar & kunci jawaban", () => {
     await assertFails(setDoc(doc(guru2, "kunciJawaban/b2"), { kunci: ["B"] }));
   });
 
-  test("query UH mapel sendiri diizinkan, sedangkan query bank tanpa batas akses ditolak", async () => {
+  test("query bank mapel sendiri diizinkan, sedangkan query bank tanpa batas akses ditolak", async () => {
     await siapkanBank("PTS", []);
     const guru = testEnv.authenticatedContext("guruInf").firestore();
     const sesuai = await getDocs(query(collection(guru, "bankSoal"),
