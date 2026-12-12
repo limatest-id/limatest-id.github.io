@@ -91,17 +91,21 @@ service cloud.firestore {
     }
 
     // ---------- Bank soal, gambar, dan kunci jawaban ----------
-    // Hak baca dan edit mengikuti kebijakan yang sama:
-    // pembuat/kolaborator selalu boleh; guru mapel yang sama hanya untuk UH.
+    // Hak baca dan edit sengaja dibedakan:
+    // guru satu mapel boleh membaca semua bank mapelnya, tetapi hanya UH
+    // yang boleh diedit bersama; PTS/ASTS tetap terkunci tanpa undangan.
     function bolehBacaBank(b) {
+      return admin()
+        || b.get('pembuat', '') == uidSaya()
+        || b.get('kolaborator', []).hasAny([uidSaya()])
+        || profil().get('mapel', []).hasAny([b.get('mapel', '')]);
+    }
+    function bolehUbahBank(b) {
       return admin()
         || b.get('pembuat', '') == uidSaya()
         || b.get('kolaborator', []).hasAny([uidSaya()])
         || (b.get('jenis', 'PTS') == 'UH'
             && profil().get('mapel', []).hasAny([b.get('mapel', '')]));
-    }
-    function bolehUbahBank(b) {
-      return bolehBacaBank(b);
     }
     function pemilikBank(b) {
       return admin() || b.get('pembuat', '') == uidSaya();
@@ -140,9 +144,11 @@ service cloud.firestore {
       }
     }
     match /kunciJawaban/{id} {
+      // Kunci lebih sensitif daripada isi soal: hanya pihak yang boleh
+      // mengedit bank yang dapat membaca kunci jawabannya.
       allow read: if guru()
         && exists(/databases/$(database)/documents/bankSoal/$(id))
-        && bolehBacaBank(get(/databases/$(database)/documents/bankSoal/$(id)).data);
+        && bolehUbahBank(get(/databases/$(database)/documents/bankSoal/$(id)).data);
       // getAfter() mendukung pembuatan bank dan kunci dalam satu batch.
       allow create, update: if guru()
         && existsAfter(/databases/$(database)/documents/bankSoal/$(id))
