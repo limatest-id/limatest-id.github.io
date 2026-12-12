@@ -60,7 +60,7 @@ These additions are branch-only and require a fresh local Firestore Emulator run
 - Bank identity fields (creator, type, subject, grade, creation timestamp) are immutable through ordinary updates. Only the creator/admin can change collaborators or archive a bank; only the creator/admin can delete it.
 - Image reads follow bank read access; image writes require bank edit access.
 - Answer-key reads and writes require bank edit access, which is narrower than question read access for same-subject PTS/ASTS. Orphan answer-key creation is denied. The post-write document lookup supports atomic bank/key creation if used by a client batch.
-- `guru.html`, `beranda.html`, and `sesi.html` now query owner, collaborator, and same-subject banks separately so Firestore Rules can authorize each query. A composite index for UH subject queries is registered in `firestore.indexes.json`.
+- `guru.html`, `beranda.html`, and `sesi.html` now query owner, collaborator, and same-subject banks separately so Firestore Rules can authorize each query.
 - New bank creation now creates the parent document before uploading images so image write rules can authorize against the parent. The editor uploads new image IDs before removing old image documents.
 
 **Validation required:** run the full Firestore Emulator suite after pulling this branch. These changes have not yet been verified by a fresh local test run and must not be deployed or merged until that run passes and the UI flows are manually checked.
