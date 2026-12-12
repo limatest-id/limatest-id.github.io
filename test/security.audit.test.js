@@ -1,0 +1,87 @@
+// Regresi keamanan tambahan untuk temuan audit Firestore.
+// Tes di file ini menyatakan perilaku yang diharapkan setelah hardening.
+// Beberapa tes sengaja diperkirakan GAGAL pada rules saat ini; jangan ubah rules
+// sebelum hasil dan dampaknya terhadap alur aplikasi ditinjau bersama.
+
+const { assertFails } = require("@firebase/rules-unit-testing");
+const { doc, setDoc, updateDoc } = require("firebase/firestore");
+const { buatTestEnv, seed } = require("./helpers");
+
+let testEnv;
+
+beforeAll(async () => {
+  testEnv = await buatTestEnv();
+});
+
+afterAll(async () => {
+  await testEnv.cleanup();
+});
+
+afterEach(async () => {
+  await testEnv.clearFirestore();
+});
+
+async function siapkanPeserta() {
+  const sekarang = Date.now();
+  await seed(testEnv, async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "users/siswa1"), {
+      peran: "siswa",
+      kelas: "7A",
+    });
+    await setDoc(doc(db, "sesi/s1"), {
+      status: "berjalan",
+      kelas: ["7A"],
+      jadwalMulai: new Date(sekarang - 5 * 60 * 1000),
+      jadwalSelesai: new Date(sekarang + 30 * 60 * 1000),
+    });
+    await setDoc(doc(db, "sesi/s1/rahasia/token"), { token: "TOKEN-UJI" });
+    await setDoc(doc(db, "sesi/s1/peserta/siswa1"), {
+      token: "TOKEN-UJI",
+      status: "mengerjakan",
+      pelanggaran: 0,
+      jawaban: { "1": "A" },
+    });
+  });
+}
+
+describe("audit: pembatasan field dokumen peserta", () => {
+  test("siswa tidak boleh menyisipkan field di luar skema peserta melalui update", async () => {
+    await siapkanPeserta();
+    const siswa = testEnv.authenticatedContext("siswa1").firestore();
+
+    // Field ini bukan bagian dari alur jawaban siswa. Rules seharusnya memakai
+    // allowlist field yang boleh berubah, bukan hanya daftar field terlarang.
+    await assertFails(
+      updateDoc(doc(siswa, "sesi/s1/peserta/siswa1"), {
+        aksesKhusus: true,
+      })
+    );
+  });
+
+  test("siswa tidak boleh menyisipkan field di luar skema saat membuat peserta", async () => {
+    const sekarang = Date.now();
+    await seed(testEnv, async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/siswa1"), { peran: "siswa", kelas: "7A" });
+      await setDoc(doc(db, "sesi/s1"), {
+        status: "berjalan",
+        kelas: ["7A"],
+        jadwalMulai: new Date(sekarang - 5 * 60 * 1000),
+        jadwalSelesai: new Date(sekarang + 30 * 60 * 1000),
+      });
+      await setDoc(doc(db, "sesi/s1/rahasia/token"), { token: "TOKEN-UJI" });
+    });
+    const siswa = testEnv.authenticatedContext("siswa1").firestore();
+
+    await assertFails(
+      setDoc(doc(siswa, "sesi/s1/peserta/siswa1"), {
+        token: "TOKEN-UJI",
+        status: "mengerjakan",
+        pelanggaran: 0,
+        jawaban: {},
+        aksesKhusus: true,
+      })
+    );
+  });
+});
