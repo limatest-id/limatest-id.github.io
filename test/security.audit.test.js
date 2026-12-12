@@ -98,6 +98,27 @@ describe("audit: pembatasan field dokumen peserta", () => {
     );
   });
 
+  test("guru hanya dapat membaca lembar peserta pada sesi yang dibuatnya atau mapel yang diampu", async () => {
+    await seed(testEnv, async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/guru1"), { peran: "guru", mapel: ["Informatika"] });
+      await setDoc(doc(db, "users/guru2"), { peran: "guru", mapel: ["Matematika"] });
+      await setDoc(doc(db, "users/guru3"), { peran: "guru", mapel: ["Informatika"] });
+      await setDoc(doc(db, "sesi/s1"), {
+        dibuatOleh: "guru1", mapel: "Informatika", kelas: ["7A"],
+        status: "berjalan"
+      });
+      await setDoc(doc(db, "sesi/s1/peserta/siswa1"), { nama: "Siswa Satu" });
+    });
+    const guruPemilik = testEnv.authenticatedContext("guru1").firestore();
+    const guruMapelSama = testEnv.authenticatedContext("guru3").firestore();
+    const guruMapelLain = testEnv.authenticatedContext("guru2").firestore();
+    const path = "sesi/s1/peserta/siswa1";
+    await assertSucceeds(getDoc(doc(guruPemilik, path)));
+    await assertSucceeds(getDoc(doc(guruMapelSama, path)));
+    await assertFails(getDoc(doc(guruMapelLain, path)));
+  });
+
   test("siswa tetap boleh memperbarui jawaban dan penanda ragu yang sah", async () => {
     await siapkanPeserta();
     const siswa = testEnv.authenticatedContext("siswa1").firestore();
