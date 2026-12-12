@@ -119,7 +119,7 @@ service cloud.firestore {
     }
     function perubahanIsiBankDiizinkan() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-        'pg', 'essay', 'wacana', 'jumlahPG', 'jumlahEssay', 'diubah', 'diubahOleh',
+        'pg', 'essay', 'wacana', 'jumlahPG', 'jumlahEssay', 'judul', 'periode', 'diubah', 'diubahOleh',
         'kolaborator', 'arsip'
       ])
       && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['kolaborator', 'arsip'])
