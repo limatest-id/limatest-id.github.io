@@ -129,6 +129,7 @@ service cloud.firestore {
       allow read: if guru() && bolehBacaBank(resource.data);
       allow create: if guru()
         && request.resource.data.get('pembuat', '') == uidSaya()
+        && (admin() || profil().get('mapel', []).hasAny([request.resource.data.get('mapel', '')]))
         && request.resource.data.get('kolaborator', []) is list
         && request.resource.data.get('kolaborator', []).size() == 0;
       allow update: if guru() && bolehUbahBank(resource.data)
