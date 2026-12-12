@@ -179,7 +179,8 @@ describe("log pelanggaran", () => {
   test("guru bisa membaca log pelanggaran", async () => {
     await seed(testEnv, async (ctx) => {
       const db = ctx.firestore();
-      await setDoc(doc(db, "users/guru1"), { peran: "guru" });
+      await setDoc(doc(db, "users/guru1"), { peran: "guru", mapel: ["Informatika"] });
+      await setDoc(doc(db, "sesi/s1"), { dibuatOleh: "guru1", mapel: "Informatika" });
       await setDoc(doc(db, "logPelanggaran/l1"), { uid: "siswa1", sesi: "s1", nama: "Siswa Satu", kelas: "7A", jenis: "keluar aplikasi/tab", ke: 1, waktu: Timestamp.now() });
     });
     const guru1 = testEnv.authenticatedContext("guru1").firestore();
