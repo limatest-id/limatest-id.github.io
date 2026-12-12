@@ -134,13 +134,13 @@ service cloud.firestore {
               && request.resource.data.pelanggaran == 0
               && request.resource.data.status == 'mengerjakan'
               && request.resource.data.jawaban is map
-              && request.resource.data.ragu is list
-              && request.resource.data.perangkat is string
-              && request.resource.data.kelas == profil().kelas
-              && request.resource.data.get('nama', profil().nama) == profil().nama
-              && request.resource.data.get('nisn', profil().nisn) == profil().nisn
-              && request.resource.data.mulai == request.time
-              && request.resource.data.terakhir == request.time
+              && (!('ragu' in request.resource.data) || request.resource.data.ragu is list)
+              && (!('perangkat' in request.resource.data) || request.resource.data.perangkat is string)
+              && (!('kelas' in request.resource.data) || request.resource.data.kelas == profil().kelas)
+              && (!('nama' in request.resource.data) || request.resource.data.nama == profil().nama)
+              && (!('nisn' in request.resource.data) || request.resource.data.nisn == profil().nisn)
+              && (!('mulai' in request.resource.data) || request.resource.data.mulai == request.time)
+              && (!('terakhir' in request.resource.data) || request.resource.data.terakhir == request.time)
               && request.resource.data.token is string
               && request.resource.data.token
                    == get(/databases/$(database)/documents/sesi/$(sid)/rahasia/token).data.token);
@@ -157,10 +157,10 @@ service cloud.firestore {
               && request.resource.data.pelanggaran >= resource.data.pelanggaran
               && request.resource.data.pelanggaran <= sesiDoc(sid).get('batasPelanggaran', 20)
               // Identitas peserta tidak boleh diganti setelah lembar jawaban dibuat.
-              && request.resource.data.nama == resource.data.nama
-              && request.resource.data.nisn == resource.data.nisn
-              && request.resource.data.kelas == resource.data.kelas
-              && request.resource.data.token == resource.data.token
+              && (!('nama' in resource.data) || request.resource.data.get('nama', null) == resource.data.nama)
+              && (!('nisn' in resource.data) || request.resource.data.get('nisn', null) == resource.data.nisn)
+              && (!('kelas' in resource.data) || request.resource.data.get('kelas', null) == resource.data.kelas)
+              && (!('token' in resource.data) || request.resource.data.get('token', null) == resource.data.token)
               // Status hanya boleh bergerak maju; siswa tidak boleh membuka kembali ujian.
               && (
                 request.resource.data.status == resource.data.status
@@ -188,7 +188,8 @@ service cloud.firestore {
                   || (resource.data.status == 'mengerjakan' && request.resource.data.status == 'essay'))
               && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['kirim'])
                   || request.resource.data.status == 'selesai')
-              && request.resource.data.terakhir == request.time);
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['terakhir'])
+                  || request.resource.data.terakhir == request.time));
         allow delete: if guru();
       }
     }
