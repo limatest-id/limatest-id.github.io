@@ -537,3 +537,6 @@ html body #vPilih a.latih{display:flex;align-items:center;gap:12px;margin:0;padd
 #vPilih a.latih small{display:block;font-weight:500;font-size:13px;color:var(--muted);opacity:1}
 #vPilih a.latih small::before{content:none}
 #vPilih a.latih .pn{margin-left:0;color:var(--muted)}
+
+/* PC: header atas lebih lebar dari isi halaman */
+@media(min-width:1100px){header.appbar{width:min(1320px,calc(100vw - 64px));margin-left:calc(50% - min(660px,calc(50vw - 32px)))}}
