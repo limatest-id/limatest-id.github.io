@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "bankSoal",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "jenis", "order": "ASCENDING" },
+        { "fieldPath": "mapel", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
