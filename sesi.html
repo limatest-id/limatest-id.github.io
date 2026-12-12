@@ -157,7 +157,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 
   async function muatBank(){
     // Query dipisah agar setiap hasil memenuhi aturan baca: pemilik,
-    // kolaborator, atau UH pada mapel yang diampu.
+    // kolaborator, atau bank pada mapel yang diampu.
     let snaps;
     if(me.peran==="admin")snaps=[await db.collection("bankSoal").orderBy("dibuat","desc").limit(100).get()];
     else snaps=await Promise.all([
