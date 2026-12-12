@@ -1,7 +1,7 @@
 // Test untuk aturan lain yang masih berpengaruh ke privasi data siswa:
 // hasil ujian, bank soal, foto siswa, dan log pelanggaran.
 const { assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
-const { doc, getDoc, setDoc, updateDoc, serverTimestamp, Timestamp } = require("firebase/firestore");
+const { doc, getDoc, getDocs, collection, query, where, setDoc, updateDoc, serverTimestamp, Timestamp } = require("firebase/firestore");
 const { buatTestEnv, seed } = require("./helpers");
 
 let testEnv;
@@ -59,26 +59,133 @@ describe("hasil ujian", () => {
   });
 });
 
-describe("bank soal & kunci jawaban", () => {
-  test("siswa tidak bisa membaca bank soal atau kunci jawaban", async () => {
+describe("bank soal, kolaborator, gambar & kunci jawaban", () => {
+  async function siapkanBank(jenis = "UH", kolaborator = ["kolab"]) {
     await seed(testEnv, async (ctx) => {
       const db = ctx.firestore();
+      await setDoc(doc(db, "users/pemilik"), { peran: "guru", mapel: ["Informatika"] });
+      await setDoc(doc(db, "users/guruInf"), { peran: "guru", mapel: ["Informatika"] });
+      await setDoc(doc(db, "users/guruMat"), { peran: "guru", mapel: ["Matematika"] });
+      await setDoc(doc(db, "users/kolab"), { peran: "guru", mapel: ["Matematika"] });
+      await setDoc(doc(db, "users/admin1"), { peran: "admin" });
       await setDoc(doc(db, "users/siswa1"), { peran: "siswa", kelas: "7A" });
-      await setDoc(doc(db, "bankSoal/b1"), { pertanyaan: "..." });
-      await setDoc(doc(db, "kunciJawaban/b1"), { jawaban: "A" });
+      await setDoc(doc(db, "bankSoal/b1"), {
+        pembuat: "pemilik", namaPembuat: "Pemilik", jenis, mapel: "Informatika",
+        jenjang: "9", periode: "2026/2027", dibuat: Timestamp.now(),
+        kolaborator, pg: [], essay: [], wacana: [], jumlahPG: 0, jumlahEssay: 0
+      });
+      await setDoc(doc(db, "kunciJawaban/b1"), { kunci: ["A"], kataEssay: [] });
+      await setDoc(doc(db, "bankSoal/b1/gambar/g1"), { data: "gambar" });
     });
-    const siswa1 = testEnv.authenticatedContext("siswa1").firestore();
-    await assertFails(getDoc(doc(siswa1, "bankSoal/b1")));
-    await assertFails(getDoc(doc(siswa1, "kunciJawaban/b1")));
+  }
+
+  test("siswa tidak bisa membaca bank soal, gambar, atau kunci jawaban", async () => {
+    await siapkanBank();
+    const siswa = testEnv.authenticatedContext("siswa1").firestore();
+    await assertFails(getDoc(doc(siswa, "bankSoal/b1")));
+    await assertFails(getDoc(doc(siswa, "bankSoal/b1/gambar/g1")));
+    await assertFails(getDoc(doc(siswa, "kunciJawaban/b1")));
   });
 
-  test("guru bisa membaca & menulis bank soal dan kunci jawaban", async () => {
+  test("guru mapel yang sama boleh membaca dan mengedit UH beserta kunci dan gambarnya", async () => {
+    await siapkanBank("UH", []);
+    const guru = testEnv.authenticatedContext("guruInf").firestore();
+    await assertSucceeds(getDoc(doc(guru, "bankSoal/b1")));
+    await assertSucceeds(getDoc(doc(guru, "kunciJawaban/b1")));
+    await assertSucceeds(getDoc(doc(guru, "bankSoal/b1/gambar/g1")));
+    await assertSucceeds(updateDoc(doc(guru, "bankSoal/b1"), { pg: [{ q: "Soal baru" }] }));
+    await assertSucceeds(updateDoc(doc(guru, "kunciJawaban/b1"), { kunci: ["B"] }));
+    await assertSucceeds(setDoc(doc(guru, "bankSoal/b1/gambar/g2"), { data: "gambar baru" }));
+  });
+
+  test("guru mapel lain tanpa undangan tidak bisa membaca atau mengubah bank UH", async () => {
+    await siapkanBank("UH", []);
+    const guru = testEnv.authenticatedContext("guruMat").firestore();
+    await assertFails(getDoc(doc(guru, "bankSoal/b1")));
+    await assertFails(getDoc(doc(guru, "kunciJawaban/b1")));
+    await assertFails(getDoc(doc(guru, "bankSoal/b1/gambar/g1")));
+    await assertFails(updateDoc(doc(guru, "bankSoal/b1"), { pg: [] }));
+    await assertFails(setDoc(doc(guru, "bankSoal/b1/gambar/g2"), { data: "tidak boleh" }));
+    await assertFails(updateDoc(doc(guru, "kunciJawaban/b1"), { kunci: ["C"] }));
+  });
+
+  test("guru mapel sama tidak otomatis boleh membaca PTS/ASTS", async () => {
+    await siapkanBank("PTS", []);
+    const guru = testEnv.authenticatedContext("guruInf").firestore();
+    await assertFails(getDoc(doc(guru, "bankSoal/b1")));
+    await assertFails(getDoc(doc(guru, "kunciJawaban/b1")));
+    await assertFails(getDoc(doc(guru, "bankSoal/b1/gambar/g1")));
+  });
+
+  test("kolaborator lintas mapel boleh membaca dan mengedit UH maupun PTS", async () => {
+    for (const jenis of ["UH", "PTS"]) {
+      await siapkanBank(jenis, ["kolab"]);
+      const guru = testEnv.authenticatedContext("kolab").firestore();
+      await assertSucceeds(getDoc(doc(guru, "bankSoal/b1")));
+      await assertSucceeds(getDoc(doc(guru, "kunciJawaban/b1")));
+      await assertSucceeds(getDoc(doc(guru, "bankSoal/b1/gambar/g1")));
+      await assertSucceeds(updateDoc(doc(guru, "bankSoal/b1"), { pg: [{ q: "Kolaborasi" }] }));
+      await assertSucceeds(updateDoc(doc(guru, "kunciJawaban/b1"), { kunci: ["B"] }));
+      await testEnv.clearFirestore();
+    }
+  });
+
+  test("kolaborator tidak boleh mengganti pemilik, jenis, mapel, atau daftar kolaborator", async () => {
+    await siapkanBank("PTS", ["kolab"]);
+    const guru = testEnv.authenticatedContext("kolab").firestore();
+    const bank = doc(guru, "bankSoal/b1");
+    await assertFails(updateDoc(bank, { pembuat: "kolab" }));
+    await assertFails(updateDoc(bank, { jenis: "UH" }));
+    await assertFails(updateDoc(bank, { mapel: "Matematika" }));
+    await assertFails(updateDoc(bank, { kolaborator: ["guruMat"] }));
+    await assertSucceeds(updateDoc(bank, { pg: [{ q: "Isi soal" }] }));
+  });
+
+  test("hanya pemilik/admin yang boleh mengelola kolaborator, arsip, dan menghapus bank", async () => {
+    await siapkanBank("PTS", ["kolab"]);
+    const kolab = testEnv.authenticatedContext("kolab").firestore();
+    const guruInf = testEnv.authenticatedContext("guruInf").firestore();
+    const pemilik = testEnv.authenticatedContext("pemilik").firestore();
+    const admin = testEnv.authenticatedContext("admin1").firestore();
+    await assertFails(updateDoc(doc(kolab, "bankSoal/b1"), { kolaborator: [] }));
+    await assertFails(updateDoc(doc(guruInf, "bankSoal/b1"), { arsip: true }));
+    await assertSucceeds(updateDoc(doc(pemilik, "bankSoal/b1"), { kolaborator: ["guruMat"] }));
+    await assertSucceeds(updateDoc(doc(pemilik, "bankSoal/b1"), { arsip: true }));
+    await assertSucceeds(updateDoc(doc(admin, "bankSoal/b1"), { kolaborator: [] }));
+  });
+
+  test("kunci jawaban tidak bisa dibuat tanpa dokumen bank induk", async () => {
     await seed(testEnv, async (ctx) => {
-      await setDoc(doc(ctx.firestore(), "users/guru1"), { peran: "guru" });
+      await setDoc(doc(ctx.firestore(), "users/guru1"), { peran: "guru", mapel: ["Informatika"] });
+    });
+    const guru = testEnv.authenticatedContext("guru1").firestore();
+    await assertFails(setDoc(doc(guru, "kunciJawaban/tanpa-bank"), { kunci: ["A"] }));
+  });
+
+  test("guru boleh membuat bank sendiri lalu menyimpan kuncinya; guru lain tidak boleh", async () => {
+    await seed(testEnv, async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/guru1"), { peran: "guru", mapel: ["Informatika"] });
+      await setDoc(doc(db, "users/guru2"), { peran: "guru", mapel: ["Matematika"] });
     });
     const guru1 = testEnv.authenticatedContext("guru1").firestore();
-    await assertSucceeds(setDoc(doc(guru1, "bankSoal/b1"), { pertanyaan: "...", pembuat: "guru1" }));
-    await assertSucceeds(setDoc(doc(guru1, "kunciJawaban/b1"), { jawaban: "A" }));
+    const guru2 = testEnv.authenticatedContext("guru2").firestore();
+    await assertSucceeds(setDoc(doc(guru1, "bankSoal/b2"), {
+      pembuat: "guru1", kolaborator: [], jenis: "PTS", mapel: "Informatika",
+      jenjang: "9", dibuat: Timestamp.now(), pg: [], essay: [], wacana: []
+    }));
+    await assertSucceeds(setDoc(doc(guru1, "kunciJawaban/b2"), { kunci: ["A"] }));
+    await assertFails(getDoc(doc(guru2, "bankSoal/b2")));
+    await assertFails(setDoc(doc(guru2, "kunciJawaban/b2"), { kunci: ["B"] }));
+  });
+
+  test("query UH mapel sendiri diizinkan, sedangkan query bank tanpa batas akses ditolak", async () => {
+    await siapkanBank("UH", []);
+    const guru = testEnv.authenticatedContext("guruInf").firestore();
+    const sesuai = await getDocs(query(collection(guru, "bankSoal"),
+      where("jenis", "==", "UH"), where("mapel", "==", "Informatika")));
+    expect(sesuai.size).toBe(1);
+    await assertFails(getDocs(collection(guru, "bankSoal")));
   });
 });
 
