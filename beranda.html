@@ -191,17 +191,26 @@ h2{margin:20px 0 8px;color:var(--blue-d)}
       $("tgl").textContent=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
       $("peran").textContent=me.peran==="admin"?"Admin":"Guru"+(me.mapel?.length?" · "+me.mapel.join(", "):"");
       $("gate").hidden=true;$("app").hidden=false;
-      const milik=x=>me.peran==="admin"||x.pembuat===uid||x.dibuatOleh===uid||me.mapel?.includes(x.mapel);
-      // hemat kuota: bank soal sesuai mapel guru (admin: 50 terbaru); jadwal dibatasi rentang + limit
+      const milikBank=x=>me.peran==="admin"||x.pembuat===uid||(x.kolaborator||[]).includes(uid)||me.mapel?.includes(x.mapel);
+      const milikSesi=x=>me.peran==="admin"||x.dibuatOleh===uid||me.mapel?.includes(x.mapel);
+      // Bank non-admin diambil lewat query yang masing-masing memenuhi Firestore Rules:
+      // pemilik, kolaborator, dan UH pada mapel yang diampu.
       const h0=new Date();h0.setHours(0,0,0,0);
-      const qb=me.peran!=="admin"&&me.mapel?.length?db.collection("bankSoal").where("mapel","in",me.mapel.slice(0,30)):db.collection("bankSoal").orderBy("dibuat","desc").limit(50);
+      const qb=me.peran==="admin"
+        ?[db.collection("bankSoal").orderBy("dibuat","desc").limit(50).get()]
+        :[
+          db.collection("bankSoal").where("pembuat","==",uid).get(),
+          db.collection("bankSoal").where("kolaborator","array-contains",uid).get(),
+          ...(me.mapel?.length?[db.collection("bankSoal").where("mapel","in",me.mapel.slice(0,30)).get()]:[])
+        ];
       const qs=db.collection("sesi");
-      const [bs,depan,lalu]=await Promise.all([qb.get(),
+      const [bss,depan,lalu]=await Promise.all([Promise.all(qb),
         qs.where("jadwalSelesai",">=",h0).orderBy("jadwalSelesai").limit(40).get(),
         // 21 hari terakhir saja: lebih lama dari itu nilai PTS sudah terbuka otomatis
         qs.where("jadwalSelesai",">=",new Date(h0.getTime()-21*864e5)).where("jadwalSelesai","<",h0).orderBy("jadwalSelesai","desc").limit(25).get()]);
-      const banks=bs.docs.map(d=>({id:d.id,...d.data()})).filter(milik);
-      const sesi=[...depan.docs,...lalu.docs].map(d=>({id:d.id,...d.data()})).filter(x=>x.jadwalMulai&&!x.arsip&&milik(x));
+      const gabungBank=new Map();bss.forEach(s=>s.forEach(d=>gabungBank.set(d.id,d)));
+      const banks=[...gabungBank.values()].map(d=>({id:d.id,...d.data()})).filter(milikBank);
+      const sesi=[...depan.docs,...lalu.docs].map(d=>({id:d.id,...d.data()})).filter(x=>x.jadwalMulai&&!x.arsip&&milikSesi(x));
       tampilkan(me,banks,sesi);
       setInterval(()=>detik(me,banks,sesi),1000);
       bukaNilaiOtomatis();

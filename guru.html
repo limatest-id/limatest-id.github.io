@@ -691,25 +691,43 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       if(np!==t||ne!==5){const ket=[np!==t?`${np} soal PG (ketentuan ${t})`:"",ne!==5?`${ne} essay (ketentuan 5)`:""].filter(Boolean).join(" dan ");
         if(!await LT.konfirmasi("Jumlah soal belum sesuai ketentuan PTS","Bank soal ini berisi "+ket+". Tetap simpan?","Simpan tetap",false,"Perbaiki dulu"))return;}}
     $("save").disabled=true;$("saveMsg").textContent="Menyimpan…";
+    let refSimpan=null,bankBaru=false;const imageIdsSimpan=[];
     try{
-      const ref=editId?db.collection("bankSoal").doc(editId):db.collection("bankSoal").doc(), gref=ref.collection("gambar");
+      const ref=editId?db.collection("bankSoal").doc(editId):db.collection("bankSoal").doc();
+      refSimpan=ref;bankBaru=!editId;
+      const gref=ref.collection("gambar"),lama=editId?await gref.get():null;
       let gi=0;const gambar=[];
-      const simpanImg=a=>a.map(d=>{const id="g"+(++gi);gambar.push([id,d]);return id;});
+      const simpanImg=a=>a.map(d=>{const id="g"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+(++gi);gambar.push([id,d]);return id;});
       const wacana=(hasil.wacana||[]).map(x=>({teks:x.teks,img:simpanImg(x.img||[]),media:x.media||[]}));
       const pg=hasil.pg.map(x=>({q:x.q,img:simpanImg(x.img),media:x.media||[],...(x.w!=null?{w:x.w}:{}),opsi:x.opsi.map(o=>({teks:o.teks,img:simpanImg(o.img),tetap:TETAP.test(o.teks)}))}));
       const essay=hasil.essay.map(x=>({q:x.q,img:simpanImg(x.img),media:x.media||[]}));
       if(gambar.some(([,d])=>d.length>900000))throw new Error("ada gambar terlalu besar");
-      if(editId){const lama=await gref.get();for(let i=0;i<lama.docs.length;i+=400){const b=db.batch();lama.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit();}}
-      for(const [id,data] of gambar)await gref.doc(id).set({data});
       const ts=firebase.firestore.FieldValue.serverTimestamp();
-      const b=db.batch();
       const meta={mapel:$("mapel").value,jenjang:$("jenjang").value,jenis,judul:jenis==="UH"?judul:"",periode,pg,essay,wacana,jumlahPG:pg.length,jumlahEssay:essay.length};
+      // Bank baru harus dibuat lebih dahulu agar Rules dapat mengotorisasi
+      // unggahan gambar berdasarkan dokumen induk dan pemiliknya.
+      if(bankBaru)await ref.set({...meta,pembuat:uidSaya,namaPembuat:me.nama||"",kolaborator:[],dibuat:ts});
+      for(const [id,data] of gambar){await gref.doc(id).set({data});imageIdsSimpan.push(id);}
+      const b=db.batch();
       if(editId)b.set(ref,{...meta,diubah:ts,diubahOleh:me.nama||""},{merge:true});
-      else b.set(ref,{...meta,pembuat:uidSaya,namaPembuat:me.nama||"",kolaborator:[],dibuat:ts});
       b.set(db.collection("kunciJawaban").doc(ref.id),{kunci:hasil.pg.map(x=>x.kunci),kataEssay:hasil.essay.map(x=>(x.kata||[]).join(" ; ")),dibuat:ts});
       await b.commit();
+      // Gambar lama baru dihapus setelah bank dan kunci berhasil diperbarui.
+      if(lama){
+        for(let i=0;i<lama.docs.length;i+=400){
+          const hapus=db.batch();lama.docs.slice(i,i+400).forEach(d=>hapus.delete(d.ref));
+          try{await hapus.commit();}catch(e){console.warn("Gambar lama belum seluruhnya terhapus",e);}
+        }
+      }
       $("saveMsg").innerHTML='<span class="ok">Tersimpan ✓</span>';LT.toast("Bank soal tersimpan","ok");$("preview").hidden=true;$("file").value="";$("fname").textContent="";hasil=null;editId=null;muatDaftar();
-    }catch(e){$("saveMsg").textContent="Gagal menyimpan: "+(e.code||e.message);$("save").disabled=false;}
+    }catch(e){
+      // Jika unggahan bank baru gagal, bersihkan dokumen induk dan gambar parsial.
+      try{
+        for(let i=0;i<imageIdsSimpan.length;i+=400){const hapus=db.batch();imageIdsSimpan.slice(i,i+400).forEach(id=>hapus.delete(refSimpan.collection("gambar").doc(id)));await hapus.commit();}
+        if(bankBaru&&refSimpan){const hapus=db.batch();hapus.delete(refSimpan);hapus.delete(db.collection("kunciJawaban").doc(refSimpan.id));await hapus.commit();}
+      }catch(rollback){console.warn("Pembersihan setelah gagal simpan belum tuntas",rollback);}
+      $("saveMsg").textContent="Gagal menyimpan: "+(e.code||e.message);$("save").disabled=false;
+    }
   };
 
   // ---------- buka bank soal untuk diedit ----------
@@ -768,9 +786,16 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
   // ---------- daftar ----------
   async function muatDaftar(){
     try{
-      // hemat kuota: guru hanya membaca bank soal mapelnya sendiri
-      const snap=await (me.peran!=="admin"&&me.mapel?.length?db.collection("bankSoal").where("mapel","in",me.mapel.slice(0,30)):db.collection("bankSoal").orderBy("dibuat","desc").limit(100)).get();
-      const semua=[];snap.forEach(d=>{const x=d.data();if(me.peran==="admin"||x.pembuat===uidSaya||me.mapel?.includes(x.mapel))semua.push([d.id,x]);});
+      // Ambil hanya bank milik sendiri, bank yang mengundang kita, dan bank mapel sendiri.
+      let snaps;
+      if(me.peran==="admin")snaps=[await db.collection("bankSoal").orderBy("dibuat","desc").limit(100).get()];
+      else snaps=await Promise.all([
+        db.collection("bankSoal").where("pembuat","==",uidSaya).get(),
+        db.collection("bankSoal").where("kolaborator","array-contains",uidSaya).get(),
+        ...(me.mapel?.length?[db.collection("bankSoal").where("mapel","in",me.mapel.slice(0,30)).get()]:[])
+      ]);
+      const gabung=new Map();snaps.forEach(s=>s.forEach(d=>gabung.set(d.id,d)));
+      const semua=[...gabung.values()].map(d=>[d.id,d.data()]);
       semua.sort((a,b)=>(b[1].dibuat?.toMillis?.()||0)-(a[1].dibuat?.toMillis?.()||0));
       bankMap=new Map(semua);
       const nA=semua.filter(([,x])=>x.arsip).length;$("nArsip").textContent=nA?"("+nA+")":"";
@@ -778,7 +803,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       $("list").innerHTML=rows.length?rows.map(([id,x])=>`<div class="item"><div><b>${x.jenis==="UH"?esc(x.judul||"Ulangan Harian")+" · ":""}${esc(x.mapel)} · Kelas ${esc(x.jenjang)}</b>
         <small>${esc(x.periode)} · ${x.jumlahPG} PG, ${x.jumlahEssay} essay · ${esc(x.namaPembuat)}${x.dibuat?" · "+x.dibuat.toDate().toLocaleDateString("id-ID"):""}</small></div>
         <div class="aksi">${bolehUbah(x)
-          ?`<button class="btn ghost sm" data-edit="${esc(id)}">Buka &amp; edit</button>${(x.jenis||"PTS")!=="UH"&&(x.pembuat===uidSaya||me.peran==="admin")?`<button class="btn ghost sm" data-kolab="${esc(id)}"><i class="ic ic-grup" aria-hidden="true"></i> Kolaborator${(x.kolaborator||[]).length?" ("+x.kolaborator.length+")":""}</button>`:""}<button class="btn ghost sm" data-arsip="${esc(id)}" data-v="${x.arsip?"0":"1"}">${x.arsip?"Keluarkan dari arsip":"Arsipkan"}</button><button class="btn ghost sm" data-del="${esc(id)}" style="color:var(--danger)">Hapus</button>`
+          ?`<button class="btn ghost sm" data-edit="${esc(id)}">Buka &amp; edit</button>${(x.jenis||"PTS")!=="UH"&&(x.pembuat===uidSaya||me.peran==="admin")?`<button class="btn ghost sm" data-kolab="${esc(id)}"><i class="ic ic-grup" aria-hidden="true"></i> Kolaborator${(x.kolaborator||[]).length?" ("+x.kolaborator.length+")":""}</button>`:""}${(x.pembuat===uidSaya||me.peran==="admin")?`<button class="btn ghost sm" data-arsip="${esc(id)}" data-v="${x.arsip?"0":"1"}">${x.arsip?"Keluarkan dari arsip":"Arsipkan"}</button><button class="btn ghost sm" data-del="${esc(id)}" style="color:var(--danger)">Hapus</button>`:""}`
           :`<span class="sub" style="margin:0"><i class="ic ic-kunci" aria-hidden="true"></i> Hanya ${esc(x.namaPembuat||"pembuatnya")} yang bisa mengubah</span>`}</div></div>`).join(""):(nA?'<p class="sub">Semua bank soal ada di arsip.</p>':'<p class="sub">Belum ada soal.</p>');
     }catch(e){$("list").innerHTML=`<p class="msg">Gagal memuat: ${esc(e.code||e.message)}</p>`;}
   }
