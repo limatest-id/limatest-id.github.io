@@ -1,7 +1,7 @@
 // Test untuk aturan lain yang masih berpengaruh ke privasi data siswa:
 // hasil ujian, bank soal, foto siswa, dan log pelanggaran.
 const { assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
-const { doc, getDoc, getDocs, collection, query, where, setDoc, updateDoc, serverTimestamp, Timestamp } = require("firebase/firestore");
+const { doc, getDoc, getDocs, collection, query, where, setDoc, updateDoc, writeBatch, serverTimestamp, Timestamp } = require("firebase/firestore");
 const { buatTestEnv, seed } = require("./helpers");
 
 let testEnv;
@@ -149,9 +149,15 @@ describe("bank soal, kolaborator, gambar & kunci jawaban", () => {
     const admin = testEnv.authenticatedContext("admin1").firestore();
     await assertFails(updateDoc(doc(kolab, "bankSoal/b1"), { kolaborator: [] }));
     await assertFails(updateDoc(doc(guruInf, "bankSoal/b1"), { arsip: true }));
+    await assertFails((async()=>{const b=writeBatch(kolab);b.delete(doc(kolab,"bankSoal/b1"));await b.commit();})());
     await assertSucceeds(updateDoc(doc(pemilik, "bankSoal/b1"), { kolaborator: ["guruMat"] }));
     await assertSucceeds(updateDoc(doc(pemilik, "bankSoal/b1"), { arsip: true }));
     await assertSucceeds(updateDoc(doc(admin, "bankSoal/b1"), { kolaborator: [] }));
+    const hapus=writeBatch(pemilik);
+    hapus.delete(doc(pemilik,"bankSoal/b1/gambar/g1"));
+    hapus.delete(doc(pemilik,"bankSoal/b1"));
+    hapus.delete(doc(pemilik,"kunciJawaban/b1"));
+    await assertSucceeds(hapus.commit());
   });
 
   test("kunci jawaban tidak bisa dibuat tanpa dokumen bank induk", async () => {
