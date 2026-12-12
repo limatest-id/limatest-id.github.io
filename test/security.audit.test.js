@@ -3,7 +3,7 @@
 // Beberapa tes sengaja diperkirakan GAGAL pada rules saat ini; jangan ubah rules
 // sebelum hasil dan dampaknya terhadap alur aplikasi ditinjau bersama.
 
-const { assertFails } = require("@firebase/rules-unit-testing");
+const { assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
 const { doc, setDoc, updateDoc } = require("firebase/firestore");
 const { buatTestEnv, seed } = require("./helpers");
 
@@ -27,20 +27,28 @@ async function siapkanPeserta() {
     const db = ctx.firestore();
     await setDoc(doc(db, "users/siswa1"), {
       peran: "siswa",
+      nama: "Siswa Satu",
+      nisn: "001",
       kelas: "7A",
     });
     await setDoc(doc(db, "sesi/s1"), {
       status: "berjalan",
       kelas: ["7A"],
+      batasPelanggaran: 3,
       jadwalMulai: new Date(sekarang - 5 * 60 * 1000),
       jadwalSelesai: new Date(sekarang + 30 * 60 * 1000),
     });
     await setDoc(doc(db, "sesi/s1/rahasia/token"), { token: "TOKEN-UJI" });
     await setDoc(doc(db, "sesi/s1/peserta/siswa1"), {
+      nama: "Siswa Satu",
+      nisn: "001",
+      kelas: "7A",
       token: "TOKEN-UJI",
       status: "mengerjakan",
       pelanggaran: 0,
       jawaban: { "1": "A" },
+      ragu: [],
+      perangkat: "device-1",
     });
   });
 }
@@ -63,7 +71,7 @@ describe("audit: pembatasan field dokumen peserta", () => {
     const sekarang = Date.now();
     await seed(testEnv, async (ctx) => {
       const db = ctx.firestore();
-      await setDoc(doc(db, "users/siswa1"), { peran: "siswa", kelas: "7A" });
+      await setDoc(doc(db, "users/siswa1"), { peran: "siswa", nama: "Siswa Satu", nisn: "001", kelas: "7A" });
       await setDoc(doc(db, "sesi/s1"), {
         status: "berjalan",
         kelas: ["7A"],
@@ -76,12 +84,33 @@ describe("audit: pembatasan field dokumen peserta", () => {
 
     await assertFails(
       setDoc(doc(siswa, "sesi/s1/peserta/siswa1"), {
+        nama: "Siswa Satu",
+        nisn: "001",
+        kelas: "7A",
         token: "TOKEN-UJI",
         status: "mengerjakan",
         pelanggaran: 0,
         jawaban: {},
+        ragu: [],
+        perangkat: "device-1",
         aksesKhusus: true,
       })
     );
+  });
+
+  test("siswa tetap boleh memperbarui jawaban dan penanda ragu yang sah", async () => {
+    await siapkanPeserta();
+    const siswa = testEnv.authenticatedContext("siswa1").firestore();
+    await assertSucceeds(updateDoc(doc(siswa, "sesi/s1/peserta/siswa1"), {
+      jawaban: { "1": "B" },
+      ragu: [1],
+    }));
+  });
+
+  test("siswa tidak boleh mengubah identitas atau menyisipkan field tambahan", async () => {
+    await siapkanPeserta();
+    const siswa = testEnv.authenticatedContext("siswa1").firestore();
+    await assertFails(updateDoc(doc(siswa, "sesi/s1/peserta/siswa1"), { kelas: "8A" }));
+    await assertFails(updateDoc(doc(siswa, "sesi/s1/peserta/siswa1"), { aksesKhusus: true }));
   });
 });
