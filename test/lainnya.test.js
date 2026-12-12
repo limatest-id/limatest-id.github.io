@@ -188,10 +188,10 @@ describe("bank soal, kolaborator, gambar & kunci jawaban", () => {
   });
 
   test("query UH mapel sendiri diizinkan, sedangkan query bank tanpa batas akses ditolak", async () => {
-    await siapkanBank("UH", []);
+    await siapkanBank("PTS", []);
     const guru = testEnv.authenticatedContext("guruInf").firestore();
     const sesuai = await getDocs(query(collection(guru, "bankSoal"),
-      where("mapel", "==", "Informatika")));
+      where("mapel", "in", ["Informatika"])));
     expect(sesuai.size).toBe(1);
     await assertFails(getDocs(collection(guru, "bankSoal")));
   });
