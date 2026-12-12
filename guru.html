@@ -786,7 +786,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
   // ---------- daftar ----------
   async function muatDaftar(){
     try{
-      // Ambil hanya bank milik sendiri, bank yang mengundang kita, dan UH mapel sendiri.
+      // Ambil hanya bank milik sendiri, bank yang mengundang kita, dan bank mapel sendiri.
       let snaps;
       if(me.peran==="admin")snaps=[await db.collection("bankSoal").orderBy("dibuat","desc").limit(100).get()];
       else snaps=await Promise.all([
