@@ -1,7 +1,7 @@
 // Test untuk aturan lain yang masih berpengaruh ke privasi data siswa:
 // hasil ujian, bank soal, foto siswa, dan log pelanggaran.
 const { assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
-const { doc, getDoc, setDoc, updateDoc } = require("firebase/firestore");
+const { doc, getDoc, setDoc, updateDoc, serverTimestamp, Timestamp } = require("firebase/firestore");
 const { buatTestEnv, seed } = require("./helpers");
 
 let testEnv;
@@ -77,7 +77,7 @@ describe("bank soal & kunci jawaban", () => {
       await setDoc(doc(ctx.firestore(), "users/guru1"), { peran: "guru" });
     });
     const guru1 = testEnv.authenticatedContext("guru1").firestore();
-    await assertSucceeds(setDoc(doc(guru1, "bankSoal/b1"), { pertanyaan: "..." }));
+    await assertSucceeds(setDoc(doc(guru1, "bankSoal/b1"), { pertanyaan: "...", pembuat: "guru1" }));
     await assertSucceeds(setDoc(doc(guru1, "kunciJawaban/b1"), { jawaban: "A" }));
   });
 });
@@ -139,26 +139,48 @@ describe("foto siswa", () => {
 describe("log pelanggaran", () => {
   test("siswa bisa membuat log pelanggaran atas nama sendiri, tapi tidak bisa membacanya", async () => {
     await seed(testEnv, async (ctx) => {
-      await setDoc(doc(ctx.firestore(), "users/siswa1"), { peran: "siswa", kelas: "7A" });
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/siswa1"), { peran: "siswa", nama: "Siswa Satu", kelas: "7A" });
+      const now = Date.now();
+      await setDoc(doc(db, "sesi/s1"), {
+        status: "berjalan", kelas: ["7A"],
+        jadwalMulai: Timestamp.fromMillis(now - 60000),
+        jadwalSelesai: Timestamp.fromMillis(now + 600000)
+      });
+      await setDoc(doc(db, "sesi/s1/peserta/siswa1"), { status: "mengerjakan" });
     });
     const siswa1 = testEnv.authenticatedContext("siswa1").firestore();
-    await assertSucceeds(setDoc(doc(siswa1, "logPelanggaran/l1"), { uid: "siswa1", jenis: "tab-pindah" }));
+    await assertSucceeds(setDoc(doc(siswa1, "logPelanggaran/l1"), {
+      uid: "siswa1", sesi: "s1", nama: "Siswa Satu", kelas: "7A",
+      jenis: "keluar aplikasi/tab", ke: 1, waktu: serverTimestamp()
+    }));
     await assertFails(getDoc(doc(siswa1, "logPelanggaran/l1")));
   });
 
   test("siswa tidak bisa membuat log pelanggaran atas nama siswa lain", async () => {
     await seed(testEnv, async (ctx) => {
-      await setDoc(doc(ctx.firestore(), "users/siswa1"), { peran: "siswa", kelas: "7A" });
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/siswa1"), { peran: "siswa", nama: "Siswa Satu", kelas: "7A" });
+      const now = Date.now();
+      await setDoc(doc(db, "sesi/s1"), {
+        status: "berjalan", kelas: ["7A"],
+        jadwalMulai: Timestamp.fromMillis(now - 60000),
+        jadwalSelesai: Timestamp.fromMillis(now + 600000)
+      });
+      await setDoc(doc(db, "sesi/s1/peserta/siswa1"), { status: "mengerjakan" });
     });
     const siswa1 = testEnv.authenticatedContext("siswa1").firestore();
-    await assertFails(setDoc(doc(siswa1, "logPelanggaran/l2"), { uid: "siswa2", jenis: "tab-pindah" }));
+    await assertFails(setDoc(doc(siswa1, "logPelanggaran/l2"), {
+      uid: "siswa2", sesi: "s1", nama: "Siswa Satu", kelas: "7A",
+      jenis: "keluar aplikasi/tab", ke: 1, waktu: serverTimestamp()
+    }));
   });
 
   test("guru bisa membaca log pelanggaran", async () => {
     await seed(testEnv, async (ctx) => {
       const db = ctx.firestore();
       await setDoc(doc(db, "users/guru1"), { peran: "guru" });
-      await setDoc(doc(db, "logPelanggaran/l1"), { uid: "siswa1", jenis: "tab-pindah" });
+      await setDoc(doc(db, "logPelanggaran/l1"), { uid: "siswa1", sesi: "s1", nama: "Siswa Satu", kelas: "7A", jenis: "keluar aplikasi/tab", ke: 1, waktu: Timestamp.now() });
     });
     const guru1 = testEnv.authenticatedContext("guru1").firestore();
     await assertSucceeds(getDoc(doc(guru1, "logPelanggaran/l1")));
