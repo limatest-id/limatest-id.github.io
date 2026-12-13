@@ -378,7 +378,7 @@ service cloud.firestore {
         && request.resource.data.dibuatPada == request.time;
       allow update: if admin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'berakhirPada', 'digantikanOleh'
+          'status', 'berakhirPada', 'berlakuSampai', 'digantikanOleh'
         ])
         && resource.data.status == 'aktif'
         && request.resource.data.status == 'digantikan';
