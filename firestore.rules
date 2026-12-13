@@ -346,8 +346,8 @@ service cloud.firestore {
 
     // ---------- Periode, SKBM, dan penugasan guru ----------
     match /periodePenugasan/{id} {
-      allow read: if admin();
-      allow create: if admin()
+      allow read: if adminAktif();
+      allow create: if adminAktif()
         && request.resource.data.keys().hasAll(['kode', 'tahunAjaran', 'semester', 'mulaiBerlaku', 'akhirBerlaku', 'status', 'dibuatOleh', 'dibuatPada'])
         && request.resource.data.kode is string
         && request.resource.data.tahunAjaran is string
@@ -355,7 +355,7 @@ service cloud.firestore {
         && request.resource.data.status in ['draft', 'aktif', 'arsip']
         && request.resource.data.dibuatOleh == uidSaya()
         && request.resource.data.dibuatPada == request.time;
-      allow update: if admin()
+      allow update: if adminAktif()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'diaktifkanPada', 'diarsipkanPada', 'skbmAktifId'
         ]);
@@ -363,8 +363,8 @@ service cloud.firestore {
     }
 
     match /penugasanGuru/{id} {
-      allow read: if admin() || (guru() && resource.data.guruUid == uidSaya());
-      allow create: if admin()
+      allow read: if adminAktif() || (guru() && resource.data.guruUid == uidSaya());
+      allow create: if adminAktif()
         && request.resource.data.keys().hasAll([
           'periodeId', 'periodeKode', 'guruUid', 'nipGuru', 'namaGuru',
           'mapel', 'jenjang', 'kelas', 'status', 'berlakuMulai',
@@ -376,7 +376,7 @@ service cloud.firestore {
         && request.resource.data.kelas is string
         && request.resource.data.dibuatOleh == uidSaya()
         && request.resource.data.dibuatPada == request.time;
-      allow update: if admin()
+      allow update: if adminAktif()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'berakhirPada', 'berlakuSampai', 'digantikanOleh'
         ])
@@ -386,8 +386,8 @@ service cloud.firestore {
     }
 
     match /slotPenugasan/{id} {
-      allow read: if admin() || (guru() && resource.data.guruUid == uidSaya());
-      allow create, update: if admin()
+      allow read: if adminAktif() || (guru() && resource.data.guruUid == uidSaya());
+      allow create, update: if adminAktif()
         && request.resource.data.keys().hasAll([
           'periodeId', 'guruUid', 'nipGuru', 'namaGuru',
           'mapel', 'jenjang', 'kelas', 'assignmentId',
@@ -399,8 +399,8 @@ service cloud.firestore {
     }
 
     match /skbm/{id} {
-      allow read: if admin();
-      allow create: if admin()
+      allow read: if adminAktif();
+      allow create: if adminAktif()
         && request.resource.data.keys().hasAll([
           'periodeId', 'periodeKode', 'nomorSurat', 'tanggalSurat',
           'berlakuMulai', 'berlakuSampai', 'status', 'storagePath',
@@ -419,7 +419,7 @@ service cloud.firestore {
             && request.resource.data.auditSKBMId.size() > 0
             && existsAfter(/databases/$(database)/documents/auditSKBM/$(request.resource.data.auditSKBMId))
             && getAfter(/databases/$(database)/documents/auditSKBM/$(request.resource.data.auditSKBMId)).data.skbmId == id));
-      allow update: if admin()
+      allow update: if adminAktif()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'berlakuSampai', 'diarsipkanPada'
         ])
@@ -429,8 +429,8 @@ service cloud.firestore {
     }
 
     match /auditSKBM/{id} {
-      allow read: if admin();
-      allow create: if admin()
+      allow read: if adminAktif();
+      allow create: if adminAktif()
         && request.resource.data.keys().hasOnly([
           'skbmId', 'periodeId', 'nomorSurat', 'berlakuMulai',
           'alasan', 'olehUid', 'waktu'
