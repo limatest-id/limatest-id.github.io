@@ -475,7 +475,7 @@ main{padding-bottom:96px}
   async function muatDaftar(){
     $("dMuat").textContent="Muat ulang";
     const p=$("dPeran").value;$("dInfo").textContent="Memuat…";$("dBody").innerHTML="";
-    try{const snap=await (p==="guru"?db.collection("users").where("peran","in",["guru","admin"]):db.collection("users").where("peran","==",p)).get();daftar[p]=snap.docs.map(d=>({uid:d.id,...d.data()}));isiKelas();gambarDaftar();}
+    try{const snap=await (p==="guru"?db.collection("users").where("peran","in",["guru","admin","admin_pembantu"]):db.collection("users").where("peran","==",p)).get();daftar[p]=snap.docs.map(d=>({uid:d.id,...d.data()}));isiKelas();gambarDaftar();}
     catch(e){$("dInfo").textContent="Gagal memuat: "+(e.code||e.message);}
   }
   function isiKelas(){
@@ -494,7 +494,7 @@ main{padding-bottom:96px}
     const st=x=>x.aktif===false?'<span class="tag t-off">nonaktif</span>':'<span class="tag t-new">aktif</span>';
     const tb=x=>(p==="guru"&&x.peran==="admin"?"":`<button class="btn ghost" data-u="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">${x.aktif===false?"Aktifkan":"Nonaktifkan"}</button>`)+
       (p==="guru"&&x.peran==="guru"?` <button class="btn ghost" data-adm="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">Jadikan Admin</button>`:"")+
-      (p==="guru"&&x.peran==="admin_pembantu"?` <button class="btn ghost" data-adm="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">Cabut Admin</button> <button class="btn ghost" data-super="1" data-adm="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">Jadikan ADMIN</button>`:"");
+      (p==="guru"&&x.peran==="admin_pembantu"?` <button class="btn ghost" data-adm="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">Cabut Admin</button>`:"");
     $("dBody").innerHTML=l.slice(0,600).map((x,i)=>p==="siswa"
       ?`<tr><td>${i+1}</td><td>${esc(x.nisn)}</td><td>${esc(x.nama)}</td><td>${esc(x.jk)}</td><td>${esc(x.kelas)}</td><td>${esc(x.agama)}</td><td>${esc(LT.lalu(x.terakhirAktif?.toMillis?.()))}</td><td>${st(x)}</td><td>${tb(x)} <button class="btn ghost" data-foto="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">Reset foto</button></td></tr>`
       :`<tr><td>${i+1}</td><td>${esc(x.nip)}</td><td>${esc(x.nama)}</td><td>${esc(x.panggilan)}</td><td>${esc((x.mapel||[]).join(", "))}</td><td>${esc((x.kelasDiajar||[]).join(", "))}</td><td>${esc(x.waliKelas)}</td><td>${esc(LT.lalu(x.terakhirAktif?.toMillis?.()))}</td><td>${st(x)}${x.peran==="admin"?' <span class="tag t-upd">ADMIN</span>':x.peran==="admin_pembantu"?' <span class="tag t-upd">Admin</span>':""}</td><td>${tb(x)}</td></tr>`).join("")
@@ -634,20 +634,18 @@ main{padding-bottom:96px}
   $("dBody").addEventListener("click",async e=>{
     const a=e.target.closest("button[data-adm]");if(!a)return;e.stopImmediatePropagation();
     const x=(daftar.guru||[]).find(y=>y.uid===a.dataset.adm);if(!x)return;
-    const baru=a.dataset.super==="1"?"admin":x.peran==="guru"?"admin_pembantu":"guru";
-    if(a.dataset.super==="1"&&x.peran!=="admin_pembantu")return;
-    const judul=baru==="admin"?"Jadikan ADMIN?":baru==="admin_pembantu"?"Jadikan Admin?":"Cabut hak Admin?";
-    const aksi=baru==="admin"?"Jadikan ADMIN":baru==="admin_pembantu"?"Jadikan Admin":"Cabut Admin";
-    const pesan=baru==="admin"?`${x.nama} akan menjadi ADMIN dengan kewenangan penuh.`:
-      baru==="admin_pembantu"?`${x.nama} akan tampil sebagai Admin, tetapi hak dasarnya tetap mengikuti guru dan tidak mendapat akses ADMIN.`:
-      `${x.nama} kembali menjadi Guru.`;
+    if(!["guru","admin_pembantu"].includes(x.peran))return;
+    const baru=x.peran==="guru"?"admin_pembantu":"guru";
+    const judul=baru==="admin_pembantu"?"Jadikan Admin?":"Cabut hak Admin?";
+    const aksi=baru==="admin_pembantu"?"Jadikan Admin":"Cabut Admin";
+    const pesan=baru==="admin_pembantu"?`${x.nama} akan tampil sebagai Admin, tetapi hak dasarnya tetap mengikuti guru dan tidak mendapat akses ADMIN.`:`${x.nama} kembali menjadi Guru.`;
     if(!await LT.konfirmasi(judul,pesan,aksi,baru==="guru"))return;
     try{
       const userRef=db.collection("users").doc(x.uid),auditRef=db.collection("auditPeran").doc(),batch=db.batch();
       batch.update(userRef,{peran:baru,auditPeranId:auditRef.id});
       batch.set(auditRef,{targetUid:x.uid,dari:x.peran,ke:baru,olehUid:adminUid,waktu:firebase.firestore.FieldValue.serverTimestamp()});
       await batch.commit();
-      x.peran=baru;gambarDaftar();LT.toast(baru==="admin"?"Sekarang ADMIN":baru==="admin_pembantu"?"Sekarang Admin":"Hak Admin dicabut","ok");
+      x.peran=baru;gambarDaftar();LT.toast(baru==="admin_pembantu"?"Sekarang Admin":"Hak Admin dicabut","ok");
     }catch(err){LT.toast("Gagal: "+(err.code||err.message),"gagal");}
   },true);
   $("dBody").addEventListener("click",async e=>{
