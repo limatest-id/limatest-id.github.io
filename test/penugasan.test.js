@@ -25,7 +25,7 @@ test("ADMIN dapat membuat periode penugasan, guru tidak dapat membaca atau mengu
 
   const adminDb = testEnv.authenticatedContext("admin1").firestore();
   const guruDb = testEnv.authenticatedContext("guru1").firestore();
-  await assertSucceeds(setDoc(doc(adminDb, "periodePenugasan/p1"), {
+  await assertSucceeds(setDoc(doc(adminDb, "periodePenugasan/2627_GANJIL_001"), {
     kode: "2627_GANJIL_001",
     tahunAjaran: "2026/2027",
     semester: "GANJIL",
@@ -35,8 +35,8 @@ test("ADMIN dapat membuat periode penugasan, guru tidak dapat membaca atau mengu
     dibuatOleh: "admin1",
     dibuatPada: serverTimestamp()
   }));
-  await assertFails(getDoc(doc(guruDb, "periodePenugasan/p1")));
-  await assertFails(setDoc(doc(guruDb, "periodePenugasan/p2"), {
+  await assertFails(getDoc(doc(guruDb, "periodePenugasan/2627_GANJIL_001")));
+  await assertFails(setDoc(doc(guruDb, "periodePenugasan/2627_GANJIL_002"), {
     kode: "2627_GANJIL_002",
     tahunAjaran: "2026/2027",
     semester: "GANJIL",
@@ -108,7 +108,7 @@ test("ID slot kanonis mencegah guru kedua mengambil mapel-kelas yang sama", asyn
   await assertFails(setDoc(doc(guru, "slotPenugasan/p1__9__9A__informatika"), valid));
   await assertFails(setDoc(doc(admin, "slotPenugasan/slot-palsu"), valid));
   await assertFails(setDoc(doc(admin, "slotPenugasan/p1__9__9A__informatika"), {
-    ...valid, diperbaruiOleh: "admin1"
+    ...valid, mapelKey: "matematika"
   }));
   await assertSucceeds(setDoc(doc(admin, "slotPenugasan/p1__9__9A__informatika"), {
     ...valid, diperbaruiPada: serverTimestamp()
@@ -121,7 +121,11 @@ test("ID slot kanonis mencegah guru kedua mengambil mapel-kelas yang sama", asyn
 test("SKBM berlaku surut wajib memiliki audit dengan alasan tertulis", async () => {
   await seed(testEnv, async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, "users/admin1"), { peran: "admin" });
+    await setDoc(doc(db, "users/admin1"), { peran: "admin", aktif: true });
+    await setDoc(doc(db, "periodePenugasan/p1"), {
+      kode: "p1", tahunAjaran: "2026/2027", semester: "GANJIL",
+      mulaiBerlaku: "2026-07-01", akhirBerlaku: "2026-12-31", status: "aktif"
+    });
   });
   const db = testEnv.authenticatedContext("admin1").firestore();
   const batch = writeBatch(db);
@@ -142,7 +146,11 @@ test("SKBM berlaku surut wajib memiliki audit dengan alasan tertulis", async () 
 test("SKBM berlaku surut tanpa audit ditolak", async () => {
   await seed(testEnv, async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, "users/admin1"), { peran: "admin" });
+    await setDoc(doc(db, "users/admin1"), { peran: "admin", aktif: true });
+    await setDoc(doc(db, "periodePenugasan/p1"), {
+      kode: "p1", tahunAjaran: "2026/2027", semester: "GANJIL",
+      mulaiBerlaku: "2026-07-01", akhirBerlaku: "2026-12-31", status: "aktif"
+    });
   });
   const db = testEnv.authenticatedContext("admin1").firestore();
   await assertFails(setDoc(doc(db, "skbm/s1"), {
