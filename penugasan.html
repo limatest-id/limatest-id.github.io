@@ -204,10 +204,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
       const byNip=new Map(guru.filter(x=>x.nip).map(x=>[String(x.nip).replace(/\D/g,""),x]));
       pratinjau=raw.map((r,i)=>{
         const get=n=>{const k=Object.keys(r).find(x=>x.trim().toLowerCase()===n.toLowerCase());return k?r[k]:"";};
-        const nip=String(get("NIP")).replace(/\D/g,""),nama=String(get("Nama Guru")).trim(),mapel=String(get("Mata Pelajaran")).trim(),jenjang=String(get("Jenjang")).trim().toUpperCase().replace("KELAS ",""),kelas=String(get("Kelas")).trim().toUpperCase().replace(/\s/g,""),tanggalEfektif=parseTanggalExcel(get("Tanggal Efektif (opsional)"));
+        const nip=String(get("NIP")).replace(/\D/g,""),nama=String(get("Nama Guru")).trim(),mapel=String(get("Mata Pelajaran")).trim(),jenjang=String(get("Jenjang")).trim().toUpperCase().replace("KELAS ",""),kelas=String(get("Kelas")).trim().toUpperCase().replace(/\s/g,""),tanggalRaw=get("Tanggal Efektif (opsional)"),tanggalEfektif=parseTanggalExcel(tanggalRaw);
         const guruA=byNip.get(nip),errors=[];
         if(!nip)errors.push("NIP kosong");else if(nip.length!==18)errors.push("NIP harus 18 digit dan disimpan sebagai teks");if(!guruA)errors.push("NIP tidak ditemukan / akun tidak aktif");if(guruA&&guruA.peran==="siswa")errors.push("akun bukan guru");
-        if(!mapel)errors.push("mapel kosong");if(!["VII","VIII","IX","7","8","9"].includes(jenjang))errors.push("jenjang tidak valid");
+        if(!mapel)errors.push("mapel kosong");if(String(tanggalRaw||"").trim()&&!tanggalEfektif)errors.push("format tanggal efektif tidak valid");if(!["VII","VIII","IX","7","8","9"].includes(jenjang))errors.push("jenjang tidak valid");
         const grade=kelas[0],gNorm=jenjang==="VII"?"7":jenjang==="VIII"?"8":jenjang==="IX"?"9":jenjang;
         if(!kelasValid(kelas))errors.push("kelas tidak valid (gunakan 7A–9J)");
         if(kelasValid(kelas)&&grade!==gNorm)errors.push("jenjang tidak sesuai kelas");
