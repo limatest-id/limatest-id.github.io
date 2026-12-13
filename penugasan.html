@@ -228,8 +228,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
       }));
       const counts={baru:pratinjau.filter(x=>x.hasil==="Baru").length,tetap:pratinjau.filter(x=>x.hasil==="Tetap").length,ganti:pratinjau.filter(x=>x.hasil==="Ganti guru").length,invalid:pratinjau.filter(x=>x.errors.length).length};
       $("imporStats").innerHTML=Object.entries({Baru:counts.baru,Tetap:counts.tetap,"Ganti guru":counts.ganti,"Tidak valid":counts.invalid}).map(([k,v])=>'<div class="stat"><b>'+v+'</b><small>'+k+'</small></div>').join("");
-      $("imporHead").innerHTML="<tr><th>Baris</th><th>NIP</th><th>Guru</th><th>Mapel</th><th>Kelas</th><th>Hasil</th><th>Catatan</th></tr>";
-      $("imporRows").innerHTML=pratinjau.map(x=>'<tr><td>'+x.baris+'</td><td>'+esc(x.nip)+'</td><td>'+esc(x.namaAkun||x.nama)+'</td><td>'+esc(x.mapel)+'</td><td>'+esc(x.kelas)+'</td><td>'+esc(x.hasil)+'</td><td>'+esc(x.errors.join("; "))+'</td></tr>').join("");
+      $("imporHead").innerHTML="<tr><th>Baris</th><th>NIP</th><th>Guru</th><th>Mapel</th><th>Kelas</th><th>Tanggal efektif</th><th>Hasil</th><th>Catatan</th></tr>";
+      $("imporRows").innerHTML=pratinjau.map(x=>'<tr><td>'+x.baris+'</td><td>'+esc(x.nip)+'</td><td>'+esc(x.namaAkun||x.nama)+'</td><td>'+esc(x.mapel)+'</td><td>'+esc(x.kelas)+'</td><td>'+esc(x.berlakuMulai||"")+'</td><td>'+esc(x.hasil)+'</td><td>'+esc(x.errors.join("; "))+'</td></tr>').join("");
       $("simpanImpor").disabled=counts.invalid>0||counts.baru+counts.ganti===0;
       pesan("imporMsg",counts.invalid?"Perbaiki semua baris tidak valid, lalu unggah ulang.":"Pratinjau siap. Penugasan yang berubah akan mempertahankan riwayat guru sebelumnya.","ok");
     }catch(e){pesan("imporMsg","Gagal memeriksa: "+(e.code||e.message));}
