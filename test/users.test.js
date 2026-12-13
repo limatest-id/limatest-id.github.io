@@ -116,10 +116,27 @@ test("ADMIN dapat mempromosikan Admin Pembantu menjadi ADMIN dengan audit", asyn
   batch.update(doc(db, "users/helper1"), { peran: "admin", auditPeranId: "audit2" });
   batch.set(doc(db, "auditPeran/audit2"), {
     targetUid: "helper1", dari: "admin_pembantu", ke: "admin",
-    olehUid: "admin1", waktu: serverTimestamp()
+    olehUid: "admin1", alasan: "Dibutuhkan untuk pengelolaan sistem dan keamanan ujian.",
+    waktu: serverTimestamp()
   });
   await assertSucceeds(batch.commit());
 });
+test("ADMIN tidak dapat mempromosikan Admin Pembantu menjadi ADMIN tanpa alasan tertulis", async () => {
+  await seed(testEnv, async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "users/admin1"), { peran: "admin" });
+    await setDoc(doc(db, "users/helper1"), { peran: "admin_pembantu" });
+  });
+  const db = testEnv.authenticatedContext("admin1").firestore();
+  const batch = writeBatch(db);
+  batch.update(doc(db, "users/helper1"), { peran: "admin", auditPeranId: "audit3" });
+  batch.set(doc(db, "auditPeran/audit3"), {
+    targetUid: "helper1", dari: "admin_pembantu", ke: "admin",
+    olehUid: "admin1", waktu: serverTimestamp()
+  });
+  await assertFails(batch.commit());
+});
+
 
 test("ADMIN tidak dapat menurunkan akun ADMIN melalui klien", async () => {
   await seed(testEnv, async (ctx) => {
