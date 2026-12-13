@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>limatest - Periode & Penugasan</title>
+<link rel="stylesheet" href="gaya.css">
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;padding:20px max(4vw,16px) 48px}
+main{max-width:1050px;margin:0 auto}h1{font-size:29px;margin:0 0 5px}h2{font-size:19px;margin:0 0 8px}
+.sub,.note{color:var(--muted);font-size:14px}.sub{margin:0 0 14px}.note{margin:7px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.grow{flex:1}
+.tabs{display:flex;gap:6px;overflow:auto;margin:14px 0}.tabs button{flex:0 0 auto;border:1px solid var(--line);border-radius:99px;padding:9px 15px;background:var(--card);color:var(--ink);font:inherit;font-weight:650;cursor:pointer}.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.btn{border:0;border-radius:10px;background:var(--brick);color:white;font:inherit;font-weight:700;padding:10px 15px;min-height:42px;cursor:pointer}.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-height:40px;max-width:100%}
+label{display:block;font-size:14px;font-weight:650;margin:8px 0 4px}input[type=file]{max-width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.field{min-width:0}.field input,.field select{width:100%}
+.scroll{overflow:auto;max-height:430px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{position:sticky;top:0;background:var(--card);color:var(--muted)}
+.tag{display:inline-block;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:700;background:var(--field)}.ok{color:var(--ok)}.bad{color:var(--danger)}.warn{color:var(--warn)}
+.msg{min-height:1.4em;font-size:14px;color:var(--muted);white-space:pre-wrap}.stats{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.stat{border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:90px}.stat b{display:block;font-size:22px}.stat small{color:var(--muted)}
+@media(max-width:650px){body{padding:14px 12px 30px}.card{padding:14px}.tabs{padding-bottom:4px}.tabs button{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<header class="appbar" data-judul="Periode & penugasan guru" data-kembali="beranda.html" data-kembali-teks="Beranda"></header>
+<script src="umum.js"></script>
+<div class="card" id="gate"><p class="msg" id="gateMsg">Memeriksa akun…</p></div>
+<section id="app" hidden>
+  <h1>Periode & penugasan guru</h1>
+  <p class="sub">Kelola periode, SKBM, dan penugasan guru. Semua perubahan dicatat sebagai riwayat.</p>
+  <div class="card"><div class="row"><b>Periode aktif:</b><span class="tag" id="periodeAktif">Belum dipilih</span><span class="grow"></span><a href="admin.html">Kelola akun guru</a></div></div>
+  <nav class="tabs" aria-label="Modul penugasan">
+    <button data-tab="periode" aria-selected="true">Periode</button>
+    <button data-tab="penugasan" aria-selected="false">Penugasan</button>
+    <button data-tab="impor" aria-selected="false">Impor Data</button>
+    <button data-tab="template" aria-selected="false">Template & Panduan</button>
+    <button data-tab="skbm" aria-selected="false">SKBM</button>
+  </nav>
+
+  <section id="view-periode">
+    <div class="card">
+      <h2>Buat periode penugasan</h2>
+      <div class="grid">
+        <div class="field"><label for="ta">Tahun ajaran</label><input id="ta" placeholder="2026/2027" value="2026/2027"></div>
+        <div class="field"><label for="semester">Semester</label><select id="semester"><option value="GANJIL">Ganjil</option><option value="GENAP">Genap</option></select></div>
+        <div class="field"><label for="mulai">Mulai berlaku</label><input id="mulai" type="date" value="2026-07-01"></div>
+        <div class="field"><label for="sampai">Akhir berlaku</label><input id="sampai" type="date" value="2026-12-31"></div>
+      </div>
+      <p class="note">Kode internal dibuat otomatis, misalnya 2627_GANJIL_001. Nomor surat SKBM diisi terpisah.</p>
+      <button class="btn" id="buatPeriode">Buat periode</button><p class="msg" id="periodeMsg"></p>
+    </div>
+    <div class="card"><h2>Riwayat periode</h2><div class="scroll"><table><thead><tr><th>Kode</th><th>Tahun ajaran</th><th>Semester</th><th>Berlaku</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="periodeRows"></tbody></table></div></div>
+  </section>
+
+  <section id="view-penugasan" hidden>
+    <div class="card"><div class="row"><h2 class="grow">Daftar penugasan</h2><select id="filterPeriode" aria-label="Periode"></select><button class="btn ghost" id="muatPenugasan">Muat ulang</button></div>
+      <div class="grid"><div class="field"><label for="filterKelas">Kelas</label><select id="filterKelas"><option value="">Semua kelas</option></select></div><div class="field"><label for="filterMapel">Mata pelajaran</label><input id="filterMapel" placeholder="Cari mata pelajaran"></div><div class="field"><label for="filterGuru">Guru</label><input id="filterGuru" placeholder="Cari nama / NIP"></div></div>
+      <p class="note" id="jumlahPenugasan"></p>
+      <div class="scroll"><table><thead><tr><th>No.</th><th>Kelas</th><th>Mata pelajaran</th><th>Guru</th><th>NIP</th><th>Status</th></tr></thead><tbody id="penugasanRows"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="view-impor" hidden>
+    <div class="card">
+      <h2>Impor penugasan dari Excel</h2>
+      <div class="grid"><div class="field"><label for="imporPeriode">Periode tujuan</label><select id="imporPeriode"></select></div><div class="field"><label for="fileImpor">Pilih file Excel</label><input id="fileImpor" type="file" accept=".xlsx,.xls"></div></div>
+      <p class="note">Satu baris harus mewakili satu guru, satu mapel, satu jenjang, dan satu kelas. Identitas guru dicocokkan dengan NIP akun Limatest.</p>
+      <div class="row"><button class="btn" id="periksaImpor" disabled>Periksa & tampilkan pratinjau</button><button class="btn ghost" id="simpanImpor" disabled>Simpan penugasan valid</button></div>
+      <div class="stats" id="imporStats"></div><p class="msg" id="imporMsg"></p>
+      <div class="scroll"><table><thead id="imporHead"></thead><tbody id="imporRows"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="view-template" hidden>
+    <div class="card">
+      <h2>Template Penugasan Guru</h2>
+      <p class="sub">Unduh template kosong untuk diisi. Template tidak bergantung pada data yang sudah tersimpan.</p>
+      <div class="row"><button class="btn" id="unduhTemplate">Unduh Template Excel</button><button class="btn ghost" id="unduhContoh">Unduh Template dengan Contoh</button></div>
+      <h2 style="margin-top:18px">Panduan pengisian</h2>
+      <ol>
+        <li>Isi NIP sesuai akun guru yang sudah terdaftar di Limatest.</li>
+        <li>Nama guru hanya untuk pemeriksaan silang; NIP menjadi kunci pencocokan akun.</li>
+        <li>Satu baris untuk satu mata pelajaran dan satu kelas.</li>
+        <li>Gunakan jenjang VII, VIII, atau IX dan kelas 7A–7J, 8A–8J, atau 9A–9J.</li>
+        <li>Guru boleh memiliki banyak baris, termasuk mapel yang sama pada kelas berbeda.</li>
+        <li>Mapel dan kelas tidak boleh digabung menjadi daftar dalam satu sel.</li>
+        <li>Jangan menghapus atau mengubah nama kolom template.</li>
+        <li>Konflik satu mapel pada satu kelas dengan dua guru akan ditolak.</li>
+      </ol>
+      <p class="note">Baris yang tidak ada di file tidak otomatis menghapus penugasan lama. Perubahan guru akan menyimpan riwayat penugasan sebelumnya.</p>
+    </div>
+  </section>
+
+  <section id="view-skbm" hidden>
+    <div class="card">
+      <h2>Tambah versi SKBM</h2>
+      <div class="grid">
+        <div class="field"><label for="skbmPeriode">Periode</label><select id="skbmPeriode"></select></div>
+        <div class="field"><label for="nomorSurat">Nomor surat resmi</label><input id="nomorSurat" placeholder="Nomor surat SKBM"></div>
+        <div class="field"><label for="tanggalSurat">Tanggal surat</label><input id="tanggalSurat" type="date"></div>
+        <div class="field"><label for="berlakuMulai">Berlaku mulai</label><input id="berlakuMulai" type="date"></div>
+        <div class="field"><label for="berlakuSampai">Berlaku sampai</label><input id="berlakuSampai" type="date"></div>
+        <div class="field"><label for="fileSkbm">Lampiran PDF (maks. 10 MB)</label><input id="fileSkbm" type="file" accept="application/pdf,.pdf"></div>
+      </div>
+      <p class="note">Tanggal surat dan tanggal mulai berlaku disimpan terpisah. Mengunggah versi baru tidak menghapus versi sebelumnya.</p>
+      <button class="btn" id="simpanSkbm">Unggah SKBM</button><p class="msg" id="skbmMsg"></p>
+    </div>
+    <div class="card"><h2>Riwayat SKBM</h2><div class="scroll"><table><thead><tr><th>Nomor surat</th><th>Periode</th><th>Tanggal surat</th><th>Masa berlaku</th><th>Status</th><th>File</th></tr></thead><tbody id="skbmRows"></tbody></table></div></div>
+  </section>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-storage-compat.js"></script>
+<script>
+(()=> {
+  const CFG={apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"};
+  firebase.initializeApp(CFG);const auth=firebase.auth(),db=firebase.firestore(),storage=firebase.storage(),$=id=>document.getElementById(id);
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const kelasSemua=()=>["7","8","9"].flatMap(g=>"ABCDEFGHIJ".split("").map(h=>g+h));
+  const kelasValid=k=>/^[789][A-J]$/.test(k);
+  const mapelKey=s=>String(s||"").normalize("NFKC").toLocaleLowerCase("id-ID").replace(/[^a-z0-9]+/g," ").trim();
+  const slotId=(p,j,k,m)=>btoa(unescape(encodeURIComponent([p,j,k,mapelKey(m)].join("|")))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+  const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
+  let adminUid=null,periode=[],guru=[],pratinjau=[],fileAktif=null,penugasan=[];
+  function pesan(id,teks,kelas=""){const e=$(id);e.textContent=teks;e.className="msg "+kelas;}
+  function tab(n){document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===n)));["periode","penugasan","impor","template","skbm"].forEach(x=>$("view-"+x).hidden=x!==n);if(n==="penugasan")muatPenugasan();if(n==="skbm")muatSkbm();}
+  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+  async function identitas(u){
+    let uid=u.uid,s=(await db.collection("users").doc(uid).get());let d=s.data();
+    if(!d&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){uid=m.data().uid;s=await db.collection("users").doc(uid).get();d=s.data();}}
+    if(!d||d.peran!=="admin"||d.aktif===false)throw new Error("Halaman ini khusus ADMIN aktif.");
+    adminUid=uid;return d;
+  }
+  auth.onAuthStateChanged(async u=>{
+    if(!u){$("gateMsg").textContent="Silakan login dengan akun ADMIN.";return;}
+    try{const me=await identitas(u);LT.setWho(LT.sapaan(me));LT.catatAktif(db,adminUid);$("gate").hidden=true;$("app").hidden=false;await muatSemua();}
+    catch(e){$("gateMsg").textContent=e.code||e.message;}
+  });
+  async function muatSemua(){
+    const [ps,gs,active]=await Promise.all([
+      db.collection("periodePenugasan").orderBy("dibuatPada","desc").get(),
+      db.collection("users").where("peran","in",["guru","admin_pembantu","admin"]).get(),
+      db.collection("pengaturan").doc("penugasanAktif").get()
+    ]);
+    periode=ps.docs.map(d=>({id:d.id,...d.data()}));
+    guru=gs.docs.map(d=>({uid:d.id,...d.data()})).filter(x=>x.aktif!==false);
+    const aid=active.exists?active.data().periodeId:"";
+    const ap=periode.find(x=>x.id===aid);
+    $("periodeAktif").textContent=ap?ap.kode:"Belum dipilih";
+    isiPeriodeSelect();gambarPeriode();
+  }
+  function isiPeriodeSelect(){
+    ["filterPeriode","imporPeriode","skbmPeriode"].forEach(id=>{
+      const e=$(id),old=e.value;e.innerHTML=periode.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.kode)+" · "+esc(p.status)+"</option>").join("");
+      if(periode.some(p=>p.id===old))e.value=old;
+    });
+  }
+  function gambarPeriode(){
+    $("periodeRows").innerHTML=periode.map(p=>'<tr><td>'+esc(p.kode)+'</td><td>'+esc(p.tahunAjaran)+'</td><td>'+esc(p.semester)+'</td><td>'+esc(p.mulaiBerlaku)+" – "+esc(p.akhirBerlaku)+'</td><td><span class="tag">'+esc(p.status)+'</span></td><td>'+(p.status==="aktif"?"Aktif":'<button class="btn ghost" data-aktif="'+esc(p.id)+'">Jadikan aktif</button>')+'</td></tr>').join("")||'<tr><td colspan="6">Belum ada periode.</td></tr>';
+    $("periodeRows").querySelectorAll("[data-aktif]").forEach(b=>b.onclick=()=>aktifkanPeriode(b.dataset.aktif));
+  }
+  $("buatPeriode").onclick=async()=>{
+    const ta=$("ta").value.trim(),sem=$("semester").value,mulai=$("mulai").value,sampai=$("sampai").value;
+    if(!/^\d{4}\/\d{4}$/.test(ta)||!mulai||!sampai||mulai>sampai)return pesan("periodeMsg","Periksa tahun ajaran dan rentang tanggal.");
+    const short=ta.slice(2,4)+ta.slice(7,9),prefix=short+"_"+sem+"_";
+    const no=String(periode.filter(p=>p.kode?.startsWith(prefix)).length+1).padStart(3,"0"),kode=prefix+no;
+    try{await db.collection("periodePenugasan").add({kode,tahunAjaran:ta,semester:sem,mulaiBerlaku:mulai,akhirBerlaku:sampai,status:"draft",dibuatOleh:adminUid,dibuatPada:stamp()});pesan("periodeMsg","Periode "+kode+" berhasil dibuat.","ok");await muatSemua();}
+    catch(e){pesan("periodeMsg","Gagal membuat periode: "+(e.code||e.message));}
+  };
+  async function aktifkanPeriode(id){
+    const p=periode.find(x=>x.id===id);if(!p)return;
+    if(!confirm("Jadikan "+p.kode+" sebagai periode aktif? Periode aktif sebelumnya akan diarsipkan, tetapi riwayatnya tetap disimpan."))return;
+    try{await db.runTransaction(async tx=>{
+      const ptr=db.collection("pengaturan").doc("penugasanAktif"),next=db.collection("periodePenugasan").doc(id),s=await tx.get(ptr),n=await tx.get(next);
+      if(!n.exists)throw new Error("Periode tidak ditemukan.");
+      if(s.exists&&s.data().periodeId&&s.data().periodeId!==id){const old=db.collection("periodePenugasan").doc(s.data().periodeId),o=await tx.get(old);if(o.exists)tx.update(old,{status:"arsip",diarsipkanPada:stamp()});}
+      tx.update(next,{status:"aktif",diaktifkanPada:stamp()});tx.set(ptr,{periodeId:id,diubahOleh:adminUid,diubahPada:stamp()});
+    });await muatSemua();}
+    catch(e){alert("Gagal mengaktifkan periode: "+(e.code||e.message));}
+  }
+  $("unduhTemplate").onclick=()=>buatTemplate(false);$("unduhContoh").onclick=()=>buatTemplate(true);
+  function buatTemplate(contoh){
+    const data=[["NIP","Nama Guru","Mata Pelajaran","Jenjang","Kelas"]];
+    if(contoh)data.push(["198501012010011001","Nama Guru Contoh","Informatika","IX","9A"],["198501012010011001","Nama Guru Contoh","Informatika","IX","9B"]);
+    const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(data);ws["!cols"]=[{wch:23},{wch:32},{wch:28},{wch:12},{wch:10}];XLSX.utils.book_append_sheet(wb,ws,"Penugasan");
+    XLSX.writeFile(wb,contoh?"Template_Penugasan_Contoh.xlsx":"Template_Penugasan_Guru.xlsx");
+  }
+  $("fileImpor").onchange=e=>{fileAktif=e.target.files[0]||null;$("periksaImpor").disabled=!fileAktif;pratinjau=[];$("simpanImpor").disabled=true;};
+  $("periksaImpor").onclick=async()=>{
+    const pid=$("imporPeriode").value;if(!pid||!fileAktif)return pesan("imporMsg","Pilih periode dan file Excel.");
+    $("periksaImpor").disabled=true;pesan("imporMsg","Membaca file dan memeriksa akun guru…");
+    try{
+      const wb=XLSX.read(await fileAktif.arrayBuffer()),sn=wb.SheetNames.find(x=>x.trim().toLowerCase()==="penugasan");if(!sn)throw new Error('Sheet "Penugasan" tidak ditemukan.');
+      const raw=XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:""});if(!raw.length)throw new Error("Tidak ada baris data.");
+      const byNip=new Map(guru.filter(x=>x.nip).map(x=>[String(x.nip).replace(/\D/g,""),x])),seen=new Map();
+      pratinjau=raw.map((r,i)=>{
+        const get=n=>{const k=Object.keys(r).find(x=>x.trim().toLowerCase()===n.toLowerCase());return k?r[k]:"";};
+        const nip=String(get("NIP")).replace(/\D/g,""),nama=String(get("Nama Guru")).trim(),mapel=String(get("Mata Pelajaran")).trim(),jenjang=String(get("Jenjang")).trim().toUpperCase().replace("KELAS ",""),kelas=String(get("Kelas")).trim().toUpperCase().replace(/\s/g,"");
+        const guruA=byNip.get(nip),errors=[];
+        if(!nip)errors.push("NIP kosong");if(!guruA)errors.push("NIP tidak ditemukan / akun tidak aktif");if(guruA&&guruA.peran==="siswa")errors.push("akun bukan guru");
+        if(!mapel)errors.push("mapel kosong");if(!["VII","VIII","IX","7","8","9"].includes(jenjang))errors.push("jenjang tidak valid");
+        const grade=kelas[0],gNorm=jenjang==="VII"?"7":jenjang==="VIII"?"8":jenjang==="IX"?"9":jenjang;
+        if(!kelasValid(kelas))errors.push("kelas tidak valid (gunakan 7A–9J)");
+        if(kelasValid(kelas)&&grade!==gNorm)errors.push("jenjang tidak sesuai kelas");
+        if(guruA&&nama&&nama.toLocaleLowerCase("id-ID")!==String(guruA.nama||"").trim().toLocaleLowerCase("id-ID"))errors.push("nama tidak cocok dengan NIP");
+        const key=kelasValid(kelas)&&mapel?slotId(pid,grade,kelas,mapel):"";
+        if(key&&seen.has(key))errors.push("slot duplikat dalam file");else if(key)seen.set(key,i);
+        return {baris:i+2,nip,nama,mapel,jenjang:grade,kelas,guruUid:guruA?.uid||"",namaAkun:guruA?.nama||"",key,errors,hasil:errors.length?"Tidak valid":"Memeriksa…"};
+      });
+      await Promise.all(pratinjau.filter(x=>!x.errors.length).map(async x=>{
+        const s=await db.collection("slotPenugasan").doc(x.key).get();x.slot=s.exists?s.data():null;
+        x.hasil=!x.slot?"Baru":x.slot.guruUid===x.guruUid?"Tetap":"Ganti guru";
+        x.assignmentId=x.slot?.assignmentId||"";
+      }));
+      const counts={baru:pratinjau.filter(x=>x.hasil==="Baru").length,tetap:pratinjau.filter(x=>x.hasil==="Tetap").length,ganti:pratinjau.filter(x=>x.hasil==="Ganti guru").length,invalid:pratinjau.filter(x=>x.errors.length).length};
+      $("imporStats").innerHTML=Object.entries({Baru:counts.baru,Tetap:counts.tetap,"Ganti guru":counts.ganti,"Tidak valid":counts.invalid}).map(([k,v])=>'<div class="stat"><b>'+v+'</b><small>'+k+'</small></div>').join("");
+      $("imporHead").innerHTML="<tr><th>Baris</th><th>NIP</th><th>Guru</th><th>Mapel</th><th>Kelas</th><th>Hasil</th><th>Catatan</th></tr>";
+      $("imporRows").innerHTML=pratinjau.map(x=>'<tr><td>'+x.baris+'</td><td>'+esc(x.nip)+'</td><td>'+esc(x.namaAkun||x.nama)+'</td><td>'+esc(x.mapel)+'</td><td>'+esc(x.kelas)+'</td><td>'+esc(x.hasil)+'</td><td>'+esc(x.errors.join("; "))+'</td></tr>').join("");
+      $("simpanImpor").disabled=counts.invalid>0||counts.baru+counts.ganti===0;
+      pesan("imporMsg",counts.invalid?"Perbaiki semua baris tidak valid, lalu unggah ulang.":"Pratinjau siap. Penugasan yang berubah akan mempertahankan riwayat guru sebelumnya.","ok");
+    }catch(e){pesan("imporMsg","Gagal memeriksa: "+(e.code||e.message));}
+    $("periksaImpor").disabled=false;
+  };
+  $("simpanImpor").onclick=async()=>{
+    const pid=$("imporPeriode").value,p=periode.find(x=>x.id===pid);if(!p)return;
+    const changes=pratinjau.filter(x=>!x.errors.length&&["Baru","Ganti guru"].includes(x.hasil));
+    if(!changes.length)return;
+    if(!confirm("Simpan "+changes.length+" perubahan penugasan? Data yang sudah sama tidak ditulis ulang. Jika koneksi terputus, unggah ulang file yang sama untuk melanjutkan; baris yang sudah tersimpan akan dikenali sebagai tetap."))return;
+    $("simpanImpor").disabled=true;let done=0;
+    for(const x of changes){
+      try{
+        await db.runTransaction(async tx=>{
+          const sr=db.collection("slotPenugasan").doc(x.key),ss=await tx.get(sr);
+          const current=ss.exists?ss.data():null;
+          if((current?.assignmentId||"")!==(x.assignmentId||""))throw new Error("Slot berubah sejak pratinjau. Periksa ulang file.");
+          if(current?.guruUid===x.guruUid)return;
+          let oldRef=null,oldSnap=null;
+          if(current?.assignmentId){oldRef=db.collection("penugasanGuru").doc(current.assignmentId);oldSnap=await tx.get(oldRef);}
+          const nr=db.collection("penugasanGuru").doc(),now=stamp();
+          if(oldRef&&oldSnap?.exists)tx.update(oldRef,{status:"digantikan",berakhirPada:now,digantikanOleh:nr.id});
+          tx.set(nr,{periodeId:pid,periodeKode:p.kode,guruUid:x.guruUid,nipGuru:x.nip,namaGuru:x.namaAkun,mapel:x.mapel,jenjang:x.jenjang,kelas:x.kelas,status:"aktif",berlakuMulai:p.mulaiBerlaku,dibuatOleh:adminUid,dibuatPada:now});
+          tx.set(sr,{periodeId:pid,guruUid:x.guruUid,nipGuru:x.nip,namaGuru:x.namaAkun,mapel:x.mapel,jenjang:x.jenjang,kelas:x.kelas,assignmentId:nr.id,diperbaruiOleh:adminUid,diperbaruiPada:now});
+        });
+        done++;$("imporMsg").textContent="Menyimpan… "+done+"/"+changes.length;
+      }catch(e){pesan("imporMsg","Berhenti pada baris Excel "+x.baris+": "+(e.code||e.message)+". "+done+" perubahan tersimpan; unggah ulang file yang sama setelah memeriksa penyebabnya.");break;}
+    }
+    if(done===changes.length){pesan("imporMsg","Selesai. "+done+" perubahan disimpan; "+pratinjau.filter(x=>x.hasil==="Tetap").length+" baris tetap.","ok");await muatPenugasan();}
+    $("simpanImpor").disabled=false;
+  };
+  async function muatPenugasan(){
+    const pid=$("filterPeriode").value;if(!pid){$("penugasanRows").innerHTML="";return;}
+    try{const s=await db.collection("slotPenugasan").where("periodeId","==",pid).get();penugasan=s.docs.map(d=>d.data());
+      const k=$("filterKelas"),old=k.value;k.innerHTML='<option value="">Semua kelas</option>'+kelasSemua().map(x=>'<option>'+x+'</option>').join("");k.value=old;
+      gambarPenugasan();
+    }catch(e){$("jumlahPenugasan").textContent="Gagal memuat: "+(e.code||e.message);}
+  }
+  function gambarPenugasan(){
+    const k=$("filterKelas").value,m=$("filterMapel").value.toLowerCase(),g=$("filterGuru").value.toLowerCase();
+    const l=penugasan.filter(x=>(!k||x.kelas===k)&&(!m||x.mapel.toLowerCase().includes(m))&&(!g||(x.namaGuru+" "+x.nipGuru).toLowerCase().includes(g))).sort((a,b)=>a.kelas.localeCompare(b.kelas,"id",{numeric:true})||a.mapel.localeCompare(b.mapel,"id"));
+    $("jumlahPenugasan").textContent=l.length+" penugasan aktif pada periode ini.";
+    $("penugasanRows").innerHTML=l.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.kelas)+'</td><td>'+esc(x.mapel)+'</td><td>'+esc(x.namaGuru)+'</td><td>'+esc(x.nipGuru)+'</td><td><span class="tag">Aktif</span></td></tr>').join("")||'<tr><td colspan="6">Belum ada penugasan.</td></tr>';
+  }
+  $("muatPenugasan").onclick=muatPenugasan;["filterKelas","filterMapel","filterGuru"].forEach(id=>$(id).addEventListener("input",gambarPenugasan));
+  async function muatSkbm(){
+    try{const s=await db.collection("skbm").orderBy("diunggahPada","desc").get();$("skbmRows").innerHTML=await Promise.all(s.docs.map(async d=>{
+      const x=d.data();let url="";try{url=await storage.ref(x.storagePath).getDownloadURL();}catch(e){}
+      return '<tr><td>'+esc(x.nomorSurat)+'</td><td>'+esc(x.periodeKode)+'</td><td>'+esc(x.tanggalSurat)+'</td><td>'+esc(x.berlakuMulai)+" – "+esc(x.berlakuSampai||"")+'</td><td>'+esc(x.status)+'</td><td>'+(url?'<a target="_blank" rel="noopener" href="'+esc(url)+'">Lihat PDF</a>':"File tidak tersedia")+'</td></tr>';
+    })).then(a=>a.join(""))||'<tr><td colspan="6">Belum ada SKBM.</td></tr>';}
+    catch(e){$("skbmRows").innerHTML='<tr><td colspan="6">'+esc(e.code||e.message)+'</td></tr>';}
+  }
+  $("simpanSkbm").onclick=async()=>{
+    const pid=$("skbmPeriode").value,p=periode.find(x=>x.id===pid),f=$("fileSkbm").files[0],nomor=$("nomorSurat").value.trim(),tgl=$("tanggalSurat").value,mulai=$("berlakuMulai").value,sampai=$("berlakuSampai").value;
+    if(!p||!f||!nomor||!tgl||!mulai||!sampai||mulai>sampai||f.type!=="application/pdf"||f.size>10*1024*1024)return pesan("skbmMsg","Lengkapi data. PDF wajib berukuran maksimal 10 MB dan masa berlaku harus benar.");
+    if(!confirm("Unggah SKBM versi baru? Versi aktif sebelumnya akan diarsipkan dan tetap tersimpan."))return;
+    const id=db.collection("skbm").doc().id,path="skbm/"+pid+"/"+id+".pdf";$("simpanSkbm").disabled=true;pesan("skbmMsg","Mengunggah PDF…");
+    try{
+      await storage.ref(path).put(f,{contentType:"application/pdf",customMetadata:{periodeId:pid,skbmId:id}});
+      await db.runTransaction(async tx=>{
+        const q=await db.collection("skbm").where("periodeId","==",pid).where("status","==","aktif").get();
+        const refs=q.docs.map(d=>d.ref);const docs=[];for(const r of refs)docs.push(await tx.get(r));
+        const nr=db.collection("skbm").doc(id);
+        docs.forEach(d=>{if(d.exists)tx.update(d.ref,{status:"arsip",berlakuSampai:mulai,diarsipkanPada:stamp()});});
+        tx.set(nr,{periodeId:pid,periodeKode:p.kode,nomorSurat:nomor,tanggalSurat:tgl,berlakuMulai:mulai,berlakuSampai:sampai,status:"aktif",storagePath:path,namaFile:f.name,ukuran:f.size,diunggahOleh:adminUid,diunggahPada:stamp()});
+        tx.set(db.collection("periodePenugasan").doc(pid),{skbmAktifId:id},{merge:true});
+      });
+      $("nomorSurat").value="";$("fileSkbm").value="";pesan("skbmMsg","SKBM berhasil disimpan. Versi lama tetap tersedia dalam arsip.","ok");await muatSkbm();await muatSemua();
+    }catch(e){pesan("skbmMsg","Gagal menyimpan SKBM: "+(e.code||e.message)+". Jika unggah PDF sudah berhasil, file sementara mungkin perlu dibersihkan oleh ADMIN.");}
+    $("simpanSkbm").disabled=false;
+  };
+})();
+</script>
+</body>
+</html>
