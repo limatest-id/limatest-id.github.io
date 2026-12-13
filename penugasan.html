@@ -126,8 +126,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
   const kelasSemua=()=>["7","8","9"].flatMap(g=>"ABCDEFGHIJ".split("").map(h=>g+h));
   const kelasValid=k=>/^[789][A-J]$/.test(k);
   const parseTanggalExcel=v=>{if(v==null||v==="")return "";if(typeof v==="number"){const d=XLSX.SSF.parse_date_code(v);if(!d)return "";return String(d.y).padStart(4,"0")+"-"+String(d.m).padStart(2,"0")+"-"+String(d.d).padStart(2,"0");}const s=String(v).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;const m=s.match(/^(\d{1,2})[\/. -](\d{1,2})[\/. -](\d{4})$/);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):"";};
-  const mapelKey=s=>String(s||"").normalize("NFKC").toLocaleLowerCase("id-ID").replace(/[^a-z0-9]+/g," ").trim();
-  const slotId=(p,j,k,m)=>btoa(unescape(encodeURIComponent([p,j,k,mapelKey(m)].join("|")))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+  const mapelKey=s=>String(s||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("id-ID").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+  const slotId=(p,j,k,m)=>[p,j,k,mapelKey(m)].join("__");
   const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
   const sehariSebelum=s=>{const d=new Date(s+"T00:00:00");d.setDate(d.getDate()-1);return d.toISOString().slice(0,10);};
   let adminUid=null,periode=[],guru=[],pratinjau=[],fileAktif=null,penugasan=[];
@@ -252,8 +252,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
           if(current?.assignmentId){oldRef=db.collection("penugasanGuru").doc(current.assignmentId);oldSnap=await tx.get(oldRef);}
           const nr=db.collection("penugasanGuru").doc(),now=stamp();
           if(oldRef&&oldSnap?.exists)tx.update(oldRef,{status:"digantikan",berakhirPada:now,berlakuSampai:sehariSebelum(x.berlakuMulai),digantikanOleh:nr.id});
-          tx.set(nr,{periodeId:pid,periodeKode:p.kode,guruUid:x.guruUid,nipGuru:x.nip,namaGuru:x.namaAkun,mapel:x.mapel,jenjang:x.jenjang,kelas:x.kelas,status:"aktif",berlakuMulai:x.berlakuMulai,dibuatOleh:adminUid,dibuatPada:now});
-          tx.set(sr,{periodeId:pid,guruUid:x.guruUid,nipGuru:x.nip,namaGuru:x.namaAkun,mapel:x.mapel,jenjang:x.jenjang,kelas:x.kelas,assignmentId:nr.id,diperbaruiOleh:adminUid,diperbaruiPada:now});
+          tx.set(nr,{periodeId:pid,periodeKode:p.kode,guruUid:x.guruUid,nipGuru:x.nip,namaGuru:x.namaAkun,mapel:x.mapel,mapelKey:mapelKey(x.mapel),jenjang:x.jenjang,kelas:x.kelas,status:"aktif",berlakuMulai:x.berlakuMulai,dibuatOleh:adminUid,dibuatPada:now});
+          tx.set(sr,{periodeId:pid,guruUid:x.guruUid,nipGuru:x.nip,namaGuru:x.namaAkun,mapel:x.mapel,mapelKey:mapelKey(x.mapel),jenjang:x.jenjang,kelas:x.kelas,assignmentId:nr.id,diperbaruiOleh:adminUid,diperbaruiPada:now});
         });
         done++;$("imporMsg").textContent="Menyimpan… "+done+"/"+changes.length;
       }catch(e){pesan("imporMsg","Berhenti pada baris Excel "+x.baris+": "+(e.code||e.message)+". "+done+" perubahan tersimpan; unggah ulang file yang sama setelah memeriksa penyebabnya.");break;}
