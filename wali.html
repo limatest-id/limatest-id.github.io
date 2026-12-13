@@ -75,7 +75,7 @@ td.rata{font-weight:800;color:var(--blue-d);text-align:center}
       let snap=await db.collection("users").doc(u.uid).get();
       if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists)snap=await db.collection("users").doc(m.data().uid).get();}
       const me=snap.data();
-      if(!me||!["guru","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
+      if(!me||!["guru","admin_pembantu","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
       LT.setWho(LT.sapaan(me));
       kelas=new URLSearchParams(location.search).get("kelas")||me.waliKelas||"";
       if(me.peran!=="admin")kelas=me.waliKelas||"";
