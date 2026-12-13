@@ -1,5 +1,5 @@
 const { assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
-const { doc, getDoc, setDoc, updateDoc, writeBatch, serverTimestamp } = require("firebase/firestore");
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp } = require("firebase/firestore");
 const { buatTestEnv, seed } = require("./helpers");
 
 let testEnv;
@@ -139,4 +139,15 @@ test("perubahan role tanpa catatan audit ditolak", async () => {
   });
   const db = testEnv.authenticatedContext("admin1").firestore();
   await assertFails(updateDoc(doc(db, "users/guru1"), { peran: "admin_pembantu" }));
+});
+
+test("akun ADMIN tidak dapat dinonaktifkan atau dihapus melalui klien", async () => {
+  await seed(testEnv, async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "users/admin1"), { peran: "admin", aktif: true });
+    await setDoc(doc(db, "users/admin2"), { peran: "admin", aktif: true });
+  });
+  const db = testEnv.authenticatedContext("admin1").firestore();
+  await assertFails(updateDoc(doc(db, "users/admin2"), { aktif: false }));
+  await assertFails(deleteDoc(doc(db, "users/admin2")));
 });
