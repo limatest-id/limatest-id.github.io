@@ -98,7 +98,7 @@ h2{margin:20px 0 8px;color:var(--blue-d)}
       const snap=await db.collection("users").where("terakhirAktif",">=",firebase.firestore.Timestamp.fromDate(awal)).orderBy("terakhirAktif","desc").limit(BATAS).get();
       const baru=snap.docs.map(d=>d.data()).map(x=>({...x,t:x.terakhirAktif?.toMillis?.()||0}));
       $("nAktif").textContent=baru.length>=BATAS?BATAS+"+ orang":baru.length+" orang";
-      const peran=x=>x.peran==="siswa"?"Peserta didik "+(x.kelas||""):x.peran==="admin"?"Admin":"Guru";
+      const peran=x=>x.peran==="siswa"?"Peserta didik "+(x.kelas||""):x.peran==="admin"?"ADMIN":x.peran==="admin_pembantu"?"Admin":"Guru";
       $("aktifList").innerHTML=baru.length?baru.map(x=>`<div class="item"><div class="tx"><b>${esc(x.nama)}</b><small>${esc(peran(x))}</small></div><span class="st ${Date.now()-x.t<15*60000?"berjalan":"terjadwal"}">${esc(LT.lalu(x.t))}</span></div>`).join("")
         :'<div class="empty">Belum ada yang masuk hari ini.</div>';
       $("aktifNote").textContent="Daftar hari ini, kosong kembali selepas pukul 23.59. Muat ulang halaman untuk memperbarui. Daftar lengkap ada di Data peserta didik & guru → Daftar akun.";
@@ -189,7 +189,7 @@ h2{margin:20px 0 8px;color:var(--blue-d)}
       LT.setWho(LT.sapaan(me));LT.catatAktif(db,uid);
       $("halo").textContent=LT.salam()+", "+LT.sapaan(me)+"!";
       $("tgl").textContent=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-      $("peran").textContent=me.peran==="admin"?"Admin":"Guru"+(me.mapel?.length?" · "+me.mapel.join(", "):"");
+      $("peran").textContent=me.peran==="admin"?"ADMIN":me.peran==="admin_pembantu"?"Admin":"Guru"+(me.mapel?.length?" · "+me.mapel.join(", "):"");
       $("gate").hidden=true;$("app").hidden=false;
       const milikBank=x=>me.peran==="admin"||x.pembuat===uid||(x.kolaborator||[]).includes(uid)||me.mapel?.includes(x.mapel);
       const milikSesi=x=>me.peran==="admin"||x.dibuatOleh===uid||me.mapel?.includes(x.mapel);
