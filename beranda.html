@@ -166,7 +166,8 @@ h2{margin:20px 0 8px;color:var(--blue-d)}
       baris("kalender","Jadwal ujian","Atur tanggal, jam & token",hariIni.length?hariIni.length+" hari ini":"","sesi.html")+
       baris("pantau","Monitor & nilai","Pantau, nilai, unduh rekap",jalan.length?jalan.length+" berlangsung":"",jalan.length===1?"monitor.html?id="+esc(jalan[0].id):"sesi.html")+
       (me.waliKelas?baris("grup","Nilai kelas "+esc(me.waliKelas),"Rekap nilai semua mapel","","wali.html"):"")+
-      (me.peran==="admin"?baris("kartu","Data peserta didik & guru","Unggah & kelola akun","","admin.html"):"");
+      (me.peran==="admin"?baris("kartu","Data peserta didik & guru","Unggah & kelola akun","","admin.html"):"")+
+      (me.peran==="admin"?baris("kalender","Periode & penugasan guru","Kelola SKBM, penugasan & impor Excel","","penugasan.html"):"");
   }
   function detik(me,banks,sesi){
     if(cap(sesi)!==tanda){tampilkan(me,banks,sesi);return;}
