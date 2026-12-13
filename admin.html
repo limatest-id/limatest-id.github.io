@@ -682,7 +682,7 @@ main{padding-bottom:96px}
   $("hitung").onclick=async()=>{
     $("jml").textContent="menghitung…";
     const n=async p=>{const q=db.collection("users").where("peran","==",p);try{return (await q.count().get()).data().count;}catch(e){return (await q.get()).size;}};
-    try{const [s,g]=await Promise.all([n("siswa"),n("guru")]);$("jml").textContent=`Peserta didik ${s} · Guru ${g} · per ${new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}`;}
+    try{const [s,g,ap,ad]=await Promise.all([n("siswa"),n("guru"),n("admin_pembantu"),n("admin")]);$("jml").textContent=`Peserta didik ${s} · Guru ${g} · Admin ${ap} · ADMIN ${ad} · per ${new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}`;}
     catch(e){$("jml").textContent="gagal: "+(e.code||e.message);}
   };
   $("stop").onclick=()=>{stopFlag=true;$("log").textContent="Menjeda…";};
