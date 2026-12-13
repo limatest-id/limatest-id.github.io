@@ -125,6 +125,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const kelasSemua=()=>["7","8","9"].flatMap(g=>"ABCDEFGHIJ".split("").map(h=>g+h));
   const kelasValid=k=>/^[789][A-J]$/.test(k);
+  const parseTanggalExcel=v=>{if(v==null||v==="")return "";if(typeof v==="number"){const d=XLSX.SSF.parse_date_code(v);if(!d)return "";return String(d.y).padStart(4,"0")+"-"+String(d.m).padStart(2,"0")+"-"+String(d.d).padStart(2,"0");}const s=String(v).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;const m=s.match(/^(\d{1,2})[\/. -](\d{1,2})[\/. -](\d{4})$/);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):"";};
   const mapelKey=s=>String(s||"").normalize("NFKC").toLocaleLowerCase("id-ID").replace(/[^a-z0-9]+/g," ").trim();
   const slotId=(p,j,k,m)=>btoa(unescape(encodeURIComponent([p,j,k,mapelKey(m)].join("|")))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
   const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
@@ -188,14 +189,14 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
   }
   $("unduhTemplate").onclick=()=>buatTemplate(false);$("unduhContoh").onclick=()=>buatTemplate(true);
   function buatTemplate(contoh){
-    const data=[["NIP","Nama Guru","Mata Pelajaran","Jenjang","Kelas"]];
+    const data=[["NIP","Nama Guru","Mata Pelajaran","Jenjang","Kelas","Tanggal Efektif (opsional)"]];
     if(contoh)data.push(["198501012010011001","Nama Guru Contoh","Informatika","IX","9A"],["198501012010011001","Nama Guru Contoh","Informatika","IX","9B"]);
-    const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(data);ws["!cols"]=[{wch:23},{wch:32},{wch:28},{wch:12},{wch:10}];XLSX.utils.book_append_sheet(wb,ws,"Penugasan");
+    const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(data);ws["!cols"]=[{wch:23},{wch:32},{wch:28},{wch:12},{wch:10},{wch:25}];XLSX.utils.book_append_sheet(wb,ws,"Penugasan");
     XLSX.writeFile(wb,contoh?"Template_Penugasan_Contoh.xlsx":"Template_Penugasan_Guru.xlsx");
   }
   $("fileImpor").onchange=e=>{fileAktif=e.target.files[0]||null;$("periksaImpor").disabled=!fileAktif;pratinjau=[];$("simpanImpor").disabled=true;};
   $("periksaImpor").onclick=async()=>{
-    const pid=$("imporPeriode").value;if(!pid||!fileAktif)return pesan("imporMsg","Pilih periode dan file Excel.");
+    const pid=$("imporPeriode").value,pTujuan=periode.find(p=>p.id===pid);if(!pid||!fileAktif)return pesan("imporMsg","Pilih periode dan file Excel.");if(!pTujuan||pTujuan.status==="arsip")return pesan("imporMsg","Periode arsip tidak dapat menerima impor baru.");
     $("periksaImpor").disabled=true;pesan("imporMsg","Membaca file dan memeriksa akun guru…");
     try{
       const wb=XLSX.read(await fileAktif.arrayBuffer()),sn=wb.SheetNames.find(x=>x.trim().toLowerCase()==="penugasan");if(!sn)throw new Error('Sheet "Penugasan" tidak ditemukan.');
@@ -203,7 +204,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
       const byNip=new Map(guru.filter(x=>x.nip).map(x=>[String(x.nip).replace(/\D/g,""),x]));
       pratinjau=raw.map((r,i)=>{
         const get=n=>{const k=Object.keys(r).find(x=>x.trim().toLowerCase()===n.toLowerCase());return k?r[k]:"";};
-        const nip=String(get("NIP")).replace(/\D/g,""),nama=String(get("Nama Guru")).trim(),mapel=String(get("Mata Pelajaran")).trim(),jenjang=String(get("Jenjang")).trim().toUpperCase().replace("KELAS ",""),kelas=String(get("Kelas")).trim().toUpperCase().replace(/\s/g,"");
+        const nip=String(get("NIP")).replace(/\D/g,""),nama=String(get("Nama Guru")).trim(),mapel=String(get("Mata Pelajaran")).trim(),jenjang=String(get("Jenjang")).trim().toUpperCase().replace("KELAS ",""),kelas=String(get("Kelas")).trim().toUpperCase().replace(/\s/g,""),tanggalEfektif=parseTanggalExcel(get("Tanggal Efektif (opsional)"));
         const guruA=byNip.get(nip),errors=[];
         if(!nip)errors.push("NIP kosong");else if(nip.length!==18)errors.push("NIP harus 18 digit dan disimpan sebagai teks");if(!guruA)errors.push("NIP tidak ditemukan / akun tidak aktif");if(guruA&&guruA.peran==="siswa")errors.push("akun bukan guru");
         if(!mapel)errors.push("mapel kosong");if(!["VII","VIII","IX","7","8","9"].includes(jenjang))errors.push("jenjang tidak valid");
@@ -212,7 +213,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
         if(kelasValid(kelas)&&grade!==gNorm)errors.push("jenjang tidak sesuai kelas");
         if(guruA&&nama&&nama.toLocaleLowerCase("id-ID")!==String(guruA.nama||"").trim().toLocaleLowerCase("id-ID"))errors.push("nama tidak cocok dengan NIP");
         const key=kelasValid(kelas)&&mapel?slotId(pid,grade,kelas,mapel):"";
-        return {baris:i+2,nip,nama,mapel,jenjang:grade,kelas,guruUid:guruA?.uid||"",namaAkun:guruA?.nama||"",key,errors,hasil:errors.length?"Tidak valid":"Memeriksa…"};
+        return {baris:i+2,nip,nama,mapel,jenjang:grade,kelas,guruUid:guruA?.uid||"",namaAkun:guruA?.nama||"",key,tanggalEfektif,errors,hasil:errors.length?"Tidak valid":"Memeriksa…"};
       });
       const duplikat=new Map();pratinjau.filter(x=>x.key).forEach(x=>{if(!duplikat.has(x.key))duplikat.set(x.key,[]);duplikat.get(x.key).push(x);});
       duplikat.forEach(l=>{if(l.length>1)l.forEach(x=>x.errors.push("slot mapel-kelas muncul lebih dari sekali dalam file"));});
@@ -220,6 +221,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
         const s=await db.collection("slotPenugasan").doc(x.key).get();x.slot=s.exists?s.data():null;
         x.hasil=!x.slot?"Baru":x.slot.guruUid===x.guruUid?"Tetap":"Ganti guru";
         x.assignmentId=x.slot?.assignmentId||"";
+        x.berlakuMulai=x.tanggalEfektif||pTujuan.mulaiBerlaku;
+        if(x.hasil==="Ganti guru"&&!x.tanggalEfektif)x.errors.push("tanggal efektif wajib diisi saat mengganti guru");
+        if(x.berlakuMulai<pTujuan.mulaiBerlaku||x.berlakuMulai>pTujuan.akhirBerlaku)x.errors.push("tanggal efektif di luar masa periode");
+        if(x.errors.length)x.hasil="Tidak valid";
       }));
       const counts={baru:pratinjau.filter(x=>x.hasil==="Baru").length,tetap:pratinjau.filter(x=>x.hasil==="Tetap").length,ganti:pratinjau.filter(x=>x.hasil==="Ganti guru").length,invalid:pratinjau.filter(x=>x.errors.length).length};
       $("imporStats").innerHTML=Object.entries({Baru:counts.baru,Tetap:counts.tetap,"Ganti guru":counts.ganti,"Tidak valid":counts.invalid}).map(([k,v])=>'<div class="stat"><b>'+v+'</b><small>'+k+'</small></div>').join("");
@@ -246,8 +251,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
           let oldRef=null,oldSnap=null;
           if(current?.assignmentId){oldRef=db.collection("penugasanGuru").doc(current.assignmentId);oldSnap=await tx.get(oldRef);}
           const nr=db.collection("penugasanGuru").doc(),now=stamp();
-          if(oldRef&&oldSnap?.exists)tx.update(oldRef,{status:"digantikan",berakhirPada:now,digantikanOleh:nr.id});
-          tx.set(nr,{periodeId:pid,periodeKode:p.kode,guruUid:x.guruUid,nipGuru:x.nip,namaGuru:x.namaAkun,mapel:x.mapel,jenjang:x.jenjang,kelas:x.kelas,status:"aktif",berlakuMulai:p.mulaiBerlaku,dibuatOleh:adminUid,dibuatPada:now});
+          if(oldRef&&oldSnap?.exists)tx.update(oldRef,{status:"digantikan",berakhirPada:now,berlakuSampai:sehariSebelum(x.berlakuMulai),digantikanOleh:nr.id});
+          tx.set(nr,{periodeId:pid,periodeKode:p.kode,guruUid:x.guruUid,nipGuru:x.nip,namaGuru:x.namaAkun,mapel:x.mapel,jenjang:x.jenjang,kelas:x.kelas,status:"aktif",berlakuMulai:x.berlakuMulai,dibuatOleh:adminUid,dibuatPada:now});
           tx.set(sr,{periodeId:pid,guruUid:x.guruUid,nipGuru:x.nip,namaGuru:x.namaAkun,mapel:x.mapel,jenjang:x.jenjang,kelas:x.kelas,assignmentId:nr.id,diperbaruiOleh:adminUid,diperbaruiPada:now});
         });
         done++;$("imporMsg").textContent="Menyimpan… "+done+"/"+changes.length;
