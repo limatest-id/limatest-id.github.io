@@ -105,7 +105,7 @@ test("ID slot kanonis mencegah guru kedua mengambil mapel-kelas yang sama", asyn
   await assertSucceeds(setDoc(doc(admin, "slotPenugasan/p1__9__9A__informatika"), {
     ...valid, diperbaruiPada: serverTimestamp()
   }));
-  await assertFails(setDoc(doc(admin, "slotPenugasan/p1__9__9B__informatika"), {
+  await assertFails(setDoc(doc(admin, "slotPenugasan/p1__9__9A__informatika"), {
     ...valid, kelas: "9B", diperbaruiPada: serverTimestamp()
   }));
 });
