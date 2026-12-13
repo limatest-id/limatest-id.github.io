@@ -492,7 +492,7 @@ main{padding-bottom:96px}
     const p=$("dPeran").value,l=saring(),semua=daftar[p]||[];
     $("dHead").innerHTML="<tr>"+(p==="siswa"?["No","NISN","Nama","JK","Kelas","Agama","Terakhir aktif","Status",""]:["No","NIP","Nama","Panggilan","Mapel","Kelas diajar","Wali","Terakhir aktif","Status",""]).map(h=>`<th>${h}</th>`).join("")+"</tr>";
     const st=x=>x.aktif===false?'<span class="tag t-off">nonaktif</span>':'<span class="tag t-new">aktif</span>';
-    const tb=x=>`<button class="btn ghost" data-u="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">${x.aktif===false?"Aktifkan":"Nonaktifkan"}</button>`+
+    const tb=x=>(p==="guru"&&x.peran==="admin"?"":`<button class="btn ghost" data-u="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">${x.aktif===false?"Aktifkan":"Nonaktifkan"}</button>`)+
       (p==="guru"&&x.peran==="guru"?` <button class="btn ghost" data-adm="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">Jadikan Admin</button>`:"")+
       (p==="guru"&&x.peran==="admin_pembantu"?` <button class="btn ghost" data-adm="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">Cabut Admin</button> <button class="btn ghost" data-super="1" data-adm="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">Jadikan ADMIN</button>`:"");
     $("dBody").innerHTML=l.slice(0,600).map((x,i)=>p==="siswa"
