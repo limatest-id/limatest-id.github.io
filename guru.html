@@ -442,9 +442,9 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       let snap=await db.collection("users").doc(u.uid).get();uidSaya=u.uid;
       if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){uidSaya=m.data().uid;snap=await db.collection("users").doc(uidSaya).get();}}
       me=snap.data();
-      if(!me||!["guru","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
+      if(!me||!["guru","admin_pembantu","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
       LT.setWho(LT.sapaan(me));LT.catatAktif(db,uidSaya);
-      const daftar=me.peran==="admin"||!me.mapel?.length?MAPEL:[...new Set([...me.mapel])];
+      const daftar=me.peran==="admin"?MAPEL:me.peran==="admin_pembantu"?[...new Set(me.mapel||[])]:!me.mapel?.length?MAPEL:[...new Set(me.mapel)];
       $("mapel").innerHTML=daftar.map(x=>`<option>${esc(x)}</option>`).join("");
       if(me.jenjang?.length===1)$("jenjang").value=me.jenjang[0];
       aturJenis(false);$("mapel").onchange=()=>aturJenis(true);
@@ -761,7 +761,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     $("ekSub").textContent=`${x.mapel} · Kelas ${x.jenjang}. Guru yang dicentang boleh membuka dan mengubah soal ini.`;
     $("ekList").innerHTML='<p class="sub">Memuat daftar guru…</p>';$("ek").hidden=false;
     try{
-      if(!daftarGuru){const s=await db.collection("users").where("peran","==","guru").get();
+      if(!daftarGuru){const s=await db.collection("users").where("peran","in",["guru","admin_pembantu"]).get();
         daftarGuru=s.docs.map(d=>({uid:d.id,...d.data()})).filter(g=>g.uid!==x.pembuat&&g.aktif!==false)
           .sort((a,b)=>String(a.nama||"").localeCompare(String(b.nama||""),"id"));}
       const pilih=new Set(x.kolaborator||[]);

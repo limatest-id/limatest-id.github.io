@@ -28,7 +28,7 @@
     document.body.appendChild(t);tt=setTimeout(()=>t.remove(),3200);
   }
   function sapaan(d){
-    if(d&&(d.peran==="guru"||d.peran==="admin")){navGuru(d);pembukaGuru(d);}
+    if(d&&(d.peran==="guru"||d.peran==="admin_pembantu"||d.peran==="admin")){navGuru(d);pembukaGuru(d);}
     const rapi=w=>w===w.toUpperCase()?w.charAt(0)+w.slice(1).toLowerCase():w;
     const nama=String(d?.nama||"");const depan=rapi(String(d?.panggilan||nama.split(/\s+/).find(w=>!/\.$/.test(w))||nama||""));
     if(d?.peran==="siswa")return depan;

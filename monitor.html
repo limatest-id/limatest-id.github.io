@@ -156,7 +156,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     try{
       let snap=await db.collection("users").doc(u.uid).get();
       if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists)snap=await db.collection("users").doc(m.data().uid).get();}
-      const me=snap.data();if(!me||!["guru","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
+      const me=snap.data();if(!me||!["guru","admin_pembantu","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
       namaSaya=LT.sapaan(me);
       const sd=await sesiRef.get();if(!sd.exists){$("gateMsg").textContent="Sesi tidak ditemukan.";return;}
       S=sd.data();
