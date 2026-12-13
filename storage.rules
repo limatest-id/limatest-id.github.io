@@ -1,0 +1,20 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function adminAktif() {
+      return request.auth != null
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.peran == 'admin'
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('aktif', true) != false;
+    }
+
+    // Dokumen SKBM hanya dapat diakses ADMIN. PDF dibatasi maksimal 10 MB.
+    match /skbm/{periodeId}/{fileName} {
+      allow read: if adminAktif();
+      allow create, update: if adminAktif()
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf';
+      allow delete: if false;
+    }
+  }
+}
