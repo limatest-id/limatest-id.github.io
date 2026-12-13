@@ -303,7 +303,7 @@ main{padding-bottom:96px}
       const dup=new Set(),seen=new Set(); rows.forEach(o=>{if(o.id&&seen.has(o.id))dup.add(o.id);seen.add(o.id);});
       rows.forEach(o=>{if(dup.has(o.id))o.masalah.push("ganda");});
       $("log").textContent="Memeriksa data yang sudah ada…";
-      const snap=await db.collection("users").where("peran","==",mode).get();
+      const snap=await (mode==="guru"?db.collection("users").where("peran","in",["guru","admin","admin_pembantu"]).get():db.collection("users").where("peran","==",mode).get());
       existing=new Map(); snap.forEach(d=>{const x=d.data();existing.set(mode==="siswa"?x.nisn:x.nip,{uid:d.id,...x});});
       rahasia=new Map();if(mode==="siswa"){const rs=await db.collection("rahasiaAkun").get();rs.forEach(d=>rahasia.set(d.id,d.data()));}
       classify(); render();$("pwSiswaRow").hidden=mode!=="siswa";
@@ -322,7 +322,7 @@ main{padding-bottom:96px}
       const rh=ex&&rahasia.get(ex.uid);
       o.perluPw=mode==="siswa"&&o.status!=="bad"&&(!ex||!rh||rh.ddmm!==(o.tgl||"0000")||(rh.tempatLahir||"")!==o.tempatLahir||(rh.tglLahir||"")!==o.tglLahir||(rh.pw||"")!==(o.pwKhusus||""));
     });
-    rows.hilang=$("nonaktif").checked?[...existing.values()].filter(x=>x.aktif!==false&&!ids.has(mode==="siswa"?x.nisn:x.nip)):[];
+    rows.hilang=$("nonaktif").checked?[...existing.values()].filter(x=>x.aktif!==false&&!ids.has(mode==="siswa"?x.nisn:x.nip)&&!(mode==="guru"&&["admin","admin_pembantu"].includes(x.peran))):[];
   }
 
   function render(){
@@ -358,7 +358,7 @@ main{padding-bottom:96px}
     const akhir=r[r.length-1];if(!akhir||akhir.kelas!==o.kelas){if(akhir&&akhir.ta===ta)r[r.length-1]={kelas:o.kelas,ta};else r.push({kelas:o.kelas,ta});}return r;};
   const docData=(o,ex)=>mode==="siswa"
     ?{peran:"siswa",nisn:o.id,nis:o.nis||"",nama:o.nama,jk:o.jk,kelas:o.kelas,agama:o.agama,riwayatKelas:riwayat(ex,o),aktif:true}
-    :{peran:"guru",nip:o.id,nama:o.nama,jk:o.jk,panggilan:o.panggilan,email:o.email,mapel:o.mapel,jenjang:o.jenjang,kelasDiajar:o.kelasDiajar,waliKelas:o.waliKelas,aktif:true};
+    :{peran:["admin","admin_pembantu"].includes(ex?.peran)?ex.peran:"guru",nip:o.id,nama:o.nama,jk:o.jk,panggilan:o.panggilan,email:o.email,mapel:o.mapel,jenjang:o.jenjang,kelasDiajar:o.kelasDiajar,waliKelas:o.waliKelas,aktif:true};
 
   async function buatAkun(o,pw){
     const email=o.id+"@"+DOMAIN;
@@ -436,7 +436,7 @@ main{padding-bottom:96px}
   async function unduhPwGuru(b){
     const o=b.textContent;b.disabled=true;b.textContent="Menyiapkan…";
     try{
-      const snap=await db.collection("users").where("peran","in",["guru","admin"]).get();
+      const snap=await db.collection("users").where("peran","in",["guru","admin","admin_pembantu"]).get();
       const data=snap.docs.map(d=>d.data()).filter(x=>x.nip&&x.aktif!==false).sort((a,b)=>String(a.nama).localeCompare(b.nama,"id"))
         .map((x,i)=>({No:i+1,Nama:x.nama,NIP:x.nip,"Login dengan":"NIP atau belajar.id",Password:pwGuru({id:String(x.nip),nama:String(x.nama||""),panggilan:x.panggilan||""}),"Email belajar.id":x.email||""}));
       if(!data.length)throw new Error("belum ada akun guru");
@@ -493,10 +493,11 @@ main{padding-bottom:96px}
     $("dHead").innerHTML="<tr>"+(p==="siswa"?["No","NISN","Nama","JK","Kelas","Agama","Terakhir aktif","Status",""]:["No","NIP","Nama","Panggilan","Mapel","Kelas diajar","Wali","Terakhir aktif","Status",""]).map(h=>`<th>${h}</th>`).join("")+"</tr>";
     const st=x=>x.aktif===false?'<span class="tag t-off">nonaktif</span>':'<span class="tag t-new">aktif</span>';
     const tb=x=>`<button class="btn ghost" data-u="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">${x.aktif===false?"Aktifkan":"Nonaktifkan"}</button>`+
-      (p==="guru"&&x.uid!==adminUid?` <button class="btn ghost" data-adm="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">${x.peran==="admin"?"Cabut admin":"Jadikan admin"}</button>`:"");
+      (p==="guru"&&x.peran==="guru"?` <button class="btn ghost" data-adm="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">Jadikan Admin</button>`:"")+
+      (p==="guru"&&x.peran==="admin_pembantu"?` <button class="btn ghost" data-adm="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">Cabut Admin</button> <button class="btn ghost" data-super="1" data-adm="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">Jadikan ADMIN</button>`:"");
     $("dBody").innerHTML=l.slice(0,600).map((x,i)=>p==="siswa"
       ?`<tr><td>${i+1}</td><td>${esc(x.nisn)}</td><td>${esc(x.nama)}</td><td>${esc(x.jk)}</td><td>${esc(x.kelas)}</td><td>${esc(x.agama)}</td><td>${esc(LT.lalu(x.terakhirAktif?.toMillis?.()))}</td><td>${st(x)}</td><td>${tb(x)} <button class="btn ghost" data-foto="${esc(x.uid)}" style="min-height:32px;padding:3px 10px;font-size:13px">Reset foto</button></td></tr>`
-      :`<tr><td>${i+1}</td><td>${esc(x.nip)}</td><td>${esc(x.nama)}</td><td>${esc(x.panggilan)}</td><td>${esc((x.mapel||[]).join(", "))}</td><td>${esc((x.kelasDiajar||[]).join(", "))}</td><td>${esc(x.waliKelas)}</td><td>${esc(LT.lalu(x.terakhirAktif?.toMillis?.()))}</td><td>${st(x)}${x.peran==="admin"?' <span class="tag t-upd">admin</span>':""}</td><td>${tb(x)}</td></tr>`).join("")
+      :`<tr><td>${i+1}</td><td>${esc(x.nip)}</td><td>${esc(x.nama)}</td><td>${esc(x.panggilan)}</td><td>${esc((x.mapel||[]).join(", "))}</td><td>${esc((x.kelasDiajar||[]).join(", "))}</td><td>${esc(x.waliKelas)}</td><td>${esc(LT.lalu(x.terakhirAktif?.toMillis?.()))}</td><td>${st(x)}${x.peran==="admin"?' <span class="tag t-upd">ADMIN</span>':x.peran==="admin_pembantu"?' <span class="tag t-upd">Admin</span>':""}</td><td>${tb(x)}</td></tr>`).join("")
       ||`<tr><td colspan="10" class="note" style="padding:14px">Tidak ada data.</td></tr>`;
     $("dInfo").textContent=`${l.length} dari ${semua.length} ${p} · ${semua.filter(x=>x.aktif!==false).length} aktif`+(l.length>600?" · tabel menampilkan 600 baris pertama, pakai saringan kelas":"")+". Untuk mengubah data, unggah ulang Excel di tab Peserta didik/Guru.";
   }
@@ -632,10 +633,22 @@ main{padding-bottom:96px}
   ["dKelas","dAktif"].forEach(i=>$(i).onchange=gambarDaftar);$("dCari").oninput=gambarDaftar;$("dMuat").onclick=muatDaftar;
   $("dBody").addEventListener("click",async e=>{
     const a=e.target.closest("button[data-adm]");if(!a)return;e.stopImmediatePropagation();
-    const x=(daftar.guru||[]).find(y=>y.uid===a.dataset.adm);if(!x)return;const jadi=x.peran!=="admin";
-    if(!await LT.konfirmasi(jadi?"Jadikan admin?":"Cabut hak admin?",jadi?`${x.nama} bisa mengelola data peserta didik & guru, ruang ujian, foto, dan semua jadwal.`:`${x.nama} kembali menjadi guru biasa.`,jadi?"Jadikan admin":"Cabut",!jadi))return;
-    try{await db.collection("users").doc(x.uid).update({peran:jadi?"admin":"guru"});x.peran=jadi?"admin":"guru";gambarDaftar();LT.toast(jadi?"Sekarang admin":"Hak admin dicabut","ok");}
-    catch(err){LT.toast("Gagal: "+(err.code||err.message),"gagal");}
+    const x=(daftar.guru||[]).find(y=>y.uid===a.dataset.adm);if(!x)return;
+    const baru=a.dataset.super==="1"?"admin":x.peran==="guru"?"admin_pembantu":"guru";
+    if(a.dataset.super==="1"&&x.peran!=="admin_pembantu")return;
+    const judul=baru==="admin"?"Jadikan ADMIN?":baru==="admin_pembantu"?"Jadikan Admin?":"Cabut hak Admin?";
+    const aksi=baru==="admin"?"Jadikan ADMIN":baru==="admin_pembantu"?"Jadikan Admin":"Cabut Admin";
+    const pesan=baru==="admin"?`${x.nama} akan menjadi ADMIN dengan kewenangan penuh.`:
+      baru==="admin_pembantu"?`${x.nama} akan tampil sebagai Admin, tetapi hak dasarnya tetap mengikuti guru dan tidak mendapat akses ADMIN.`:
+      `${x.nama} kembali menjadi Guru.`;
+    if(!await LT.konfirmasi(judul,pesan,aksi,baru==="guru"))return;
+    try{
+      const userRef=db.collection("users").doc(x.uid),auditRef=db.collection("auditPeran").doc(),batch=db.batch();
+      batch.update(userRef,{peran:baru,auditPeranId:auditRef.id});
+      batch.set(auditRef,{targetUid:x.uid,dari:x.peran,ke:baru,olehUid:adminUid,waktu:firebase.firestore.FieldValue.serverTimestamp()});
+      await batch.commit();
+      x.peran=baru;gambarDaftar();LT.toast(baru==="admin"?"Sekarang ADMIN":baru==="admin_pembantu"?"Sekarang Admin":"Hak Admin dicabut","ok");
+    }catch(err){LT.toast("Gagal: "+(err.code||err.message),"gagal");}
   },true);
   $("dBody").addEventListener("click",async e=>{
     const b=e.target.closest("button[data-foto]");if(!b)return;e.stopImmediatePropagation();
