@@ -279,16 +279,21 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
   $("simpanSkbm").onclick=async()=>{
     const pid=$("skbmPeriode").value,p=periode.find(x=>x.id===pid),f=$("fileSkbm").files[0],nomor=$("nomorSurat").value.trim(),tgl=$("tanggalSurat").value,mulai=$("berlakuMulai").value,sampai=$("berlakuSampai").value;
     if(!p||!f||!nomor||!tgl||!mulai||!sampai||mulai>sampai||f.type!=="application/pdf"||f.size>10*1024*1024)return pesan("skbmMsg","Lengkapi data. PDF wajib berukuran maksimal 10 MB dan masa berlaku harus benar.");
+    const aktifLama=await db.collection("skbm").where("periodeId","==",pid).where("status","==","aktif").get();
+    const hariIni=new Date().toISOString().slice(0,10);
+    const retroaktif=mulai<=hariIni||aktifLama.docs.some(d=>mulai<=String(d.data().berlakuMulai||""));
+    let alasan="";
+    if(retroaktif){alasan=(prompt("Tanggal berlaku ini bersifat berlaku surut atau mendahului versi aktif. Tuliskan alasan audit (minimal 15 karakter):")||"").trim();if(alasan.length<15||alasan.length>500)return pesan("skbmMsg","Perubahan berlaku surut dibatalkan: alasan audit wajib 15–500 karakter.");}
     if(!confirm("Unggah SKBM versi baru? Versi aktif sebelumnya akan diarsipkan dan tetap tersimpan."))return;
     const id=db.collection("skbm").doc().id,path="skbm/"+pid+"/"+id+".pdf";$("simpanSkbm").disabled=true;pesan("skbmMsg","Mengunggah PDF…");
     try{
       await storage.ref(path).put(f,{contentType:"application/pdf",customMetadata:{periodeId:pid,skbmId:id}});
       await db.runTransaction(async tx=>{
         const q=await tx.get(db.collection("skbm").where("periodeId","==",pid).where("status","==","aktif"));
-        const docs=q.docs;
-        const nr=db.collection("skbm").doc(id);
-        docs.forEach(d=>{if(d.exists){if(mulai<=String(d.data().berlakuMulai||""))throw new Error("Tanggal berlaku versi baru harus setelah tanggal mulai versi aktif. Untuk perubahan berlaku surut, diperlukan alur audit khusus.");tx.update(d.ref,{status:"arsip",berlakuSampai:sehariSebelum(mulai),diarsipkanPada:stamp()});}});
-        tx.set(nr,{periodeId:pid,periodeKode:p.kode,nomorSurat:nomor,tanggalSurat:tgl,berlakuMulai:mulai,berlakuSampai:sampai,status:"aktif",storagePath:path,namaFile:f.name,ukuran:f.size,diunggahOleh:adminUid,diunggahPada:stamp()});
+        const docs=q.docs;const nr=db.collection("skbm").doc(id),audit=db.collection("auditSKBM").doc();
+        docs.forEach(d=>{if(d.exists)tx.update(d.ref,{status:"arsip",berlakuSampai:sehariSebelum(mulai),diarsipkanPada:stamp()});});
+        tx.set(nr,{periodeId:pid,periodeKode:p.kode,nomorSurat:nomor,tanggalSurat:tgl,berlakuMulai:mulai,berlakuSampai:sampai,status:"aktif",storagePath:path,namaFile:f.name,ukuran:f.size,diunggahOleh:adminUid,diunggahPada:stamp(),berlakuSurut:retroaktif});
+        if(retroaktif)tx.set(audit,{skbmId:id,periodeId:pid,nomorSurat:nomor,berlakuMulai:mulai,alasan,olehUid:adminUid,waktu:stamp()});
         tx.set(db.collection("periodePenugasan").doc(pid),{skbmAktifId:id},{merge:true});
       });
       $("nomorSurat").value="";$("fileSkbm").value="";pesan("skbmMsg","SKBM berhasil disimpan. Versi lama tetap tersedia dalam arsip.","ok");await muatSkbm();await muatSemua();
