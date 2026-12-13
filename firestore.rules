@@ -65,11 +65,14 @@ service cloud.firestore {
     // ---------- Akun ----------
     match /users/{uid} {
       allow read: if masuk() && (request.auth.uid == uid || guru());
-      allow create, delete: if admin();
+      allow create: if admin();
+      // Akun ADMIN tidak boleh dihapus atau dinonaktifkan melalui klien.
+      allow delete: if admin() && resource.data.get('peran', '') != 'admin';
       // Admin boleh ubah apa saja; pemilik akun hanya boleh mencatat perangkat aktif
       // dan menandai bahwa password awal sudah diganti.
       allow update: if (admin()
-          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['peran']) || perubahanPeranTercatat(uid)))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['peran']) || perubahanPeranTercatat(uid))
+          && (resource.data.get('peran', '') != 'admin' || request.resource.data.get('aktif', resource.data.get('aktif', true)) != false)
         || (masuk() && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['perangkatAktif', 'gantiPassword', 'terakhirAktif']))
         || (masuk() && uidSaya() == uid
