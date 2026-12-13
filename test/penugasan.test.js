@@ -78,8 +78,16 @@ test("ID slot kanonis mencegah guru kedua mengambil mapel-kelas yang sama", asyn
     await setDoc(doc(db, "users/admin1"), { peran: "admin", aktif: true });
     await setDoc(doc(db, "users/guru1"), { peran: "guru" });
     await setDoc(doc(db, "users/guru2"), { peran: "guru" });
+    await setDoc(doc(db, "periodePenugasan/p1"), {
+      kode: "p1", tahunAjaran: "2026/2027", semester: "GANJIL",
+      mulaiBerlaku: "2026-07-01", akhirBerlaku: "2026-12-31", status: "aktif"
+    });
     await setDoc(doc(db, "penugasanGuru/a1"), {
       periodeId: "p1", guruUid: "guru1", mapel: "Informatika", mapelKey: "informatika",
+      jenjang: "9", kelas: "9A", status: "aktif"
+    });
+    await setDoc(doc(db, "penugasanGuru/a2"), {
+      periodeId: "p1", guruUid: "guru2", mapel: "Informatika", mapelKey: "informatika",
       jenjang: "9", kelas: "9A", status: "aktif"
     });
     await setDoc(doc(db, "slotPenugasan/p1__9__9A__informatika"), {
