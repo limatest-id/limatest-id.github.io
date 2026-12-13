@@ -16,6 +16,7 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(uidSaya())).data;
     }
     function admin() { return masuk() && profil().peran == 'admin'; }
+    function adminAktif() { return admin() && profil().get('aktif', true) != false; }
     function adminPembantu() { return masuk() && profil().peran == 'admin_pembantu'; }
     // Admin Pembantu mendapat hak dasar guru, bukan bypass hak khusus ADMIN.
     function guru()  { return masuk() && profil().peran in ['guru', 'admin_pembantu', 'admin']; }
@@ -407,6 +408,7 @@ service cloud.firestore {
           'berlakuSurut', 'auditSKBMId'
         ])
         && request.resource.data.status == 'aktif'
+        && request.resource.data.berlakuSurut is bool
         && request.resource.data.diunggahOleh == uidSaya()
         && request.resource.data.diunggahPada == request.time
         && request.resource.data.ukuran is int
