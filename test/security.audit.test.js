@@ -183,3 +183,17 @@ describe("audit: integritas kepemilikan sesi dan relasi hasil", () => {
     await assertSucceeds(updateDoc(doc(admin, "hasil/h1"), { sesi: "sesi-lain", uid: "siswa-lain" }));
   });
 });
+
+describe("audit: hak Admin Pembantu", () => {
+  test("Admin Pembantu hanya mendapat akses bank soal sesuai mapelnya, bukan bypass ADMIN", async () => {
+    await seed(testEnv, async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/helper1"), { peran: "admin_pembantu", mapel: ["Informatika"] });
+      await setDoc(doc(db, "bankSoal/if"), { pembuat: "guru1", mapel: "Informatika", jenis: "PTS", kolaborator: [] });
+      await setDoc(doc(db, "bankSoal/mat"), { pembuat: "guru2", mapel: "Matematika", jenis: "PTS", kolaborator: [] });
+    });
+    const helper = testEnv.authenticatedContext("helper1").firestore();
+    await assertSucceeds(getDoc(doc(helper, "bankSoal/if")));
+    await assertFails(getDoc(doc(helper, "bankSoal/mat")));
+  });
+});
