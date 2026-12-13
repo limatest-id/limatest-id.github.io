@@ -173,7 +173,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
     if(!/^\d{4}\/\d{4}$/.test(ta)||!mulai||!sampai||mulai>sampai)return pesan("periodeMsg","Periksa tahun ajaran dan rentang tanggal.");
     const short=ta.slice(2,4)+ta.slice(7,9),prefix=short+"_"+sem+"_";
     const no=String(periode.filter(p=>p.kode?.startsWith(prefix)).length+1).padStart(3,"0"),kode=prefix+no;
-    try{await db.collection("periodePenugasan").add({kode,tahunAjaran:ta,semester:sem,mulaiBerlaku:mulai,akhirBerlaku:sampai,status:"draft",dibuatOleh:adminUid,dibuatPada:stamp()});pesan("periodeMsg","Periode "+kode+" berhasil dibuat.","ok");await muatSemua();}
+    try{const ref=db.collection("periodePenugasan").doc(kode);await db.runTransaction(async tx=>{const s=await tx.get(ref);if(s.exists)throw new Error("Kode periode sudah digunakan. Muat ulang daftar periode lalu coba lagi.");tx.set(ref,{kode,tahunAjaran:ta,semester:sem,mulaiBerlaku:mulai,akhirBerlaku:sampai,status:"draft",dibuatOleh:adminUid,dibuatPada:stamp()});});pesan("periodeMsg","Periode "+kode+" berhasil dibuat.","ok");await muatSemua();}
     catch(e){pesan("periodeMsg","Gagal membuat periode: "+(e.code||e.message));}
   };
   async function aktifkanPeriode(id){
@@ -284,7 +284,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
   }
   $("simpanSkbm").onclick=async()=>{
     const pid=$("skbmPeriode").value,p=periode.find(x=>x.id===pid),f=$("fileSkbm").files[0],nomor=$("nomorSurat").value.trim(),tgl=$("tanggalSurat").value,mulai=$("berlakuMulai").value,sampai=$("berlakuSampai").value;
-    if(!p||!f||!nomor||!tgl||!mulai||!sampai||mulai>sampai||f.type!=="application/pdf"||f.size>10*1024*1024)return pesan("skbmMsg","Lengkapi data. PDF wajib berukuran maksimal 10 MB dan masa berlaku harus benar.");
+    if(!p||p.status==="arsip"||!f||!nomor||!tgl||!mulai||!sampai||mulai>sampai||f.type!=="application/pdf"||f.size>10*1024*1024)return pesan("skbmMsg","Lengkapi data. PDF wajib berukuran maksimal 10 MB dan masa berlaku harus benar.");
     const aktifLama=await db.collection("skbm").where("periodeId","==",pid).where("status","==","aktif").get();
     const hariIni=new Date().toISOString().slice(0,10);
     const retroaktif=mulai<=hariIni||aktifLama.docs.some(d=>mulai<=String(d.data().berlakuMulai||""));
