@@ -292,7 +292,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
         const q=await tx.get(db.collection("skbm").where("periodeId","==",pid).where("status","==","aktif"));
         const docs=q.docs;const nr=db.collection("skbm").doc(id),audit=db.collection("auditSKBM").doc();
         docs.forEach(d=>{if(d.exists)tx.update(d.ref,{status:"arsip",berlakuSampai:sehariSebelum(mulai),diarsipkanPada:stamp()});});
-        tx.set(nr,{periodeId:pid,periodeKode:p.kode,nomorSurat:nomor,tanggalSurat:tgl,berlakuMulai:mulai,berlakuSampai:sampai,status:"aktif",storagePath:path,namaFile:f.name,ukuran:f.size,diunggahOleh:adminUid,diunggahPada:stamp(),berlakuSurut:retroaktif});
+        tx.set(nr,{periodeId:pid,periodeKode:p.kode,nomorSurat:nomor,tanggalSurat:tgl,berlakuMulai:mulai,berlakuSampai:sampai,status:"aktif",storagePath:path,namaFile:f.name,ukuran:f.size,diunggahOleh:adminUid,diunggahPada:stamp(),berlakuSurut:retroaktif,auditSKBMId:retroaktif?audit.id:""});
         if(retroaktif)tx.set(audit,{skbmId:id,periodeId:pid,nomorSurat:nomor,berlakuMulai:mulai,alasan,olehUid:adminUid,waktu:stamp()});
         tx.set(db.collection("periodePenugasan").doc(pid),{skbmAktifId:id},{merge:true});
       });
