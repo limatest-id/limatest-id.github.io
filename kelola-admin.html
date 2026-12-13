@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>limatest - Pengelolaan ADMIN</title>
+<link rel="stylesheet" href="gaya.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;padding:24px 16px 48px}
+main{max-width:720px;margin:0 auto}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0}
+h1{font-size:27px;line-height:1.2;margin:0 0 8px}p{color:var(--muted)}label{display:block;font-weight:650;margin:16px 0 6px}
+select,textarea{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+textarea{min-height:115px;resize:vertical}.btn{padding:12px 18px;border:0;border-radius:10px;background:var(--brick);color:#fff;font:inherit;font-weight:700;cursor:pointer;min-height:46px}
+.btn:disabled{opacity:.5;cursor:not-allowed}.note{font-size:14px;color:var(--muted)}.msg{margin-top:12px;font-size:14px}.danger{color:var(--danger)}
+</style>
+</head>
+<body>
+<main>
+  <div class="card" id="gate"><h1>Pengelolaan ADMIN</h1><p id="gateMsg">Memeriksa akun…</p></div>
+  <section class="card" id="panel" hidden>
+    <h1>Pengangkatan ADMIN</h1>
+    <p>Halaman khusus untuk mengangkat Admin menjadi ADMIN dengan kewenangan penuh. Akses hanya untuk ADMIN yang sudah masuk.</p>
+    <label for="target">Pilih akun Admin</label>
+    <select id="target"><option value="">Memuat daftar…</option></select>
+    <label for="alasan">Alasan pengangkatan</label>
+    <textarea id="alasan" maxlength="500" placeholder="Tuliskan alasan dan tanggung jawab yang mendasari pengangkatan (minimal 15 karakter)."></textarea>
+    <p class="note">Alasan akan tersimpan permanen dalam catatan audit. Panjang 15–500 karakter.</p>
+    <button class="btn" id="angkat" type="button" disabled>Angkat menjadi ADMIN</button>
+    <p class="msg" id="msg" role="status"></p>
+  </section>
+</main>
+<script src="umum.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(()=>{
+  const CFG={apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"};
+  const app=firebase.initializeApp(CFG),auth=app.auth(),db=app.firestore(),$=id=>document.getElementById(id);
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let adminUid=null,targets=[];
+  async function muatAdmin(u){
+    let uid=u.uid,d=(await db.collection("users").doc(uid).get()).data();
+    if(!d&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){uid=m.data().uid;d=(await db.collection("users").doc(uid).get()).data();}}
+    if(!d||d.peran!=="admin"||d.aktif===false){$("gateMsg").textContent="Halaman ini khusus ADMIN aktif.";return;}
+    adminUid=uid;$("gate").hidden=true;$("panel").hidden=false;
+    const snap=await db.collection("users").where("peran","==","admin_pembantu").get();
+    targets=snap.docs.map(x=>({uid:x.id,...x.data()})).filter(x=>x.aktif!==false).sort((a,b)=>String(a.nama||"").localeCompare(String(b.nama||""),"id"));
+    $("target").innerHTML='<option value="">Pilih Admin</option>'+targets.map(x=>'<option value="'+esc(x.uid)+'">'+esc(x.nama||"Tanpa nama")+' · NIP '+esc(x.nip||"-")+'</option>').join("");
+    $("angkat").disabled=!targets.length;
+    if(!targets.length){$("target").innerHTML='<option value="">Tidak ada akun Admin aktif</option>';$("msg").textContent="Belum ada Admin aktif yang dapat diangkat.";}
+  }
+  auth.onAuthStateChanged(u=>{
+    if(!u){$("gateMsg").innerHTML='Silakan <a href="./">login</a> terlebih dahulu.';return;}
+    muatAdmin(u).catch(e=>{$("gateMsg").textContent="Gagal memuat: "+(e.code||e.message);});
+  });
+  $("angkat").onclick=async()=>{
+    const x=targets.find(v=>v.uid===$("target").value),alasan=$("alasan").value.trim();
+    if(!x){$("msg").textContent="Pilih akun Admin terlebih dahulu.";return;}
+    if(alasan.length<15||alasan.length>500){$("msg").textContent="Alasan harus terdiri dari 15–500 karakter.";return;}
+    const ok=window.confirm("Angkat "+x.nama+" menjadi ADMIN penuh?\n\nAkun ini akan memperoleh kewenangan penuh untuk mengelola Limatest. Alasan akan dicatat dalam audit.");
+    if(!ok)return;
+    const b=$("angkat");b.disabled=true;$("msg").textContent="Memproses pengangkatan…";
+    try{
+      const userRef=db.collection("users").doc(x.uid),auditRef=db.collection("auditPeran").doc(),batch=db.batch();
+      batch.update(userRef,{peran:"admin",auditPeranId:auditRef.id});
+      batch.set(auditRef,{targetUid:x.uid,dari:"admin_pembantu",ke:"admin",olehUid:adminUid,alasan,waktu:firebase.firestore.FieldValue.serverTimestamp()});
+      await batch.commit();
+      targets=targets.filter(v=>v.uid!==x.uid);
+      $("target").innerHTML='<option value="">Pilih Admin</option>'+targets.map(v=>'<option value="'+esc(v.uid)+'">'+esc(v.nama||"Tanpa nama")+' · NIP '+esc(v.nip||"-")+'</option>').join("");
+      $("alasan").value="";$("msg").textContent=x.nama+" berhasil diangkat menjadi ADMIN. Catatan audit tersimpan.";
+      b.disabled=!targets.length;
+    }catch(e){$("msg").textContent="Gagal: "+(e.code||e.message);b.disabled=false;}
+  };
+})();
+</script>
+</body>
+</html>
