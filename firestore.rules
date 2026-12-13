@@ -349,16 +349,17 @@ service cloud.firestore {
       allow read: if adminAktif();
       allow create: if adminAktif()
         && request.resource.data.keys().hasAll(['kode', 'tahunAjaran', 'semester', 'mulaiBerlaku', 'akhirBerlaku', 'status', 'dibuatOleh', 'dibuatPada'])
-        && request.resource.data.kode is string
+        && request.resource.data.kode == id
         && request.resource.data.tahunAjaran is string
         && request.resource.data.semester in ['GANJIL', 'GENAP']
-        && request.resource.data.status in ['draft', 'aktif', 'arsip']
+        && request.resource.data.mulaiBerlaku is string
+        && request.resource.data.akhirBerlaku is string
+        && request.resource.data.mulaiBerlaku <= request.resource.data.akhirBerlaku
+        && request.resource.data.status == 'draft'
         && request.resource.data.dibuatOleh == uidSaya()
         && request.resource.data.dibuatPada == request.time;
       allow update: if adminAktif()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'diaktifkanPada', 'diarsipkanPada', 'skbmAktifId'
-        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'diaktifkanPada', 'diarsipkanPada', 'skbmAktifId'])
         && request.resource.data.get('status', resource.data.status) in ['draft', 'aktif', 'arsip'];
       allow delete: if false;
     }
@@ -366,219 +367,67 @@ service cloud.firestore {
     match /penugasanGuru/{id} {
       allow read: if adminAktif() || (guru() && resource.data.guruUid == uidSaya());
       allow create: if adminAktif()
-        && request.resource.data.keys().hasAll([
-          'periodeId', 'periodeKode', 'guruUid', 'nipGuru', 'namaGuru',
-          'mapel', 'jenjang', 'kelas', 'status', 'berlakuMulai',
-          'dibuatOleh', 'dibuatPada'
-        ])
+        && request.resource.data.keys().hasAll(['periodeId', 'periodeKode', 'guruUid', 'nipGuru', 'namaGuru', 'mapel', 'mapelKey', 'jenjang', 'kelas', 'status', 'berlakuMulai', 'dibuatOleh', 'dibuatPada'])
         && request.resource.data.status == 'aktif'
         && request.resource.data.guruUid is string
         && request.resource.data.mapel is string
+        && request.resource.data.mapel.size() > 0
+        && request.resource.data.mapelKey is string
+        && request.resource.data.mapelKey.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
+        && request.resource.data.jenjang in ['7', '8', '9']
         && request.resource.data.kelas is string
+        && request.resource.data.kelas.matches('^' + request.resource.data.jenjang + '[A-J]$')
+        && exists(/databases/$(database)/documents/periodePenugasan/$(request.resource.data.periodeId))
+        && get(/databases/$(database)/documents/periodePenugasan/$(request.resource.data.periodeId)).data.status != 'arsip'
+        && request.resource.data.berlakuMulai >= get(/databases/$(database)/documents/periodePenugasan/$(request.resource.data.periodeId)).data.mulaiBerlaku
+        && request.resource.data.berlakuMulai <= get(/databases/$(database)/documents/periodePenugasan/$(request.resource.data.periodeId)).data.akhirBerlaku
         && request.resource.data.dibuatOleh == uidSaya()
         && request.resource.data.dibuatPada == request.time;
       allow update: if adminAktif()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'berakhirPada', 'berlakuSampai', 'digantikanOleh'
-        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'berakhirPada', 'berlakuSampai', 'digantikanOleh'])
         && resource.data.status == 'aktif'
-        && request.resource.data.status == 'digantikan';
+        && request.resource.data.status == 'digantikan'
+        && request.resource.data.periodeId == resource.data.periodeId
+        && request.resource.data.guruUid == resource.data.guruUid
+        && request.resource.data.mapel == resource.data.mapel
+        && request.resource.data.kelas == resource.data.kelas;
       allow delete: if false;
     }
 
     function slotPenugasanValid(id, data) {
+      let periodePath = /databases/$(database)/documents/periodePenugasan/$(data.periodeId);
+      let assignmentPath = /databases/$(database)/documents/penugasanGuru/$(data.assignmentId);
       return data.periodeId is string
+        && exists(periodePath)
+        && get(periodePath).data.status != 'arsip'
         && data.jenjang in ['7', '8', '9']
         && data.kelas is string
-        && data.kelas.matches('^[789][A-J]
-
-    match /skbm/{id} {
-      allow read: if adminAktif();
-      allow create: if adminAktif()
-        && request.resource.data.keys().hasAll([
-          'periodeId', 'periodeKode', 'nomorSurat', 'tanggalSurat',
-          'berlakuMulai', 'berlakuSampai', 'status', 'storagePath',
-          'namaFile', 'ukuran', 'diunggahOleh', 'diunggahPada',
-          'berlakuSurut', 'auditSKBMId'
-        ])
-        && request.resource.data.status == 'aktif'
-        && request.resource.data.berlakuSurut is bool
-        && request.resource.data.diunggahOleh == uidSaya()
-        && request.resource.data.diunggahPada == request.time
-        && request.resource.data.ukuran is int
-        && request.resource.data.ukuran > 0
-        && request.resource.data.ukuran <= 10485760
-        && (!request.resource.data.berlakuSurut
-          || (request.resource.data.auditSKBMId is string
-            && request.resource.data.auditSKBMId.size() > 0
-            && existsAfter(/databases/$(database)/documents/auditSKBM/$(request.resource.data.auditSKBMId))
-            && getAfter(/databases/$(database)/documents/auditSKBM/$(request.resource.data.auditSKBMId)).data.skbmId == id));
-      allow update: if adminAktif()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'berlakuSampai', 'diarsipkanPada'
-        ])
-        && resource.data.status == 'aktif'
-        && request.resource.data.status == 'arsip';
-      allow delete: if false;
-    }
-
-    match /auditSKBM/{id} {
-      allow read: if adminAktif();
-      allow create: if adminAktif()
-        && request.resource.data.keys().hasOnly([
-          'skbmId', 'periodeId', 'nomorSurat', 'berlakuMulai',
-          'alasan', 'olehUid', 'waktu'
-        ])
-        && request.resource.data.keys().hasAll([
-          'skbmId', 'periodeId', 'nomorSurat', 'berlakuMulai',
-          'alasan', 'olehUid', 'waktu'
-        ])
-        && request.resource.data.alasan is string
-        && request.resource.data.alasan.size() >= 15
-        && request.resource.data.alasan.size() <= 500
-        && request.resource.data.olehUid == uidSaya()
-        && request.resource.data.waktu == request.time
-        && existsAfter(/databases/$(database)/documents/skbm/$(request.resource.data.skbmId))
-        && getAfter(/databases/$(database)/documents/skbm/$(request.resource.data.skbmId)).data.auditSKBMId == id;
-      allow update, delete: if false;
-    }
-
-  }
-}
-)
-        && data.kelas.matches('^' + data.jenjang + '[A-J]
-
-    match /skbm/{id} {
-      allow read: if adminAktif();
-      allow create: if adminAktif()
-        && request.resource.data.keys().hasAll([
-          'periodeId', 'periodeKode', 'nomorSurat', 'tanggalSurat',
-          'berlakuMulai', 'berlakuSampai', 'status', 'storagePath',
-          'namaFile', 'ukuran', 'diunggahOleh', 'diunggahPada',
-          'berlakuSurut', 'auditSKBMId'
-        ])
-        && request.resource.data.status == 'aktif'
-        && request.resource.data.berlakuSurut is bool
-        && request.resource.data.diunggahOleh == uidSaya()
-        && request.resource.data.diunggahPada == request.time
-        && request.resource.data.ukuran is int
-        && request.resource.data.ukuran > 0
-        && request.resource.data.ukuran <= 10485760
-        && (!request.resource.data.berlakuSurut
-          || (request.resource.data.auditSKBMId is string
-            && request.resource.data.auditSKBMId.size() > 0
-            && existsAfter(/databases/$(database)/documents/auditSKBM/$(request.resource.data.auditSKBMId))
-            && getAfter(/databases/$(database)/documents/auditSKBM/$(request.resource.data.auditSKBMId)).data.skbmId == id));
-      allow update: if adminAktif()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'berlakuSampai', 'diarsipkanPada'
-        ])
-        && resource.data.status == 'aktif'
-        && request.resource.data.status == 'arsip';
-      allow delete: if false;
-    }
-
-    match /auditSKBM/{id} {
-      allow read: if adminAktif();
-      allow create: if adminAktif()
-        && request.resource.data.keys().hasOnly([
-          'skbmId', 'periodeId', 'nomorSurat', 'berlakuMulai',
-          'alasan', 'olehUid', 'waktu'
-        ])
-        && request.resource.data.keys().hasAll([
-          'skbmId', 'periodeId', 'nomorSurat', 'berlakuMulai',
-          'alasan', 'olehUid', 'waktu'
-        ])
-        && request.resource.data.alasan is string
-        && request.resource.data.alasan.size() >= 15
-        && request.resource.data.alasan.size() <= 500
-        && request.resource.data.olehUid == uidSaya()
-        && request.resource.data.waktu == request.time
-        && existsAfter(/databases/$(database)/documents/skbm/$(request.resource.data.skbmId))
-        && getAfter(/databases/$(database)/documents/skbm/$(request.resource.data.skbmId)).data.auditSKBMId == id;
-      allow update, delete: if false;
-    }
-
-  }
-}
-)
+        && data.kelas.matches('^' + data.jenjang + '[A-J]$')
         && data.mapel is string
         && data.mapel.size() > 0
         && data.mapelKey is string
-        && data.mapelKey.matches('^[a-z0-9]+(-[a-z0-9]+)*
-
-    match /skbm/{id} {
-      allow read: if adminAktif();
-      allow create: if adminAktif()
-        && request.resource.data.keys().hasAll([
-          'periodeId', 'periodeKode', 'nomorSurat', 'tanggalSurat',
-          'berlakuMulai', 'berlakuSampai', 'status', 'storagePath',
-          'namaFile', 'ukuran', 'diunggahOleh', 'diunggahPada',
-          'berlakuSurut', 'auditSKBMId'
-        ])
-        && request.resource.data.status == 'aktif'
-        && request.resource.data.berlakuSurut is bool
-        && request.resource.data.diunggahOleh == uidSaya()
-        && request.resource.data.diunggahPada == request.time
-        && request.resource.data.ukuran is int
-        && request.resource.data.ukuran > 0
-        && request.resource.data.ukuran <= 10485760
-        && (!request.resource.data.berlakuSurut
-          || (request.resource.data.auditSKBMId is string
-            && request.resource.data.auditSKBMId.size() > 0
-            && existsAfter(/databases/$(database)/documents/auditSKBM/$(request.resource.data.auditSKBMId))
-            && getAfter(/databases/$(database)/documents/auditSKBM/$(request.resource.data.auditSKBMId)).data.skbmId == id));
-      allow update: if adminAktif()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'berlakuSampai', 'diarsipkanPada'
-        ])
-        && resource.data.status == 'aktif'
-        && request.resource.data.status == 'arsip';
-      allow delete: if false;
+        && data.mapelKey.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
+        && id == data.periodeId + '__' + data.jenjang + '__' + data.kelas + '__' + data.mapelKey
+        && data.assignmentId is string
+        && existsAfter(assignmentPath)
+        && getAfter(assignmentPath).data.periodeId == data.periodeId
+        && getAfter(assignmentPath).data.guruUid == data.guruUid
+        && getAfter(assignmentPath).data.mapel == data.mapel
+        && getAfter(assignmentPath).data.mapelKey == data.mapelKey
+        && getAfter(assignmentPath).data.jenjang == data.jenjang
+        && getAfter(assignmentPath).data.kelas == data.kelas
+        && getAfter(assignmentPath).data.status == 'aktif';
     }
 
-    match /auditSKBM/{id} {
-      allow read: if adminAktif();
-      allow create: if adminAktif()
-        && request.resource.data.keys().hasOnly([
-          'skbmId', 'periodeId', 'nomorSurat', 'berlakuMulai',
-          'alasan', 'olehUid', 'waktu'
-        ])
-        && request.resource.data.keys().hasAll([
-          'skbmId', 'periodeId', 'nomorSurat', 'berlakuMulai',
-          'alasan', 'olehUid', 'waktu'
-        ])
-        && request.resource.data.alasan is string
-        && request.resource.data.alasan.size() >= 15
-        && request.resource.data.alasan.size() <= 500
-        && request.resource.data.olehUid == uidSaya()
-        && request.resource.data.waktu == request.time
-        && existsAfter(/databases/$(database)/documents/skbm/$(request.resource.data.skbmId))
-        && getAfter(/databases/$(database)/documents/skbm/$(request.resource.data.skbmId)).data.auditSKBMId == id;
-      allow update, delete: if false;
-    }
-
-  }
-}
-)
-        && id == data.periodeId + '__' + data.jenjang + '__' + data.kelas + '__' + data.mapelKey;
-    }
     match /slotPenugasan/{id} {
       allow read: if adminAktif() || (guru() && resource.data.guruUid == uidSaya());
       allow create: if adminAktif()
-        && request.resource.data.keys().hasAll([
-          'periodeId', 'guruUid', 'nipGuru', 'namaGuru',
-          'mapel', 'mapelKey', 'jenjang', 'kelas', 'assignmentId',
-          'diperbaruiOleh', 'diperbaruiPada'
-        ])
+        && request.resource.data.keys().hasAll(['periodeId', 'guruUid', 'nipGuru', 'namaGuru', 'mapel', 'mapelKey', 'jenjang', 'kelas', 'assignmentId', 'diperbaruiOleh', 'diperbaruiPada'])
         && slotPenugasanValid(id, request.resource.data)
         && request.resource.data.diperbaruiOleh == uidSaya()
         && request.resource.data.diperbaruiPada == request.time;
       allow update: if adminAktif()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'guruUid', 'nipGuru', 'namaGuru', 'assignmentId',
-          'diperbaruiOleh', 'diperbaruiPada'
-        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guruUid', 'nipGuru', 'namaGuru', 'assignmentId', 'diperbaruiOleh', 'diperbaruiPada'])
         && slotPenugasanValid(id, request.resource.data)
         && request.resource.data.periodeId == resource.data.periodeId
         && request.resource.data.jenjang == resource.data.jenjang
@@ -593,12 +442,7 @@ service cloud.firestore {
     match /skbm/{id} {
       allow read: if adminAktif();
       allow create: if adminAktif()
-        && request.resource.data.keys().hasAll([
-          'periodeId', 'periodeKode', 'nomorSurat', 'tanggalSurat',
-          'berlakuMulai', 'berlakuSampai', 'status', 'storagePath',
-          'namaFile', 'ukuran', 'diunggahOleh', 'diunggahPada',
-          'berlakuSurut', 'auditSKBMId'
-        ])
+        && request.resource.data.keys().hasAll(['periodeId', 'periodeKode', 'nomorSurat', 'tanggalSurat', 'berlakuMulai', 'berlakuSampai', 'status', 'storagePath', 'namaFile', 'ukuran', 'diunggahOleh', 'diunggahPada', 'berlakuSurut', 'auditSKBMId'])
         && request.resource.data.status == 'aktif'
         && request.resource.data.berlakuSurut is bool
         && request.resource.data.diunggahOleh == uidSaya()
@@ -606,15 +450,15 @@ service cloud.firestore {
         && request.resource.data.ukuran is int
         && request.resource.data.ukuran > 0
         && request.resource.data.ukuran <= 10485760
+        && exists(/databases/$(database)/documents/periodePenugasan/$(request.resource.data.periodeId))
+        && get(/databases/$(database)/documents/periodePenugasan/$(request.resource.data.periodeId)).data.status != 'arsip'
         && (!request.resource.data.berlakuSurut
           || (request.resource.data.auditSKBMId is string
             && request.resource.data.auditSKBMId.size() > 0
             && existsAfter(/databases/$(database)/documents/auditSKBM/$(request.resource.data.auditSKBMId))
             && getAfter(/databases/$(database)/documents/auditSKBM/$(request.resource.data.auditSKBMId)).data.skbmId == id));
       allow update: if adminAktif()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'berlakuSampai', 'diarsipkanPada'
-        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'berlakuSampai', 'diarsipkanPada'])
         && resource.data.status == 'aktif'
         && request.resource.data.status == 'arsip';
       allow delete: if false;
@@ -623,14 +467,8 @@ service cloud.firestore {
     match /auditSKBM/{id} {
       allow read: if adminAktif();
       allow create: if adminAktif()
-        && request.resource.data.keys().hasOnly([
-          'skbmId', 'periodeId', 'nomorSurat', 'berlakuMulai',
-          'alasan', 'olehUid', 'waktu'
-        ])
-        && request.resource.data.keys().hasAll([
-          'skbmId', 'periodeId', 'nomorSurat', 'berlakuMulai',
-          'alasan', 'olehUid', 'waktu'
-        ])
+        && request.resource.data.keys().hasOnly(['skbmId', 'periodeId', 'nomorSurat', 'berlakuMulai', 'alasan', 'olehUid', 'waktu'])
+        && request.resource.data.keys().hasAll(['skbmId', 'periodeId', 'nomorSurat', 'berlakuMulai', 'alasan', 'olehUid', 'waktu'])
         && request.resource.data.alasan is string
         && request.resource.data.alasan.size() >= 15
         && request.resource.data.alasan.size() <= 500
