@@ -128,6 +128,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
   const mapelKey=s=>String(s||"").normalize("NFKC").toLocaleLowerCase("id-ID").replace(/[^a-z0-9]+/g," ").trim();
   const slotId=(p,j,k,m)=>btoa(unescape(encodeURIComponent([p,j,k,mapelKey(m)].join("|")))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
   const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
+  const sehariSebelum=s=>{const d=new Date(s+"T00:00:00");d.setDate(d.getDate()-1);return d.toISOString().slice(0,10);};
   let adminUid=null,periode=[],guru=[],pratinjau=[],fileAktif=null,penugasan=[];
   function pesan(id,teks,kelas=""){const e=$(id);e.textContent=teks;e.className="msg "+kelas;}
   function tab(n){document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===n)));["periode","penugasan","impor","template","skbm"].forEach(x=>$("view-"+x).hidden=x!==n);if(n==="penugasan")muatPenugasan();if(n==="skbm")muatSkbm();}
@@ -283,10 +284,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
     try{
       await storage.ref(path).put(f,{contentType:"application/pdf",customMetadata:{periodeId:pid,skbmId:id}});
       await db.runTransaction(async tx=>{
-        const q=await db.collection("skbm").where("periodeId","==",pid).where("status","==","aktif").get();
-        const refs=q.docs.map(d=>d.ref);const docs=[];for(const r of refs)docs.push(await tx.get(r));
+        const q=await tx.get(db.collection("skbm").where("periodeId","==",pid).where("status","==","aktif"));
+        const docs=q.docs;
         const nr=db.collection("skbm").doc(id);
-        docs.forEach(d=>{if(d.exists)tx.update(d.ref,{status:"arsip",berlakuSampai:mulai,diarsipkanPada:stamp()});});
+        docs.forEach(d=>{if(d.exists){if(mulai<=String(d.data().berlakuMulai||""))throw new Error("Tanggal berlaku versi baru harus setelah tanggal mulai versi aktif. Untuk perubahan berlaku surut, diperlukan alur audit khusus.");tx.update(d.ref,{status:"arsip",berlakuSampai:sehariSebelum(mulai),diarsipkanPada:stamp()});}});
         tx.set(nr,{periodeId:pid,periodeKode:p.kode,nomorSurat:nomor,tanggalSurat:tgl,berlakuMulai:mulai,berlakuSampai:sampai,status:"aktif",storagePath:path,namaFile:f.name,ukuran:f.size,diunggahOleh:adminUid,diunggahPada:stamp()});
         tx.set(db.collection("periodePenugasan").doc(pid),{skbmAktifId:id},{merge:true});
       });
