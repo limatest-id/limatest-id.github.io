@@ -444,7 +444,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       me=snap.data();
       if(!me||!["guru","admin_pembantu","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
       LT.setWho(LT.sapaan(me));LT.catatAktif(db,uidSaya);
-      const daftar=me.peran==="admin"||!me.mapel?.length?MAPEL:[...new Set([...me.mapel])];
+      const daftar=me.peran==="admin"?MAPEL:me.peran==="admin_pembantu"?[...new Set(me.mapel||[])]:!me.mapel?.length?MAPEL:[...new Set(me.mapel)];
       $("mapel").innerHTML=daftar.map(x=>`<option>${esc(x)}</option>`).join("");
       if(me.jenjang?.length===1)$("jenjang").value=me.jenjang[0];
       aturJenis(false);$("mapel").onchange=()=>aturJenis(true);
