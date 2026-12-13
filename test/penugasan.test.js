@@ -72,31 +72,41 @@ test("guru hanya dapat membaca riwayat dan slot penugasannya sendiri", async () 
   await assertFails(setDoc(doc(guru1, "slotPenugasan/s3"), { guruUid: "guru1" }));
 });
 
-test("pergantian penugasan menyimpan riwayat lama dan hanya ADMIN yang dapat mengubah slot", async () => {
+test("ID slot kanonis mencegah guru kedua mengambil mapel-kelas yang sama", async () => {
   await seed(testEnv, async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, "users/admin1"), { peran: "admin" });
+    await setDoc(doc(db, "users/admin1"), { peran: "admin", aktif: true });
     await setDoc(doc(db, "users/guru1"), { peran: "guru" });
+    await setDoc(doc(db, "users/guru2"), { peran: "guru" });
     await setDoc(doc(db, "penugasanGuru/a1"), {
-      periodeId: "p1", guruUid: "guru1", mapel: "Informatika", kelas: "9A", status: "aktif"
+      periodeId: "p1", guruUid: "guru1", mapel: "Informatika", mapelKey: "informatika",
+      jenjang: "9", kelas: "9A", status: "aktif"
     });
-    await setDoc(doc(db, "slotPenugasan/s1"), {
+    await setDoc(doc(db, "slotPenugasan/p1__9__9A__informatika"), {
       periodeId: "p1", guruUid: "guru1", nipGuru: "198501012010011001",
-      namaGuru: "Guru Lama", mapel: "Informatika", jenjang: "9", kelas: "9A",
-      assignmentId: "a1", diperbaruiOleh: "admin1", diperbaruiPada: new Date()
+      namaGuru: "Guru Lama", mapel: "Informatika", mapelKey: "informatika",
+      jenjang: "9", kelas: "9A", assignmentId: "a1",
+      diperbaruiOleh: "admin1", diperbaruiPada: new Date()
     });
   });
-  const guru = testEnv.authenticatedContext("guru1").firestore();
+  const guru = testEnv.authenticatedContext("guru2").firestore();
   const admin = testEnv.authenticatedContext("admin1").firestore();
-  await assertFails(setDoc(doc(guru, "slotPenugasan/s1"), {
-    periodeId: "p1", guruUid: "guru1", nipGuru: "198501012010011001",
-    namaGuru: "Guru Lama", mapel: "Informatika", jenjang: "9", kelas: "9A",
-    assignmentId: "a1", diperbaruiOleh: "guru1", diperbaruiPada: serverTimestamp()
+  const valid = {
+    periodeId: "p1", guruUid: "guru2", nipGuru: "198501012010011002",
+    namaGuru: "Guru Kedua", mapel: "Informatika", mapelKey: "informatika",
+    jenjang: "9", kelas: "9A", assignmentId: "a2",
+    diperbaruiOleh: "admin1", diperbaruiPada: serverTimestamp()
+  };
+  await assertFails(setDoc(doc(guru, "slotPenugasan/p1__9__9A__informatika"), valid));
+  await assertFails(setDoc(doc(admin, "slotPenugasan/slot-palsu"), valid));
+  await assertFails(setDoc(doc(admin, "slotPenugasan/p1__9__9A__informatika"), {
+    ...valid, diperbaruiOleh: "admin1"
   }));
-  await assertSucceeds(setDoc(doc(admin, "slotPenugasan/s2"), {
-    periodeId: "p1", guruUid: "guru1", nipGuru: "198501012010011001",
-    namaGuru: "Guru Baru", mapel: "Informatika", jenjang: "9", kelas: "9A",
-    assignmentId: "a2", diperbaruiOleh: "admin1", diperbaruiPada: serverTimestamp()
+  await assertSucceeds(setDoc(doc(admin, "slotPenugasan/p1__9__9A__informatika"), {
+    ...valid, diperbaruiPada: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(admin, "slotPenugasan/p1__9__9B__informatika"), {
+    ...valid, kelas: "9B", diperbaruiPada: serverTimestamp()
   }));
 });
 
