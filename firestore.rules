@@ -72,7 +72,7 @@ service cloud.firestore {
       // dan menandai bahwa password awal sudah diganti.
       allow update: if (admin()
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['peran']) || perubahanPeranTercatat(uid))
-          && (resource.data.get('peran', '') != 'admin' || request.resource.data.get('aktif', resource.data.get('aktif', true)) != false)
+          && (resource.data.get('peran', '') != 'admin' || request.resource.data.get('aktif', resource.data.get('aktif', true)) != false))
         || (masuk() && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['perangkatAktif', 'gantiPassword', 'terakhirAktif']))
         || (masuk() && uidSaya() == uid
