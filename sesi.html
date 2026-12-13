@@ -148,7 +148,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       let snap=await db.collection("users").doc(u.uid).get();uidSaya=u.uid;
       if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){uidSaya=m.data().uid;snap=await db.collection("users").doc(uidSaya).get();}}
       me=snap.data();
-      if(!me||!["guru","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
+      if(!me||!["guru","admin_pembantu","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
       LT.setWho(LT.sapaan(me));LT.catatAktif(db,uidSaya);$("gate").hidden=true;$("app").hidden=false;$("tambah").hidden=false;
       if(location.hash==="#baru")bukaSheet();
       await muatBank();dengarSesi();
