@@ -32,6 +32,10 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/auditPeran/$(auditId)).data.dari == resource.data.peran
         && getAfter(/databases/$(database)/documents/auditPeran/$(auditId)).data.ke == request.resource.data.peran
         && getAfter(/databases/$(database)/documents/auditPeran/$(auditId)).data.olehUid == uidSaya()
+        && (request.resource.data.peran != 'admin'
+          || (getAfter(/databases/$(database)/documents/auditPeran/$(auditId)).data.get('alasan', '') is string
+            && getAfter(/databases/$(database)/documents/auditPeran/$(auditId)).data.get('alasan', '').size() >= 15
+            && getAfter(/databases/$(database)/documents/auditPeran/$(auditId)).data.get('alasan', '').size() <= 500))
         && ((resource.data.peran == 'guru' && request.resource.data.peran == 'admin_pembantu')
           || (resource.data.peran == 'admin_pembantu' && request.resource.data.peran in ['guru', 'admin']));
     }
@@ -83,12 +87,16 @@ service cloud.firestore {
     match /auditPeran/{id} {
       allow read: if admin();
       allow create: if admin()
-        && request.resource.data.keys().hasOnly(['targetUid', 'dari', 'ke', 'olehUid', 'waktu'])
+        && request.resource.data.keys().hasOnly(['targetUid', 'dari', 'ke', 'olehUid', 'waktu', 'alasan'])
         && request.resource.data.keys().hasAll(['targetUid', 'dari', 'ke', 'olehUid', 'waktu'])
         && request.resource.data.targetUid is string
         && request.resource.data.dari in ['guru', 'admin_pembantu']
         && request.resource.data.ke in ['guru', 'admin_pembantu', 'admin']
         && request.resource.data.dari != request.resource.data.ke
+        && (request.resource.data.ke != 'admin'
+          || (request.resource.data.get('alasan', '') is string
+            && request.resource.data.get('alasan', '').size() >= 15
+            && request.resource.data.get('alasan', '').size() <= 500))
         && request.resource.data.olehUid == uidSaya()
         && request.resource.data.waktu == request.time
         && exists(/databases/$(database)/documents/users/$(request.resource.data.targetUid))
