@@ -16,8 +16,25 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(uidSaya())).data;
     }
     function admin() { return masuk() && profil().peran == 'admin'; }
-    function guru()  { return masuk() && (profil().peran == 'guru' || profil().peran == 'admin'); }
+    function adminPembantu() { return masuk() && profil().peran == 'admin_pembantu'; }
+    // Admin Pembantu mendapat hak dasar guru, bukan bypass hak khusus ADMIN.
+    function guru()  { return masuk() && profil().peran in ['guru', 'admin_pembantu', 'admin']; }
     function siswa() { return masuk() && profil().peran == 'siswa'; }
+
+    // Perubahan role guru wajib disertai catatan audit dalam batch yang sama.
+    // ADMIN tidak dapat diturunkan melalui klien; ini melindungi akses tertinggi.
+    function perubahanPeranTercatat(uid) {
+      let auditId = request.resource.data.get('auditPeranId', '');
+      return auditId is string && auditId.size() > 0
+        && auditId != resource.data.get('auditPeranId', '')
+        && existsAfter(/databases/$(database)/documents/auditPeran/$(auditId))
+        && getAfter(/databases/$(database)/documents/auditPeran/$(auditId)).data.targetUid == uid
+        && getAfter(/databases/$(database)/documents/auditPeran/$(auditId)).data.dari == resource.data.peran
+        && getAfter(/databases/$(database)/documents/auditPeran/$(auditId)).data.ke == request.resource.data.peran
+        && getAfter(/databases/$(database)/documents/auditPeran/$(auditId)).data.olehUid == uidSaya()
+        && ((resource.data.peran == 'guru' && request.resource.data.peran == 'admin_pembantu')
+          || (resource.data.peran == 'admin_pembantu' && request.resource.data.peran in ['guru', 'admin']));
+    }
     // tahun ajaran berjalan, cth. '2026/2027' (Juli s.d. Juni)
     function taSekarang() {
       return request.time.month() >= 7
@@ -51,11 +68,30 @@ service cloud.firestore {
       allow create, delete: if admin();
       // Admin boleh ubah apa saja; pemilik akun hanya boleh mencatat perangkat aktif
       // dan menandai bahwa password awal sudah diganti.
-      allow update: if admin()
+      allow update: if (admin()
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['peran']) || perubahanPeranTercatat(uid)))
         || (masuk() && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['perangkatAktif', 'gantiPassword', 'terakhirAktif']))
         || (masuk() && uidSaya() == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['terakhirAktif']));
+    }
+
+    // Audit perubahan peran. Dokumen dibuat bersamaan dengan update profil.
+    match /auditPeran/{id} {
+      allow read: if admin();
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly(['targetUid', 'dari', 'ke', 'olehUid', 'waktu'])
+        && request.resource.data.keys().hasAll(['targetUid', 'dari', 'ke', 'olehUid', 'waktu'])
+        && request.resource.data.targetUid is string
+        && request.resource.data.dari in ['guru', 'admin_pembantu']
+        && request.resource.data.ke in ['guru', 'admin_pembantu', 'admin']
+        && request.resource.data.dari != request.resource.data.ke
+        && request.resource.data.olehUid == uidSaya()
+        && request.resource.data.waktu == request.time
+        && exists(/databases/$(database)/documents/users/$(request.resource.data.targetUid))
+        && get(/databases/$(database)/documents/users/$(request.resource.data.targetUid)).data.peran == request.resource.data.dari
+        && getAfter(/databases/$(database)/documents/users/$(request.resource.data.targetUid)).data.peran == request.resource.data.ke
+        && getAfter(/databases/$(database)/documents/users/$(request.resource.data.targetUid)).data.auditPeranId == id;
     }
 
     // ---------- Penghubung email belajar.id -> akun guru ----------
