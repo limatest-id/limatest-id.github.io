@@ -358,7 +358,8 @@ service cloud.firestore {
       allow update: if adminAktif()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'diaktifkanPada', 'diarsipkanPada', 'skbmAktifId'
-        ]);
+        ])
+        && request.resource.data.get('status', resource.data.status) in ['draft', 'aktif', 'arsip'];
       allow delete: if false;
     }
 
