@@ -82,7 +82,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
       <div class="row"><button class="btn" id="unduhTemplate">Unduh Template Excel</button><button class="btn ghost" id="unduhContoh">Unduh Template dengan Contoh</button></div>
       <h2 style="margin-top:18px">Panduan pengisian</h2>
       <ol>
-        <li>Isi NIP sesuai akun guru yang sudah terdaftar di Limatest.</li>
+        <li>Isi NIP sesuai akun guru yang sudah terdaftar di Limatest. Simpan kolom NIP sebagai teks agar 18 digit tidak berubah.</li>
         <li>Nama guru hanya untuk pemeriksaan silang; NIP menjadi kunci pencocokan akun.</li>
         <li>Satu baris untuk satu mata pelajaran dan satu kelas.</li>
         <li>Gunakan jenjang VII, VIII, atau IX dan kelas 7A–7J, 8A–8J, atau 9A–9J.</li>
@@ -200,21 +200,22 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
     try{
       const wb=XLSX.read(await fileAktif.arrayBuffer()),sn=wb.SheetNames.find(x=>x.trim().toLowerCase()==="penugasan");if(!sn)throw new Error('Sheet "Penugasan" tidak ditemukan.');
       const raw=XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:""});if(!raw.length)throw new Error("Tidak ada baris data.");
-      const byNip=new Map(guru.filter(x=>x.nip).map(x=>[String(x.nip).replace(/\D/g,""),x])),seen=new Map();
+      const byNip=new Map(guru.filter(x=>x.nip).map(x=>[String(x.nip).replace(/\D/g,""),x]));
       pratinjau=raw.map((r,i)=>{
         const get=n=>{const k=Object.keys(r).find(x=>x.trim().toLowerCase()===n.toLowerCase());return k?r[k]:"";};
         const nip=String(get("NIP")).replace(/\D/g,""),nama=String(get("Nama Guru")).trim(),mapel=String(get("Mata Pelajaran")).trim(),jenjang=String(get("Jenjang")).trim().toUpperCase().replace("KELAS ",""),kelas=String(get("Kelas")).trim().toUpperCase().replace(/\s/g,"");
         const guruA=byNip.get(nip),errors=[];
-        if(!nip)errors.push("NIP kosong");if(!guruA)errors.push("NIP tidak ditemukan / akun tidak aktif");if(guruA&&guruA.peran==="siswa")errors.push("akun bukan guru");
+        if(!nip)errors.push("NIP kosong");else if(nip.length!==18)errors.push("NIP harus 18 digit dan disimpan sebagai teks");if(!guruA)errors.push("NIP tidak ditemukan / akun tidak aktif");if(guruA&&guruA.peran==="siswa")errors.push("akun bukan guru");
         if(!mapel)errors.push("mapel kosong");if(!["VII","VIII","IX","7","8","9"].includes(jenjang))errors.push("jenjang tidak valid");
         const grade=kelas[0],gNorm=jenjang==="VII"?"7":jenjang==="VIII"?"8":jenjang==="IX"?"9":jenjang;
         if(!kelasValid(kelas))errors.push("kelas tidak valid (gunakan 7A–9J)");
         if(kelasValid(kelas)&&grade!==gNorm)errors.push("jenjang tidak sesuai kelas");
         if(guruA&&nama&&nama.toLocaleLowerCase("id-ID")!==String(guruA.nama||"").trim().toLocaleLowerCase("id-ID"))errors.push("nama tidak cocok dengan NIP");
         const key=kelasValid(kelas)&&mapel?slotId(pid,grade,kelas,mapel):"";
-        if(key&&seen.has(key))errors.push("slot duplikat dalam file");else if(key)seen.set(key,i);
         return {baris:i+2,nip,nama,mapel,jenjang:grade,kelas,guruUid:guruA?.uid||"",namaAkun:guruA?.nama||"",key,errors,hasil:errors.length?"Tidak valid":"Memeriksa…"};
       });
+      const duplikat=new Map();pratinjau.filter(x=>x.key).forEach(x=>{if(!duplikat.has(x.key))duplikat.set(x.key,[]);duplikat.get(x.key).push(x);});
+      duplikat.forEach(l=>{if(l.length>1)l.forEach(x=>x.errors.push("slot mapel-kelas muncul lebih dari sekali dalam file"));});
       await Promise.all(pratinjau.filter(x=>!x.errors.length).map(async x=>{
         const s=await db.collection("slotPenugasan").doc(x.key).get();x.slot=s.exists?s.data():null;
         x.hasil=!x.slot?"Baru":x.slot.guruUid===x.guruUid?"Tetap":"Ganti guru";
