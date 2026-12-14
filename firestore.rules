@@ -155,7 +155,7 @@ service cloud.firestore {
       return admin()
         || b.get('pembuat', '') == uidSaya()
         || b.get('kolaborator', []).hasAny([uidSaya()])
-        || profil().get('mapel', []).hasAny([b.get('mapel', '')]);
+        || guruDitugaskan(b.get('mapel', ''), []);
     }
     function bolehUbahBank(b) {
       return admin()
