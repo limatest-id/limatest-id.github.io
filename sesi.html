@@ -312,7 +312,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
         const maxKelompok=batasiWacana?Math.min(2,maxWacana):0;
         const maxPerKelompok=maxKelompok?Math.ceil(maxWacana/maxKelompok):0;
         const ambil=(daftar,banyak,harusWacana)=>{
-          const kandidat=acak(daftar.map((q,i)=>i).filter(i=>!terpilih.has(i)&&((pool[i].w!=null)===harusWacana)));
+          const kandidat=acak(daftar.filter(i=>!terpilih.has(i)&&((pool[i].w!=null)===harusWacana)));
           let n=0;
           for(const i of kandidat){
             if(n>=banyak)break;
@@ -329,7 +329,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
         };
         const kuota=kuotaKesulitan(jumlah);
         for(const level of ["mudah","sedang","hots"]){
-          const daftar=pool.filter(q=>tingkat(q)===level),target=kuota[level]||0;
+          const daftar=pool.map((q,i)=>tingkat(q)===level?i:-1).filter(i=>i>=0),target=kuota[level]||0;
           const targetW=batasiWacana?Math.min(Math.round(target*.25),Math.max(0,maxWacana-[...terpilih].filter(i=>pool[i].w!=null).length)):0;
           const targetMandiri=target-targetW;
           let dapat=ambil(daftar,targetMandiri,false);
