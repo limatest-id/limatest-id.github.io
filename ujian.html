@@ -791,13 +791,13 @@ function mediaHtml(list){
     const kirimServer=pRef.update(payload);
     // Hapus salinan lokal hanya setelah server mengonfirmasi write berhasil.
     kirimServer.then(()=>hapusEssayLokal()).catch(()=>{});
-    let ok=false;
-    try{ok=await Promise.race([kirimServer.then(()=>true,()=>false),new Promise(r=>setTimeout(()=>r(false),7000))]);}catch(e){}
+    let ok=false,errorKirim="";
+    try{ok=await Promise.race([kirimServer.then(()=>true,e=>{errorKirim=e.code||e.message;return false;}),new Promise(r=>setTimeout(()=>r(false),7000))]);}catch(e){errorKirim=e.code||e.message;}
     aktif=false;keluarUjian();
     const pesan=ok?
       "Jawaban essay sudah diterima server. Nilai muncul setelah guru menilai." :
-      "Jawaban essay masih tersimpan di HP dan menunggu koneksi untuk dikirim. Jangan hapus data aplikasi atau berpindah perangkat. " + CATATAN_PUTUS;
-    info(ok?"✅":"⚠️",otomatis?"Waktu habis, ujian selesai":ok?"Essay berhasil dikirim":"Essay menunggu koneksi",pesan+(kosong?` ${kosong} soal essay belum diisi.`:""),false,ok?ringkasan():null);
+      (errorKirim?"Pengiriman ditolak/gagal ("+errorKirim+"). Jawaban tetap tersimpan di HP. Laporkan kepada pengawas.":"Jawaban essay masih tersimpan di HP dan menunggu koneksi untuk dikirim. Jangan hapus data aplikasi atau berpindah perangkat. "+CATATAN_PUTUS);
+    info(ok?"✅":"⚠️",otomatis?"Waktu habis, ujian selesai":ok?"Essay berhasil dikirim":"Essay belum terkirim",pesan+(kosong?` ${kosong} soal essay belum diisi.`:""),false,ok?ringkasan():null);
   }
   // Draft essay disimpan di localStorage; tidak ada write Firestore saat mengetik.
   let essayDraft={};
