@@ -250,7 +250,8 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/sesi/$(sid)/peserta/$(request.auth.uid))
           && (sesiDoc(sid).get('versiPaket', 0) < 2
             || (exists(/databases/$(database)/documents/sesi/$(sid)/paketPeserta/$(request.auth.uid))
-              && doc in get(/databases/$(database)/documents/sesi/$(sid)/paketPeserta/$(request.auth.uid)).data.get('imgIds', []))));
+              && (!('imgIds' in get(/databases/$(database)/documents/sesi/$(sid)/paketPeserta/$(request.auth.uid)).data)
+                || doc in get(/databases/$(database)/documents/sesi/$(sid)/paketPeserta/$(request.auth.uid)).data.get('imgIds', []))));
         allow write: if guruAksesSesi(sid);
       }
 
