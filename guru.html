@@ -369,7 +369,7 @@ function bacaSoal(blocks){
       if(!(tx&&RX_NO.test(tx))){const w=wacana[curW];if(tx)w.teks+=(w.teks?"\n":"")+tx;w.img.push(...b.imgs);w.links.push(...(b.links||[]));continue;}
       inW=false;
     }
-    if(cur&&(m=tx.match(RX_KATEGORI))){const k=m[2].toLowerCase();cur.kesulitan=k==="mudah"?"mudah":k==="hots"||k==="sulit"?"hots":"sedang";continue;}
+    const kategoriMatch=tx.match(RX_KATEGORI);if(cur&&kategoriMatch){const k=kategoriMatch[2].toLowerCase();cur.kesulitan=k==="mudah"?"mudah":k==="hots"||k==="sulit"?"hots":"sedang";continue;}
     if(tx&&RX_ESSAY.test(tx)&&tx.length<80){tutup();mode="essay";inW=false;curW=null;continue;}
     // judul "B. ESSAY" / "B. Uraian": huruf di depan, asal bukan opsi berikutnya dari soal yang sedang dibaca
     if(tx&&tx.length<80&&/^\s*[A-Da-d]\s*[.)]\s*(soal\s+)?(bentuk\s+)?(essay|esai|esay|essai|uraian)\b/i.test(tx)&&(!cur||cur.opsi.length>=4)){tutup();mode="essay";inW=false;curW=null;continue;}
