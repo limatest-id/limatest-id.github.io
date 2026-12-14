@@ -595,7 +595,7 @@ function mediaHtml(list){
     for(let i=0;i<(meta.essayChunks||0);i++)refs.push(sesiRef.collection("paket").doc("essay_"+i).get());
     for(let i=0;i<(meta.wacanaChunks||0);i++)refs.push(sesiRef.collection("paket").doc("wacana_"+i).get());
     const docs=await Promise.all(refs),nPG=meta.pgChunks||0,nEssay=meta.essayChunks||0;
-    return {...meta,pg:docs.slice(0,nPG).flatMap(d=>d.data()?.pg||[]),essay:docs.slice(nPG,nPG+nEssay).flatMap(d=>d.data()?.essay||[]),wacana:docs.slice(nPG+nEssay).flatMap(d=>d.data()?.wacana||[])};
+    return {...meta,pg:docs.slice(0,nPG).flatMap(d=>d.data()?.pg||[]),essay:docs.slice(nPG,nPG+nEssay).flatMap(d=>d.data()?.essay||[]),wacana:(docs.slice(nPG+nEssay).flatMap(d=>d.data()?.wacana||[]).length?docs.slice(nPG+nEssay).flatMap(d=>d.data()?.wacana||[]):(meta.wacana||[]))};
   }
   async function lanjut(p){
     P=p;
@@ -619,7 +619,7 @@ function mediaHtml(list){
           soal={
             pg:docs.slice(0,nPG).flatMap(d=>d.data()?.pg||[]),
             essay:docs.slice(nPG,nPG+nEssay).flatMap(d=>d.data()?.essay||[]),
-            wacana:docs.slice(nPG+nEssay).flatMap(d=>d.data()?.wacana||[])
+            wacana:(docs.slice(nPG+nEssay).flatMap(d=>d.data()?.wacana||[]).length?docs.slice(nPG+nEssay).flatMap(d=>d.data()?.wacana||[]):(meta.wacana||[]))
           };
           if(!soal.pg.length)throw new Error("Paket PG khusus akunmu kosong. Hubungi guru/pengawas.");
           paketIndividu=true;
