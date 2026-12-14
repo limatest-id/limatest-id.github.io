@@ -161,7 +161,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     });
     pilih=bankTerpilih();
     const t=totalBank(pilih),mode=$("modeSoal").value;
-    $("bankInfo").textContent=pilih.length?pilih.length+" bank dipilih · "+utama.mapel+", kelas "+utama.jenjang+", "+(utama.jenis||"PTS")+" · tersedia "+t.pg+" PG"+(mode==="PG_ESSAY"?" dan "+t.essay+" esai":"")+". Paket tiap siswa diacak tanpa pengulangan soal dalam paket.":"Pilih minimal satu bank soal.";
+    $("bankInfo").textContent=pilih.length?pilih.length+" bank dipilih · "+utama.mapel+", kelas "+utama.jenjang+", "+(utama.jenis||"PTS")+" · tersedia "+t.pg+" PG"+(mode==="PG_ESSAY"?" dan "+t.essay+" esai":"")+". Paket diacak berstrata: target 30% Mudah, 40% Sedang, 30% HOTS. Soal berbasis wacana dibatasi sekitar 25% dan maksimal dua bacaan jika stok soal mandiri mencukupi.":"Pilih minimal satu bank soal.";
     $("jumlahPG").max=t.pg||1;if(+$("jumlahPG").value>t.pg)$("jumlahPG").value=t.pg||1;
     $("jumlahEssay").max=t.essay||1;if(+$("jumlahEssay").value>t.essay)$("jumlahEssay").value=t.essay||1;
     $("essayCountBox").hidden=mode!=="PG_ESSAY";$("buat").disabled=!pilih.length;gambarKelas();
