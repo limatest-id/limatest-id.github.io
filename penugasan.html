@@ -145,6 +145,29 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
     try{const me=await identitas(u);LT.setWho(LT.sapaan(me));LT.catatAktif(db,adminUid);$("gate").hidden=true;$("app").hidden=false;await muatSemua();}
     catch(e){$("gateMsg").textContent=e.code||e.message;}
   });
+  // Bangun ulang grant otorisasi dari slot periode. Ini juga memigrasikan
+  // penugasan lama yang dibuat sebelum otorisasi sesi diintegrasikan.
+  async function bangunOtorisasiPeriode(pid){
+    const [slots,lama]=await Promise.all([
+      db.collection("slotPenugasan").where("periodeId","==",pid).get(),
+      db.collection("otorisasiPenugasan").where("periodeId","==",pid).get()
+    ]);
+    const grup=new Map();
+    slots.forEach(d=>{
+      const x=d.data();if(!x.guruUid||!x.mapel||!x.kelas)return;
+      if(!grup.has(x.guruUid))grup.set(x.guruUid,{});
+      const map=grup.get(x.guruUid);
+      map[x.mapel]=[...new Set([...(map[x.mapel]||[]),x.kelas])].sort();
+    });
+    const operasi=[];
+    lama.docs.forEach(d=>{if(!grup.has(d.data().guruUid))operasi.push(b=>b.delete(d.ref));});
+    grup.forEach((mapelKelas,uid)=>{
+      const ref=db.collection("otorisasiPenugasan").doc(pid+"__"+uid);
+      operasi.push(b=>b.set(ref,{periodeId:pid,guruUid:uid,mapelKelas,diperbaruiPada:stamp()}));
+    });
+    for(let i=0;i<operasi.length;i+=400){const batch=db.batch();operasi.slice(i,i+400).forEach(fn=>fn(batch));await batch.commit();}
+    return grup.size;
+  }
   async function muatSemua(){
     const [ps,gs,active]=await Promise.all([
       db.collection("periodePenugasan").orderBy("dibuatPada","desc").get(),
@@ -154,6 +177,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
     periode=ps.docs.map(d=>({id:d.id,...d.data()}));
     guru=gs.docs.map(d=>({uid:d.id,...d.data()})).filter(x=>x.aktif!==false);
     const aid=active.exists?active.data().periodeId:"";
+    if(aid){
+      const adaGrant=await db.collection("otorisasiPenugasan").where("periodeId","==",aid).limit(1).get();
+      if(adaGrant.empty)await bangunOtorisasiPeriode(aid);
+    }
     const ap=periode.find(x=>x.id===aid);
     $("periodeAktif").textContent=ap?ap.kode:"Belum dipilih";
     isiPeriodeSelect();gambarPeriode();
@@ -179,7 +206,9 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
   async function aktifkanPeriode(id){
     const p=periode.find(x=>x.id===id);if(!p)return;
     if(!confirm("Jadikan "+p.kode+" sebagai periode aktif? Periode aktif sebelumnya akan diarsipkan, tetapi riwayatnya tetap disimpan."))return;
-    try{await db.runTransaction(async tx=>{
+    try{
+      await bangunOtorisasiPeriode(id);
+      await db.runTransaction(async tx=>{
       const ptr=db.collection("pengaturan").doc("penugasanAktif"),next=db.collection("periodePenugasan").doc(id),s=await tx.get(ptr),n=await tx.get(next);
       if(!n.exists)throw new Error("Periode tidak ditemukan.");
       if(s.exists&&s.data().periodeId&&s.data().periodeId!==id){const old=db.collection("periodePenugasan").doc(s.data().periodeId),o=await tx.get(old);if(o.exists)tx.update(old,{status:"arsip",diarsipkanPada:stamp()});}
