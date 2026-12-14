@@ -797,7 +797,7 @@ function mediaHtml(list){
     const pesan=ok?
       "Jawaban essay sudah diterima server. Nilai muncul setelah guru menilai." :
       "Jawaban essay masih tersimpan di HP dan menunggu koneksi untuk dikirim. Jangan hapus data aplikasi atau berpindah perangkat. " + CATATAN_PUTUS;
-    info(ok?"✅":"⚠️",otomatis?"Waktu habis, ujian selesai":ok?"Essay berhasil dikirim":"Essay menunggu koneksi",pesan+(kosong?` ${kosong} soal essay belum diisi.`:""),false,ringkasan());
+    info(ok?"✅":"⚠️",otomatis?"Waktu habis, ujian selesai":ok?"Essay berhasil dikirim":"Essay menunggu koneksi",pesan+(kosong?` ${kosong} soal essay belum diisi.`:""),false,ok?ringkasan():null);
   }
   // Draft essay disimpan di localStorage; tidak ada write Firestore saat mengetik.
   let essayDraft={};
