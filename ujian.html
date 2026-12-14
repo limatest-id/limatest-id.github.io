@@ -234,7 +234,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
       <p class="sub" style="background:var(--butter-s);border:1px solid #EFDDA0;border-radius:10px;padding:10px 12px;color:#5C4A10;margin:6px 0 4px" id="essNote">Tulis jawaban di lembar kertas. Tetap di halaman ini sampai selesai.</p>
       <div id="essay2"></div>
     </div>
-    <button class="btn" id="selesaiEssay">Saya sudah selesai essay</button>
+    <button class="btn" id="selesaiEssay">Kirim Essay</button>
    </div>
   </div>
 </div>
@@ -647,7 +647,7 @@ function mediaHtml(list){
     if(P?.perangkat!==dev){try{await pRef.update({perangkat:dev,terakhir:FV.serverTimestamp()});P.perangkat=dev;}catch(e){}}
     aturNav(null);$("pre").hidden=true;$("vUjian").hidden=false;sapa10=false;document.body.classList.add("fokus");$("uMapel").textContent=S.mapel;$("uMp").innerHTML=LT.chipMapel(S.mapel,true);$("bEss").hidden=!soal?.essay?.length;
     history.pushState({u:1},"");aktif=true;lastV=sekarang();cekJaringan();
-    $("uMapel").textContent=namaUjian(S);$("essNote").textContent=isUH()?"Ketik jawaban di kotak bawah tiap soal. Jawaban tersimpan otomatis.":"Tulis jawaban di lembar kertas. Tetap di halaman ini sampai selesai.";
+    $("uMapel").textContent=namaUjian(S);$("essNote").textContent=isUH()?"Jawaban tersimpan di HP. Periksa kembali, lalu tekan Kirim Essay jika sudah yakin.":"Tulis jawaban di lembar kertas. Tetap di halaman ini sampai selesai.";
     $("ovEssNote").textContent=isUH()?"Essay dijawab setelah jawaban PG dikirim.":"Tulis jawabannya di lembar jawaban kertas.";
     if(P?.status==="essay"||!order.length)masukEssay();else{tahap="pg";$("tahapPG").hidden=false;$("tahapEssay").hidden=true;render();}
     clearInterval(tick);tick=setInterval(waktu,1000);waktu();
@@ -773,34 +773,57 @@ function mediaHtml(list){
       if(!ok)LT.toast("Internet putus. Jawaban PG tersimpan di HP dan terkirim otomatis saat tersambung.","gagal");
       return masukEssay();
     }
-    if(tahap==="essay"&&isUH())await tungguServer(simpanSemuaEssay());
+    if(tahap==="essay"&&isUH()){await selesaiAkhir(otomatis);return;}
     aktif=false;
     clearTimeout(syncT);syncT=null;kotor=0;
     let ok=true;try{ok=await tungguServer(pRef.update({...(tahap==="pg"?{jawaban:{...jaw},ragu:[...ragu]}:{}),status:"selesai",kirim:ts,terakhir:ts}).then(hapusLokal));}catch(e){}
     keluarUjian();info("✅",otomatis?"Waktu habis, ujian selesai":"Selesai! Kerja bagus",(ok?"Jawabanmu sudah tersimpan. ":"")+(soal?.essay?.length?(isUH()?"":"Kumpulkan lembar essay ke pengawas. "):"")+(isUH()&&soal?.essay?.length?"Nilai muncul setelah guru memeriksa essay.":"Nilai muncul setelah guru menutup sesi.")+(ok?"":CATATAN_PUTUS),false,ringkasan());
   }
-  async function selesaiAkhir(){
-    if(!aktif)return;if(isUH())await tungguServer(simpanSemuaEssay());aktif=false;
-    let ok=true;try{ok=await tungguServer(pRef.update({status:"selesai",kirim:FV.serverTimestamp(),terakhir:FV.serverTimestamp()}));}catch(e){}
-    keluarUjian();info("✅","Selesai! Kerja bagus",(ok?"Jawabanmu sudah tersimpan. ":"")+(isUH()?"Nilai muncul setelah guru memeriksa jawaban essay.":"Kumpulkan lembar essay ke pengawas. Nilai PG muncul setelah guru menutup sesi.")+(ok?"":CATATAN_PUTUS),false,ringkasan());
+  async function selesaiAkhir(otomatis=false){
+    if(!aktif)return;
+    const tombol=$("selesaiEssay");if(tombol)tombol.disabled=true;
+    // Ambil isi textarea terbaru, simpan ke HP, lalu kirim satu kali saat siswa menekan tombol.
+    const draft={...(essayDraft||{})};
+    for(const t of $("essay2").querySelectorAll("textarea[data-e]")){draft[t.dataset.e]=t.value.slice(0,5000);}
+    essayDraft=draft;simpanEssayLokal();
+    const kosong=(soal?.essay||[]).filter((_,i)=>!String(draft[i]||"").trim()).length;
+    const payload={jawabanEssay:{...draft},status:"selesai",kirim:FV.serverTimestamp(),terakhir:FV.serverTimestamp()};
+    const kirimServer=pRef.update(payload);
+    // Hapus salinan lokal hanya setelah server mengonfirmasi write berhasil.
+    kirimServer.then(()=>hapusEssayLokal()).catch(()=>{});
+    let ok=false;
+    try{ok=await Promise.race([kirimServer.then(()=>true,()=>false),new Promise(r=>setTimeout(()=>r(false),7000))]);}catch(e){}
+    aktif=false;keluarUjian();
+    const pesan=ok?
+      "Jawaban essay sudah diterima server. Nilai muncul setelah guru menilai." :
+      "Jawaban essay masih tersimpan di HP dan menunggu koneksi untuk dikirim. Jangan hapus data aplikasi atau berpindah perangkat. " + CATATAN_PUTUS;
+    info("✅",otomatis?"Waktu habis, ujian selesai":"Essay berhasil dikirim",pesan+(kosong?` ${kosong} soal essay belum diisi.`:""),false,ringkasan());
   }
+  // Draft essay disimpan di localStorage; tidak ada write Firestore saat mengetik.
+  let essayDraft={};
+  const kunciEssayLokal=()=>"limatest_essay_"+(S?.id||"")+"_"+(user?.uid||"");
+  const simpanEssayLokal=()=>{try{localStorage.setItem(kunciEssayLokal(),JSON.stringify({jawaban:essayDraft,t:sekarang()}));return true;}catch(e){return false;}};
+  const hapusEssayLokal=()=>{try{localStorage.removeItem(kunciEssayLokal());}catch(e){}};
   async function masukEssay(){
     tahap="essay";$("tahapPG").hidden=true;$("tahapEssay").hidden=false;$("bGrid").hidden=true;$("bEss").hidden=true;
     $("uProg").textContent=(order.length?"PG terkirim · ":"")+"tahap essay";$("progFill").style.width="100%";scrollTo(0,0);
-    const je=P?.jawabanEssay||{};
+    essayDraft={...(P?.jawabanEssay||{})};
+    try{const lokal=JSON.parse(localStorage.getItem(kunciEssayLokal())||"null");if(lokal?.jawaban)essayDraft={...essayDraft,...lokal.jawaban};}catch(e){}
     let h="";for(const [i,s] of (soal.essay||[]).entries())h+=`<div class="ess"><b>${i+1}.</b> ${esc(s.q)}${await gambar(s.img)}${mediaHtml(s.media)}`+
-      (isUH()?`<textarea data-e="${i}" placeholder="Ketik jawaban nomor ${i+1}…" spellcheck="false">${esc(je[i]||"")}</textarea><div class="sv" id="sv${i}"></div>`:"")+`</div>`;
+      (isUH()?`<textarea data-e="${i}" placeholder="Ketik jawaban nomor ${i+1}…" spellcheck="false">${esc(essayDraft[i]||"")}</textarea><div class="sv" id="sv${i}">Tersimpan di HP</div>`:"")+`</div>`;
     $("essay2").innerHTML=h;LT.rumus($("essay2"));
   }
-  // jawaban essay UH: disimpan otomatis 1,2 detik setelah berhenti mengetik
-  const essTimer={};
-  const simpanEssay=async i=>{const t=$("essay2").querySelector(`textarea[data-e="${i}"]`);if(!t)return;clearTimeout(essTimer[i]);delete essTimer[i];
-    try{await pRef.update({["jawabanEssay."+i]:t.value.slice(0,5000),terakhir:FV.serverTimestamp()});$("sv"+i).textContent="Tersimpan "+jam(sekarang());}catch(e){$("sv"+i).textContent="Belum tersimpan, coba lagi saat sinyal ada";}};
-  $("essay2").addEventListener("focusout",e=>{const i=e.target.dataset?.e;if(i!=null&&essTimer[i])simpanEssay(i);});
-  $("essay2").addEventListener("input",e=>{const i=e.target.dataset?.e;if(i==null||!aktif)return;$("sv"+i).textContent="Menyimpan…";clearTimeout(essTimer[i]);essTimer[i]=setTimeout(()=>simpanEssay(i),20000);});
-  const simpanSemuaEssay=()=>Promise.all([...$("essay2").querySelectorAll("textarea[data-e]")].map(t=>simpanEssay(t.dataset.e)));
-  $("selesaiEssay").onclick=async e=>{
-    if(await LT.konfirmasi("Selesai mengerjakan essay?","Ujian ditutup dan kamu tidak bisa kembali ke halaman ini.","Ya, selesai"))selesaiAkhir();
+  $("essay2").addEventListener("input",e=>{
+    const t=e.target;if(t.dataset?.e==null||!aktif)return;
+    essayDraft[t.dataset.e]=t.value.slice(0,5000);
+    const aman=simpanEssayLokal();
+    $("sv"+t.dataset.e).textContent=aman?"Tersimpan di HP":"Gagal menyimpan di HP — segera lapor pengawas";
+  });
+  $("selesaiEssay").onclick=async()=>{
+    if(!aktif)return;
+    const kosong=[...$("essay2").querySelectorAll("textarea[data-e]")].filter(t=>!t.value.trim()).length;
+    const pesan="Jawaban essay akan dikirim ke server dan tidak bisa diubah lagi."+(kosong?` ${kosong} soal masih kosong.`:"");
+    if(await LT.konfirmasi("Kirim jawaban essay?",pesan,"Kirim Essay"))selesaiAkhir(false);
   };
   function keluarUjian(){document.body.classList.remove("fokus");clearInterval(tick);{const e=$("putus");if(e)e.hidden=true;}try{APP?.siagaUjian?.(false);APP?.lepas();APP?.aman(false);}catch(e){}cekT.forEach(clearTimeout);cekT=[];clearInterval(cekHitung);$("ovCek").hidden=true;$("wmUjian").hidden=true;try{wake?.release();}catch(e){}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});document.querySelectorAll(".ov").forEach(o=>o.hidden=true);}
 
