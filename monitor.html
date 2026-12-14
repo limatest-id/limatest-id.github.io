@@ -160,9 +160,22 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       const sd=await sesiRef.get();if(!sd.exists){$("gateMsg").textContent="Sesi tidak ditemukan.";return;}
       S=sd.data();
       if(me.peran!=="admin"&&S.dibuatOleh!==uidAkun)throw new Error("Hanya guru pembuat sesi yang dapat mengelola ujian ini.");
-      const snapKunci=(await sesiRef.collection("rahasia").doc("kunci").get()).data()||{};
-      kunciPG=Array.isArray(snapKunci.kunci)?snapKunci.kunci:[];
-      kataE=(snapKunci.kataEssay||[]).map(t=>String(t??"").split(/[;,]/).map(x=>x.trim()).filter(Boolean));
+      let snapKunci=await sesiRef.collection("rahasia").doc("kunci").get();
+      // Migrasi satu kali untuk sesi lama yang belum memiliki snapshot kunci.
+      if(!snapKunci.exists&&S.bankSoal){
+        const lama=await db.collection("kunciJawaban").doc(S.bankSoal).get();
+        if(lama.exists){
+          const dataLama=lama.data()||{};
+          await sesiRef.collection("rahasia").doc("kunci").set({
+            kunci:dataLama.kunci||[],kataEssay:dataLama.kataEssay||[],
+            migrasiDariBankLama:true,dibuat:FV.serverTimestamp()
+          });
+          snapKunci=await sesiRef.collection("rahasia").doc("kunci").get();
+        }
+      }
+      const dataKunci=snapKunci.exists?snapKunci.data()||{}:{};
+      kunciPG=Array.isArray(dataKunci.kunci)?dataKunci.kunci:[];
+      kataE=(dataKunci.kataEssay||[]).map(t=>String(t??"").split(/[;,]/).map(x=>x.trim()).filter(Boolean));
       $("judul").textContent=`${S.jenis==="UH"?(S.judul||"Ulangan Harian")+" · ":""}${S.mapel} · Kelas ${S.jenjang}`;
       UHE=S.jenis==="UH"&&S.jumlahEssay>0;
       const jm=S.jadwalMulai?.toDate(),js=S.jadwalSelesai?.toDate();
