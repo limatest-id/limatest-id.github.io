@@ -156,12 +156,12 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     let pilih=bankTerpilih();
     const utama=pilih[0]||null;
     $("bankList").querySelectorAll("input[data-bank]").forEach(el=>{
-      const b=banks.find(x=>x.id===el.value),cocok=!utama||(b.mapel===utama.mapel&&String(b.jenjang)===String(utama.jenjang));
+      const b=banks.find(x=>x.id===el.value),cocok=!utama||(b.mapel===utama.mapel&&String(b.jenjang)===String(utama.jenjang)&&(b.jenis||"PTS")===(utama.jenis||"PTS"));
       el.disabled=!cocok;if(!cocok)el.checked=false;
     });
     pilih=bankTerpilih();
     const t=totalBank(pilih),mode=$("modeSoal").value;
-    $("bankInfo").textContent=pilih.length?pilih.length+" bank dipilih · "+utama.mapel+", kelas "+utama.jenjang+" · tersedia "+t.pg+" PG"+(mode==="PG_ESSAY"?" dan "+t.essay+" esai":"")+". Paket tiap siswa diacak tanpa pengulangan soal dalam paket.":"Pilih minimal satu bank soal.";
+    $("bankInfo").textContent=pilih.length?pilih.length+" bank dipilih · "+utama.mapel+", kelas "+utama.jenjang+", "+(utama.jenis||"PTS")+" · tersedia "+t.pg+" PG"+(mode==="PG_ESSAY"?" dan "+t.essay+" esai":"")+". Paket tiap siswa diacak tanpa pengulangan soal dalam paket.":"Pilih minimal satu bank soal.";
     $("jumlahPG").max=t.pg||1;if(+$("jumlahPG").value>t.pg)$("jumlahPG").value=t.pg||1;
     $("jumlahEssay").max=t.essay||1;if(+$("jumlahEssay").value>t.essay)$("jumlahEssay").value=t.essay||1;
     $("essayCountBox").hidden=mode!=="PG_ESSAY";$("buat").disabled=!pilih.length;gambarKelas();
@@ -202,7 +202,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     const gabung=new Map();snaps.forEach(s=>s.forEach(d=>gabung.set(d.id,d)));
     banks=[...gabung.values()].map(d=>({id:d.id,...d.data()})).filter(x=>!x.arsip);
     banks.sort((a,b)=>(b.dibuat?.toMillis?.()||0)-(a.dibuat?.toMillis?.()||0));
-    $("bankList").innerHTML=banks.length?banks.map((b,i)=>'<label><input type="checkbox" data-bank value="'+esc(b.id)+'" '+(i===0?"checked":"")+'><span><b>'+esc(b.jenis==="UH"?(b.judul||"UH")+" · ":"")+esc(b.mapel)+' · Kelas '+esc(b.jenjang)+'</b><small>'+esc(b.periode)+' · '+(b.jumlahPG||b.pg?.length||0)+' PG · '+(b.jumlahEssay||b.essay?.length||0)+' esai</small></span></label>').join(""):'<p class="sub">Belum ada bank soal - unggah dulu di halaman Bank soal.</p>';
+    $("bankList").innerHTML=banks.length?banks.map((b,i)=>'<label><input type="checkbox" data-bank value="'+esc(b.id)+'" '+(i===0?"checked":"")+'><span><b>'+esc(b.judul||("Bank "+(i+1)))+' · '+esc(b.mapel)+' · Kelas '+esc(b.jenjang)+'</b><small>'+(b.jenis||"PTS")+' · '+esc(b.periode)+' · '+(b.jumlahPG||b.pg?.length||0)+' PG · '+(b.jumlahEssay||b.essay?.length||0)+' esai</small></span></label>').join(""):'<p class="sub">Belum ada bank soal - unggah dulu di halaman Bank soal.</p>';
     $("buat").disabled=!banks.length;perbaruiBank();
   }
   function gambarKelas(){
@@ -229,7 +229,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     const modeSoal=$("modeSoal").value,jumlahPG=+$("jumlahPG").value,jumlahEssay=modeSoal==="PG_ESSAY"?+$("jumlahEssay").value:0;
     const batas=+$("batas").value,tgl=$("tgl").value,banyak=$("banyak").checked,tgl2=banyak?$("tgl2").value:$("tgl").value,a=$("jm").value,z=$("js").value,waktuKerja=Math.max(0,Math.round(+$("wk").value||0));
     if(!sumber.length){$("buatMsg").textContent="Pilih minimal satu bank soal.";return;}
-    if(sumber.some(x=>x.mapel!==b.mapel||String(x.jenjang)!==String(b.jenjang))){$("buatMsg").textContent="Semua bank harus berasal dari mata pelajaran dan jenjang yang sama.";return;}
+    if(sumber.some(x=>x.mapel!==b.mapel||String(x.jenjang)!==String(b.jenjang)||(x.jenis||"PTS")!==(b.jenis||"PTS"))){$("buatMsg").textContent="Semua bank harus memiliki mata pelajaran, jenjang, dan jenis ujian yang sama.";return;}
     if(!Number.isInteger(jumlahPG)||jumlahPG<1){$("buatMsg").textContent="Jumlah PG per siswa minimal 1.";return;}
     const tersedia=totalBank(sumber);
     if(jumlahPG>tersedia.pg){$("buatMsg").textContent="Jumlah PG per siswa melebihi stok ("+tersedia.pg+").";return;}
