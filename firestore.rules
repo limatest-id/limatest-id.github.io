@@ -72,6 +72,7 @@ service cloud.firestore {
         && exists(grantPath)
         && get(grantPath).data.guruUid == uidSaya()
         && get(grantPath).data.periodeId == periodeId
+        && get(grantPath).data.get('mapelKelas', {}).keys().hasAny([mapel])
         && get(grantPath).data.get('mapelKelas', {}).get(mapel, []).hasAll(kelas));
     }
 
@@ -155,6 +156,7 @@ service cloud.firestore {
       return admin()
         || b.get('pembuat', '') == uidSaya()
         || b.get('kolaborator', []).hasAny([uidSaya()])
+        || profil().get('mapel', []).hasAny([b.get('mapel', '')])
         || guruDitugaskan(b.get('mapel', ''), []);
     }
     function bolehUbahBank(b) {
