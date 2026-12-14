@@ -286,7 +286,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       const n=(paketPeserta.get(uid)?.urutanEssay||soalE.map((_,i)=>i)).length;
       return Array.from({length:n},(_,i)=>i).every(i=>p.skorEssay?.[i]!=null);
     }).length;
-    $("essInfo").textContent=`${lengkap} dari ${ps.length} peserta sudah dinilai lengkap. Nilai akhir menggabungkan PG 80% dan essay 20%; skor essay dinormalisasi terhadap jumlah soal dalam paket masing-masing siswa. Kecocokan parsial bernilai 0,35 dari konsep penuh dan hanya diberikan jika sedikitnya dua unsur konsep terdeteksi dalam jawaban yang cukup kontekstual. Panjang jawaban tidak menambah nilai. Jawaban tanpa konsep yang terdeteksi tidak diberi skor otomatis dan harus diperiksa guru.`;
+    $("essInfo").textContent=`${lengkap} dari ${ps.length} peserta sudah dinilai lengkap. Nilai akhir menggabungkan PG 80% dan essay 20%; skor essay dinormalisasi terhadap jumlah soal dalam paket masing-masing siswa. Kecocokan parsial bernilai 0,7 dari konsep penuh dan hanya diberikan jika sedikitnya dua unsur konsep terdeteksi dalam jawaban yang cukup kontekstual. Panjang jawaban tidak menambah nilai. Jawaban tanpa konsep yang terdeteksi tidak diberi skor otomatis dan harus diperiksa guru.`;
   }
   function gambarEssay(){
     const fk=$("fKelas").value,q=$("cari").value.trim().toLowerCase();
