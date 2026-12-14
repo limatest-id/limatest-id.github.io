@@ -297,7 +297,14 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       const acak=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
       const paketSiswa=[];
       for(const uid of daftarSiswa.keys()){
-        const urutanPG=acak(poolPG.map((_,i)=>i)).slice(0,jumlahPG);
+        const pilihPG=acak(poolPG.map((_,i)=>i)).slice(0,jumlahPG),grupWacana=new Map(),satuanPG=[];
+        pilihPG.forEach(i=>{
+          const w=poolPG[i].w;
+          if(w==null)satuanPG.push([i]);
+          else{const k=String(w);if(!grupWacana.has(k))grupWacana.set(k,[]);grupWacana.get(k).push(i);}
+        });
+        // Soal dari stimulus yang sama tetap berurutan dan berkelompok; kelompoknya tetap diacak.
+        const urutanPG=acak([...satuanPG,...[...grupWacana.values()].map(a=>a.sort((x,y)=>x-y)]).flat();
         const urutanEssay=acak(poolEssay.map((_,i)=>i)).slice(0,jumlahEssay);
         const petaWacana=new Map(),wacanaSiswa=[];
         const pgSiswa=urutanPG.map(poolI=>{
