@@ -131,6 +131,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     <div class="pilih"><label class="f">Kelas peserta</label><button type="button" class="btn ghost sm" id="semua">Pilih semua</button><button type="button" class="btn ghost sm" id="kosongkan">Kosongkan</button></div>
     <div class="kelas" id="kelas"></div>
     <p class="sub" id="agamaNote" style="margin:8px 0 0"></p>
+    <p class="sub" style="font-size:.75rem;margin:5px 0 0">Paket soal individu dibuat berdasarkan akun siswa aktif pada kelas terpilih saat sesi disimpan. Pastikan data peserta sudah final.</p>
     <button class="btn" id="buat" type="button">Simpan jadwal</button>
     <p class="sub" id="buatMsg" role="status" style="margin:10px 0 0;text-align:center"></p>
   </div>
@@ -190,11 +191,14 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     // kolaborator, atau bank pada mapel yang diampu.
     let snaps;
     if(me.peran==="admin")snaps=[await db.collection("bankSoal").orderBy("dibuat","desc").limit(100).get()];
-    else snaps=await Promise.all([
-      db.collection("bankSoal").where("pembuat","==",uidSaya).get(),
-      db.collection("bankSoal").where("kolaborator","array-contains",uidSaya).get(),
-      ...(me.mapel?.length?[db.collection("bankSoal").where("mapel","in",me.mapel.slice(0,30)).get()]:[])
-    ]);
+    else {
+      const mapelAktif=Object.keys(kelasDiampu);
+      snaps=await Promise.all([
+        db.collection("bankSoal").where("pembuat","==",uidSaya).get(),
+        db.collection("bankSoal").where("kolaborator","array-contains",uidSaya).get(),
+        ...(mapelAktif.length?[db.collection("bankSoal").where("mapel","in",mapelAktif.slice(0,30)).get()]:[])
+      ]);
+    }
     const gabung=new Map();snaps.forEach(s=>s.forEach(d=>gabung.set(d.id,d)));
     banks=[...gabung.values()].map(d=>({id:d.id,...d.data()})).filter(x=>!x.arsip);
     banks.sort((a,b)=>(b.dibuat?.toMillis?.()||0)-(a.dibuat?.toMillis?.()||0));
