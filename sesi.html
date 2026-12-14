@@ -248,13 +248,21 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       const ref=refSesi=db.collection("sesi").doc(),poolPG=[],poolEssay=[],poolWacana=[],poolKunci=[],poolKataEssay=[],paketDocs=[];
       for(let bi=0;bi<sumber.length;bi++){
         const pilihan=sumber[bi],bankRef=db.collection("bankSoal").doc(pilihan.id);
-        const [bankSnap,kSnap,gSnap]=await Promise.all([bankRef.get(),db.collection("kunciJawaban").doc(pilihan.id).get(),bankRef.collection("gambar").get()]);
+        const [bankSnap,kSnap]=await Promise.all([bankRef.get(),db.collection("kunciJawaban").doc(pilihan.id).get()]);
         if(!bankSnap.exists||!kSnap.exists)throw new Error("Bank atau kunci "+(pilihan.judul||pilihan.mapel)+" tidak ditemukan.");
         const src=bankSnap.data(),keys=kSnap.data()||{};
         if(src.arsip||src.mapel!==b.mapel||String(src.jenjang)!==String(b.jenjang))throw new Error("Bank berubah atau tidak sesuai mapel/jenjang. Muat ulang halaman.");
         if(!Array.isArray(src.pg)||!Array.isArray(keys.kunci)||keys.kunci.length!==src.pg.length||keys.kunci.some(x=>!Number.isInteger(x)))throw new Error("Kunci PG bank "+(bi+1)+" tidak lengkap. Periksa bank soal.");
-        const imageMap=new Map();
-        gSnap.docs.forEach(d=>{const nid="im_"+bi+"_"+d.id;imageMap.set(d.id,nid);paketDocs.push([nid,d.data()]);});
+        // Salin hanya gambar yang benar-benar dirujuk soal, bukan seluruh arsip gambar bank.
+        const referensiGambar=new Set(),catatReferensi=a=>(a||[]).forEach(id=>referensiGambar.add(id));
+        (src.wacana||[]).forEach(w=>catatReferensi(w.img));
+        (src.pg||[]).forEach(q=>{catatReferensi(q.img);(q.opsi||[]).forEach(o=>catatReferensi(o.img));});
+        if(modeSoal==="PG_ESSAY")(src.essay||[]).forEach(q=>catatReferensi(q.img));
+        const imageMap=new Map(),idsGambar=[...referensiGambar];
+        for(let gi=0;gi<idsGambar.length;gi+=30){
+          const gSnap=await bankRef.collection("gambar").where(firebase.firestore.FieldPath.documentId(),"in",idsGambar.slice(gi,gi+30)).get();
+          gSnap.docs.forEach(d=>{const nid="im_"+bi+"_"+d.id;imageMap.set(d.id,nid);paketDocs.push([nid,d.data()]);});
+        }
         const imgIds=a=>(a||[]).map(id=>{const nid=imageMap.get(id);if(!nid)throw new Error("Gambar "+id+" pada bank "+(bi+1)+" tidak ditemukan.");return nid;});
         const wOffset=poolWacana.length;
         (src.wacana||[]).forEach(w=>poolWacana.push({...w,img:imgIds(w.img)}));
