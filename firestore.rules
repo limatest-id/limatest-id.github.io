@@ -206,7 +206,8 @@ service cloud.firestore {
       // mengedit bank yang dapat membaca kunci jawabannya.
       allow read: if guru()
         && exists(/databases/$(database)/documents/bankSoal/$(id))
-        && bolehUbahBank(get(/databases/$(database)/documents/bankSoal/$(id)).data);
+        && (bolehUbahBank(get(/databases/$(database)/documents/bankSoal/$(id)).data)
+          || guruDitugaskan(get(/databases/$(database)/documents/bankSoal/$(id)).data.get('mapel', ''), []));
       // getAfter() mendukung pembuatan bank dan kunci dalam satu batch.
       allow create, update: if guru()
         && existsAfter(/databases/$(database)/documents/bankSoal/$(id))
