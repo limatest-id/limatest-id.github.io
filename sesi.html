@@ -453,7 +453,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     if(k==="selesai")m.push(r.arsip?["buka","Keluarkan dari arsip"]:["arsip","Arsipkan"]);
     if(k!=="berjalan")m.push(["hapus","Hapus"]);
     return `<div class="s"><div class="kp1">${LT.chipMapel(r.mapel,true)}<div class="tx"><b>${r.jenis==="UH"?esc(r.judul||"UH")+" · ":""}${esc(r.mapel)}</b>
-        <small>${rentang(r)} · ${r.jumlahPG} PG · batas ${r.batasPelanggaran}${r.waktuKerja?" · "+r.waktuKerja+" menit/anak":""}${r.agama?" · peserta didik "+esc(r.agama):""}</small></div><span class="st ${k}">${${r.gagalMenyiapkan?"gagal disiapkan":NAMA[k]}</span></div>
+        <small>${rentang(r)} · ${r.jumlahPG} PG · batas ${r.batasPelanggaran}${r.waktuKerja?" · "+r.waktuKerja+" menit/anak":""}${r.agama?" · peserta didik "+esc(r.agama):""}</small></div><span class="st ${k}">${r.gagalMenyiapkan?"gagal disiapkan":NAMA[k]}</span></div>
       <div class="kls">${LT.kelasRingkas(r.kelas).map(x=>`<span>${esc(x)}</span>`).join("")}</div>
       <div class="acts">
         ${k!=="selesai"?`<button type="button" class="tok" data-salin="${esc(tokens[r.id]||"")}" title="Ketuk untuk menyalin token">${esc(tokens[r.id]||"······")}</button>${waToken(r)}`:""}
