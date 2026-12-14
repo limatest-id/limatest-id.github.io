@@ -306,62 +306,53 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       // sekitar 25% paket dan maksimal dua kelompok bacaan; jika stok mandiri
       // tidak cukup, batas stimulus dilonggarkan hanya sebanyak yang diperlukan.
       const ambilBerstrata=(pool,jumlah,batasiWacana=false)=>{
-        const terpilih=new Set(),jumlahPerWacana=new Map(),kelompokWacana=new Set();let totalWacanaTerpilih=0;
-        const mandiri=pool.filter(q=>q.w==null).length;
-        const maxWacana=batasiWacana?Math.max(Math.floor(jumlah*.25),jumlah-mandiri):0;
-        const ukuranWacana=new Map();
-        pool.forEach(q=>{if(q.w!=null){const k=String(q.w);ukuranWacana.set(k,(ukuranWacana.get(k)||0)+1);}});
-        const jumlahKelompokTersedia=ukuranWacana.size;
-        let maxKelompok=batasiWacana?Math.min(2,maxWacana,jumlahKelompokTersedia):0;
-        let maxPerKelompok=maxKelompok?Math.ceil(maxWacana/maxKelompok):0;
-        // Tambah kelompok bacaan hanya jika stok soal mandiri + dua kelompok
-        // terbesar tidak cukup untuk memenuhi jumlah yang diminta guru.
-        const kapasitasWacana=()=>[...ukuranWacana.values()].sort((a,b)=>b-a).slice(0,maxKelompok).reduce((n,x)=>n+Math.min(x,maxPerKelompok),0);
-        while(batasiWacana&&mandiri+kapasitasWacana()<jumlah){
-          if(maxKelompok<jumlahKelompokTersedia){maxKelompok++;maxPerKelompok=Math.ceil(maxWacana/maxKelompok);}
-          else if(maxPerKelompok<maxWacana)maxPerKelompok++;
-          else break;
-        }
-        const ambil=(daftar,banyak,harusWacana)=>{
-          const kandidat=acak(daftar.filter(i=>!terpilih.has(i)&&((pool[i].w!=null)===harusWacana)));
-          if(harusWacana)kandidat.sort((a,b)=>(ukuranWacana.get(String(pool[b].w))||0)-(ukuranWacana.get(String(pool[a].w))||0));
-          let n=0;
-          for(const i of kandidat){
-            if(n>=banyak)break;
-            const w=pool[i].w;
-            if(w!=null){
-              if(totalWacanaTerpilih>=maxWacana)continue;
-              const key=String(w),sudah=jumlahPerWacana.get(key)||0;
-              if(!kelompokWacana.has(key)&&kelompokWacana.size>=maxKelompok)continue;
-              if(sudah>=maxPerKelompok)continue;
-              kelompokWacana.add(key);jumlahPerWacana.set(key,sudah+1);totalWacanaTerpilih++;
-            }
-            terpilih.add(i);n++;
-          }
-          return n;
-        };
-        const kuota=kuotaKesulitan(jumlah);
+        // Ambil kuota kesulitan lebih dulu; jika satu kategori kurang stok,
+        // kekurangannya diisi dari soal lain agar jumlah paket tetap tepat.
+        const terpilih=new Set(),kuota=kuotaKesulitan(jumlah);
         for(const level of ["mudah","sedang","hots"]){
-          const daftar=pool.map((q,i)=>tingkat(q)===level?i:-1).filter(i=>i>=0),target=kuota[level]||0;
-          const targetW=batasiWacana?Math.min(Math.round(target*.25),Math.max(0,maxWacana-[...terpilih].filter(i=>pool[i].w!=null).length)):0;
-          const targetMandiri=target-targetW;
-          let dapat=ambil(daftar,targetMandiri,false);
-          dapat+=ambil(daftar,targetW,true);
-          if(dapat<target){
-            const kurang=target-dapat;
-            const tambah=ambil(daftar,kurang,false);
-            if(dapat+tambah<target)ambil(daftar,target-dapat-tambah,true);
+          const daftar=acak(pool.map((q,i)=>tingkat(q)===level?i:-1).filter(i=>i>=0));
+          daftar.slice(0,kuota[level]||0).forEach(i=>terpilih.add(i));
+        }
+        if(terpilih.size<jumlah){
+          const sisa=acak(pool.map((q,i)=>i).filter(i=>!terpilih.has(i)));
+          sisa.slice(0,jumlah-terpilih.size).forEach(i=>terpilih.add(i));
+        }
+        if(terpilih.size!==jumlah)throw new Error("Stok soal tidak cukup untuk membentuk paket.");
+        if(!batasiWacana)return [...terpilih];
+
+        const jumlahMandiri=pool.filter(q=>q.w==null).length;
+        const batasWacana=Math.max(Math.floor(jumlah*.25),jumlah-jumlahMandiri);
+        const ganti=(lama,calon)=>{
+          const levelLama=tingkat(pool[lama]);
+          const sama=calon.filter(i=>tingkat(pool[i])===levelLama);
+          const baru=acak(sama.length?sama:calon)[0];
+          if(baru==null)return false;
+          terpilih.delete(lama);terpilih.add(baru);return true;
+        };
+        // Batasi jumlah soal yang memerlukan bacaan. Bila soal mandiri tidak
+        // cukup, batas otomatis longgar hanya agar jumlah soal tetap terpenuhi.
+        let wTerpilih=[...terpilih].filter(i=>pool[i].w!=null);
+        let lebih=wTerpilih.length-batasWacana;
+        if(lebih>0){
+          const mandiriSisa=acak(pool.map((q,i)=>i).filter(i=>!terpilih.has(i)&&pool[i].w==null));
+          for(const lama of acak(wTerpilih)){
+            if(lebih<=0)break;
+            if(ganti(lama,mandiriSisa)){mandiriSisa.splice(mandiriSisa.findIndex(i=>terpilih.has(i)),1);lebih--;}
           }
         }
-        if(terpilih.size<jumlah){
-          const sisa=pool.map((q,i)=>i).filter(i=>!terpilih.has(i)&&pool[i].w==null);
-          ambil(sisa,jumlah-terpilih.size,false);
+        // Usahakan maksimal dua bacaan. Kelompok terbesar diprioritaskan;
+        // jika stok pada dua kelompok itu tidak cukup, kelompok tambahan
+        // dipakai seperlunya agar jumlah paket tidak berkurang.
+        const ukuran=new Map();
+        pool.forEach(q=>{if(q.w!=null){const k=String(q.w);ukuran.set(k,(ukuran.get(k)||0)+1);}});
+        const utama=new Set([...ukuran.entries()].sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]));
+        wTerpilih=[...terpilih].filter(i=>pool[i].w!=null);
+        for(const lama of acak(wTerpilih)){
+          if(utama.has(String(pool[lama].w)))continue;
+          const wacanaUtama=pool.map((q,i)=>i).filter(i=>!terpilih.has(i)&&pool[i].w!=null&&utama.has(String(pool[i].w)));
+          const mandiriSisa=pool.map((q,i)=>i).filter(i=>!terpilih.has(i)&&pool[i].w==null);
+          if(!ganti(lama,wacanaUtama))ganti(lama,mandiriSisa);
         }
-        if(terpilih.size<jumlah){
-          const sisa=pool.map((q,i)=>i).filter(i=>!terpilih.has(i)&&pool[i].w!=null);
-          ambil(sisa,jumlah-terpilih.size,true);
-        }
-        if(terpilih.size<jumlah)throw new Error("Stok soal tidak cukup untuk membentuk paket berstrata.");
         return [...terpilih];
       };
       const paketSiswa=[];
