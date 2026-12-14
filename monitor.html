@@ -169,7 +169,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       dengarHadir();
       sesiRef.onSnapshot(d=>{S=d.data();
         $("nilai").textContent=UHE?(S.dinilai?"Hitung ulang PG & esai (belum terbit)":"Tutup sesi, hitung PG & esai"):(S.dinilai?"Nilai ulang":"Nilai & tutup sesi");
-        $("terbit").hidden=!UHE;$("buka").hidden=!S.dinilai||(UHE&&!!S.terbit);$("buka").disabled=!!S.nilaiTerbuka;
+        $("terbit").hidden=!UHE||!S.dinilai;$("buka").hidden=!S.dinilai||(UHE&&!!S.terbit);$("buka").disabled=!!S.nilaiTerbuka;
         $("buka").textContent=S.nilaiTerbuka?"✓ Nilai PG sudah terlihat peserta didik":UHE?"Tampilkan nilai PG dulu (essay menyusul)":"Tampilkan nilai ke peserta didik (hanya pilihan ganda)";$("terbit").textContent=S.terbit?"Terbitkan ulang nilai":"Terbitkan nilai ke peserta didik";
         if(UHE&&document.activeElement!==$("maksE"))$("maksE").value=S.maksEssay||10;});
       if(UHE){$("essCard").hidden=false;
@@ -378,6 +378,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     hitung(!UHE,$("nilai"),UHE);
   };
   $("terbit").onclick=async()=>{
+    if(!S?.dinilai){LT.toast("Tutup sesi dan hitung PG & esai terlebih dahulu.","gagal");return;}
     if(!await LT.konfirmasi("Terbitkan nilai?","Nilai akhir dihitung dari skor PG dan skor esai yang tersimpan. Esai yang belum memiliki skor akan dihitung 0. Nilai langsung terlihat di akun peserta didik.","Terbitkan"))return;
     hitung(true,$("terbit"),false);
   };
