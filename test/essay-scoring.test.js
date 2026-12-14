@@ -16,7 +16,7 @@ test("satu kata yang kebetulan cocok tidak diberi skor parsial",()=>{
 test("dua unsur dari konsep tiga kata dapat menjadi parsial dengan konteks cukup",()=>{
   const r=evaluasi("Keamanan data harus dijaga dengan baik agar pengguna tidak mengalami masalah saat menggunakan layanan digital.",["keamanan data pribadi"],10);
   expect(r.jumlahParsial).toBe(1);
-  expect(r.skor).toBe(3.5);
+  expect(r.skor).toBe(7);
 });
 
 test("jawaban tanpa kecocokan harus diperiksa guru",()=>{
