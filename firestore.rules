@@ -246,7 +246,10 @@ service cloud.firestore {
       // Salinan soal tanpa kunci; siswa hanya bisa membaca saat sesinya berjalan DAN sudah masuk dengan token benar.
       match /paket/{doc} {
         allow read: if guruAksesSesi(sid) || (siswa() && sesiBerjalanUntukSaya(sid)
-          && exists(/databases/$(database)/documents/sesi/$(sid)/peserta/$(request.auth.uid)));
+          && exists(/databases/$(database)/documents/sesi/$(sid)/peserta/$(request.auth.uid))
+          && (sesiDoc(sid).get('versiPaket', 0) < 2
+            || (exists(/databases/$(database)/documents/sesi/$(sid)/paketPeserta/$(request.auth.uid))
+              && doc in get(/databases/$(database)/documents/sesi/$(sid)/paketPeserta/$(request.auth.uid)).data.get('imgIds', []))));
         allow write: if guruAksesSesi(sid);
       }
 
@@ -260,6 +263,12 @@ service cloud.firestore {
           && sesiBerjalanUntukSaya(sid)
           && exists(/databases/$(database)/documents/sesi/$(sid)/peserta/$(uid)));
         allow write: if guruAksesSesi(sid);
+        match /soal/{doc} {
+          allow read: if guruAksesSesi(sid) || (siswa() && request.auth.uid == uid
+            && sesiBerjalanUntukSaya(sid)
+            && exists(/databases/$(database)/documents/sesi/$(sid)/peserta/$(uid)));
+          allow write: if guruAksesSesi(sid);
+        }
       }
 
       // Lembar jawaban per siswa (dibuat siswa hanya dengan token yang benar).

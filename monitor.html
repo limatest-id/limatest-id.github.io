@@ -446,7 +446,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
           const j=p.jawaban||{},paket=paketPeserta.get(uid);
           if(S.versiPaket===2&&!paket)throw new Error("Paket acak peserta "+(p.nama||uid)+" tidak ditemukan; penilaian dibatalkan.");
           const urutanPG=paket?.urutanSoal||kunci.map((_,i)=>i);
-          let benar=0;urutanPG.forEach(qi=>{if(j[qi]===kunci[qi])benar++;});
+          let benar=0;urutanPG.forEach((qi,localI)=>{const jawabanI=S.versiPaket===2?localI:qi;if(j[jawabanI]===kunci[qi])benar++;});
           const jumlahPGSiswa=urutanPG.length;
           const urutanEssay=paket?.urutanEssay||soalE.map((_,i)=>i);
           const skorEssay={...(p.skorEssay||{})},sumberEssay={...(p.sumberSkorEssay||{})},perubahan={};
@@ -490,14 +490,17 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const kunci=kunciPG;
     const all=baris();
     // belum dinilai: hitung nilai PG langsung dari jawaban (essay belum ikut)
-    if(!S.dinilai)all.forEach(r=>{if(!r.p)return;const paket=paketPeserta.get(r.id),urutan=paket?.urutanSoal||kunci.map((_,i)=>i);let b=0;urutan.forEach(qi=>{if(r.p.jawaban?.[qi]===kunci[qi])b++;});r.benar=b;r.nilai=urutan.length?Math.round(b/urutan.length*1000)/10:0;});
+    if(!S.dinilai)all.forEach(r=>{if(!r.p)return;const paket=paketPeserta.get(r.id),urutan=paket?.urutanSoal||kunci.map((_,i)=>i);let b=0;urutan.forEach((qi,localI)=>{const jawabanI=S.versiPaket===2?localI:qi;if(r.p.jawaban?.[jawabanI]===kunci[qi])b++;});r.benar=b;r.nilai=urutan.length?Math.round(b/urutan.length*1000)/10:0;});
     const KOLN=UHE&&S.dinilai?"Nilai":"Nilai PG";
     const ikut=all.filter(r=>r.p).sort((a,b)=>(b.nilai??-1)-(a.nilai??-1)||(a.kirim||9e15)-(b.kirim||9e15));
     const rank=new Map(ikut.map((r,i)=>[r.id,i+1]));
     const rekap=all.sort((a,b)=>a.kelas.localeCompare(b.kelas)||a.nama.localeCompare(b.nama)).map((r,i)=>({No:i+1,NISN:r.nisn,Nama:r.nama,Kelas:r.kelas,
       Status:({belum:"tidak ikut",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[r.status]||r.status,"Jumlah benar":r.benar??"",...(UHE?{"Skor essay":r.p?totalE(r.p):""}:{}),[KOLN]:r.nilai??"",Pelanggaran:r.pelanggaran,
       "Waktu kirim":r.kirim?new Date(r.kirim).toLocaleTimeString("id-ID"):"",Peringkat:rank.get(r.id)||""}));
-    const butir=kunci.map((k,qi)=>{const jw=ikut.map(r=>r.p.jawaban?.[qi]);const isi=jw.filter(v=>v!==undefined);const b=isi.filter(v=>v===k).length;
+    const butir=kunci.map((k,qi)=>{const isi=ikut.flatMap(r=>{
+      const paket=paketPeserta.get(r.id),urutan=paket?.urutanSoal||kunci.map((_,i)=>i);
+      return urutan.map((poolI,localI)=>poolI===qi?r.p.jawaban?.[S.versiPaket===2?localI:poolI]:undefined).filter(v=>v!==undefined);
+    });const b=isi.filter(v=>v===k).length;
       const row={"Soal ke-":qi+1,"Kunci":String.fromCharCode(65+k),"Menjawab":isi.length,"Benar":b,"% benar":isi.length?Math.round(b/isi.length*100):0};
       for(let o=0;o<5;o++)row["Pilih "+String.fromCharCode(65+o)]=isi.filter(v=>v===o).length;
       row.Keterangan=!isi.length?"":b/isi.length<.3?"sulit":b/isi.length>.8?"mudah":"sedang";return row;});
