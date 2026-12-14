@@ -44,7 +44,7 @@
     });
     const jumlah=penuh.filter(Boolean).length,jumlahParsial=parsial.filter(Boolean).length;
     const adaKecocokan=jumlah+jumlahParsial>0;
-    const bobotParsial=0.35;
+    const bobotParsial=0.7;
     const poin=jumlah+jumlahParsial*bobotParsial;
     const skor=(kelompok||[]).length&&adaKecocokan
       ?Math.min(maxSkor,Math.round((poin/(kelompok.length)*maxSkor)*2)/2):null;
