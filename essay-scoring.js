@@ -1,3 +1,4 @@
+/* global module */
 /* Penilaian esai berbasis konsep yang konservatif.
  * Bukan pemahaman semantik/AI: skor otomatis adalah saran, guru tetap dapat mengoreksi.
  */
