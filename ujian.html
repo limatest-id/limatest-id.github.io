@@ -623,8 +623,13 @@ function mediaHtml(list){
           };
           if(!soal.pg.length)throw new Error("Paket PG khusus akunmu kosong. Hubungi guru/pengawas.");
           paketIndividu=true;
+        }else if(Array.isArray(paket.imgIds)){
+          // Kompatibilitas paket personal format v2 sebelum pemecahan dokumen menjadi beberapa chunk.
+          const [pgSnap,essaySnap]=await Promise.all([refP.collection("soal").doc("pg").get(),refP.collection("soal").doc("essay").get()]);
+          if(!pgSnap.exists||!essaySnap.exists)throw new Error("Paket soal khusus akunmu belum lengkap. Hubungi guru/pengawas.");
+          soal={...pgSnap.data(),...essaySnap.data()};paketIndividu=true;
         }else{
-          // Kompatibilitas sesi format v2 yang dibuat sebelum paket siswa dipisah dari bank soal.
+          // Kompatibilitas sesi format v2 awal yang masih membaca pool soal bersama.
           if(!soal)soal=await muatPaketSoal();
           if(!soal)throw new Error("Paket soal sesi tidak ditemukan.");
         }
