@@ -309,11 +309,21 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
         const terpilih=new Set(),jumlahPerWacana=new Map(),kelompokWacana=new Set();let totalWacanaTerpilih=0;
         const mandiri=pool.filter(q=>q.w==null).length;
         const maxWacana=batasiWacana?Math.max(Math.floor(jumlah*.25),jumlah-mandiri):0;
-        const jumlahKelompokTersedia=new Set(pool.filter(q=>q.w!=null).map(q=>String(q.w))).size;
-        const maxKelompok=batasiWacana?Math.min(2,maxWacana,jumlahKelompokTersedia):0;
-        const maxPerKelompok=maxKelompok?Math.ceil(maxWacana/maxKelompok):0;
+        const ukuranWacana=new Map();
+        pool.forEach(q=>{if(q.w!=null){const k=String(q.w);ukuranWacana.set(k,(ukuranWacana.get(k)||0)+1);}});
+        const jumlahKelompokTersedia=ukuranWacana.size;
+        let maxKelompok=batasiWacana?Math.min(2,maxWacana,jumlahKelompokTersedia):0;
+        let maxPerKelompok=maxKelompok?Math.ceil(maxWacana/maxKelompok):0;
+        // Tambah kelompok bacaan hanya jika stok soal mandiri + dua kelompok
+        // terbesar tidak cukup untuk memenuhi jumlah yang diminta guru.
+        while(batasiWacana&&maxKelompok<jumlahKelompokTersedia){
+          const kapasitas=[...ukuranWacana.values()].sort((a,b)=>b-a).slice(0,maxKelompok).reduce((n,x)=>n+Math.min(x,maxPerKelompok),0);
+          if(mandiri+kapasitas>=jumlah)break;
+          maxKelompok++;maxPerKelompok=Math.ceil(maxWacana/maxKelompok);
+        }
         const ambil=(daftar,banyak,harusWacana)=>{
           const kandidat=acak(daftar.filter(i=>!terpilih.has(i)&&((pool[i].w!=null)===harusWacana)));
+          if(harusWacana)kandidat.sort((a,b)=>(ukuranWacana.get(String(pool[b].w))||0)-(ukuranWacana.get(String(pool[a].w))||0));
           let n=0;
           for(const i of kandidat){
             if(n>=banyak)break;
