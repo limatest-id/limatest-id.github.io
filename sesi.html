@@ -304,7 +304,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
           else{const k=String(w);if(!grupWacana.has(k))grupWacana.set(k,[]);grupWacana.get(k).push(i);}
         });
         // Soal dari stimulus yang sama tetap berurutan dan berkelompok; kelompoknya tetap diacak.
-        const urutanPG=acak([...satuanPG,...[...grupWacana.values()].map(a=>a.sort((x,y)=>x-y)]).flat();
+        const urutanPG=acak([...satuanPG,...[...grupWacana.values()].map(a=>a.sort((x,y)=>x-y))].flat());
         const urutanEssay=acak(poolEssay.map((_,i)=>i)).slice(0,jumlahEssay);
         const petaWacana=new Map(),wacanaSiswa=[];
         const pgSiswa=urutanPG.map(poolI=>{
