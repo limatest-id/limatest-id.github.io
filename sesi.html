@@ -317,17 +317,21 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
           const q=poolPG[poolI],bebas=(q.opsi||[]).map((o,i)=>i).filter(i=>!q.opsi[i].tetap),tetap=(q.opsi||[]).map((o,i)=>i).filter(i=>q.opsi[i].tetap);
           return acak(bebas).concat(tetap).join(",");
         });
-        paketSiswa.push({uid,meta:{versi:2,urutanSoal:urutanPG,urutanEssay,urutanOpsi,imgIds:[...imgSet]},pg:{pg:pgSiswa,wacana:wacanaSiswa},essay:{essay:essaySiswa}});
+        const pgChunks=Math.max(1,Math.ceil(pgSiswa.length/15)),essayChunks=Math.max(1,Math.ceil(essaySiswa.length/15)),wacanaChunks=Math.max(1,Math.ceil(wacanaSiswa.length/10));
+        const dokSoal=[];
+        for(let i=0;i<pgChunks;i++)dokSoal.push(["pg_"+i,{pg:pgSiswa.slice(i*15,(i+1)*15)}]);
+        for(let i=0;i<essayChunks;i++)dokSoal.push(["essay_"+i,{essay:essaySiswa.slice(i*15,(i+1)*15)}]);
+        for(let i=0;i<wacanaChunks;i++)dokSoal.push(["wacana_"+i,{wacana:wacanaSiswa.slice(i*10,(i+1)*10)}]);
+        paketSiswa.push({uid,meta:{versi:2,urutanSoal:urutanPG,urutanEssay,urutanOpsi,imgIds:[...imgSet],pgChunks,essayChunks,wacanaChunks},dokSoal});
       }
-      for(let i=0;i<paketSiswa.length;i+=100){
-        const batch=db.batch();
-        paketSiswa.slice(i,i+100).forEach(p=>{
-          const refP=ref.collection("paketPeserta").doc(p.uid);
-          batch.set(refP,p.meta);
-          batch.set(refP.collection("soal").doc("pg"),p.pg);
-          batch.set(refP.collection("soal").doc("essay"),p.essay);
-        });
-        await batch.commit();
+      const tulisPaket=[];
+      paketSiswa.forEach(p=>{
+        const refP=ref.collection("paketPeserta").doc(p.uid);
+        tulisPaket.push([refP,p.meta]);
+        p.dokSoal.forEach(([id,data])=>tulisPaket.push([refP.collection("soal").doc(id),data]));
+      });
+      for(let i=0;i<tulisPaket.length;i+=400){
+        const batch=db.batch();tulisPaket.slice(i,i+400).forEach(([refDok,data])=>batch.set(refDok,data));await batch.commit();
       }
       await ref.update({jumlahPesertaTerdaftar:daftarSiswa.size,status:"aktif",paketSiap:FV.serverTimestamp()});
       $("buatMsg").textContent="Jadwal tersimpan ✓";
