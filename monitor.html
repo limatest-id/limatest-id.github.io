@@ -428,7 +428,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   };
   async function hitung(terbuka,b,nilaiEssay=false){
     if(!UHE)terbuka=!!S.nilaiTerbuka;
-    const pgSaja=UHE&&!terbuka&&!!S.nilaiTerbuka;
+    const pgSaja=UHE&&!nilaiEssay&&!terbuka&&!!S.nilaiTerbuka;
     b.disabled=true;$("nMsg").textContent="Menilai…";
     try{
       const kunci=kunciPG;
