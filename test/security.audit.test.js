@@ -241,3 +241,28 @@ describe("audit: paket acak per siswa", () => {
     await assertSucceeds(getDoc(doc(guru, "sesi/s1/paketPeserta/siswa2")));
   });
 });
+
+
+describe("audit: bank soal mengikuti penugasan aktif", () => {
+  test("guru dapat membaca bank mapel yang ditugaskan meski profil mapel belum disinkronkan", async () => {
+    await seed(testEnv, async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/guru1"), { peran: "guru", aktif: true, mapel: [] });
+      await setDoc(doc(db, "users/pemilik"), { peran: "guru", aktif: true, mapel: ["Matematika"] });
+      await setDoc(doc(db, "pengaturan/penugasanAktif"), { periodeId: "2627_GANJIL_001" });
+      await setDoc(doc(db, "otorisasiPenugasan/2627_GANJIL_001__guru1"), {
+        periodeId: "2627_GANJIL_001", guruUid: "guru1",
+        mapelKelas: { Informatika: ["9A"] }
+      });
+      await setDoc(doc(db, "bankSoal/bankInformatika"), {
+        pembuat: "pemilik", kolaborator: [], mapel: "Informatika", jenjang: "9", jenis: "PTS"
+      });
+      await setDoc(doc(db, "bankSoal/bankMatematika"), {
+        pembuat: "pemilik", kolaborator: [], mapel: "Matematika", jenjang: "9", jenis: "PTS"
+      });
+    });
+    const guru = testEnv.authenticatedContext("guru1").firestore();
+    await assertSucceeds(getDoc(doc(guru, "bankSoal/bankInformatika")));
+    await assertFails(getDoc(doc(guru, "bankSoal/bankMatematika")));
+  });
+});
