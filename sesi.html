@@ -319,6 +319,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
             if(n>=banyak)break;
             const w=pool[i].w;
             if(w!=null){
+              if(totalWacanaTerpilih>=maxWacana)continue;
               const key=String(w),sudah=jumlahPerWacana.get(key)||0;
               if(!kelompokWacana.has(key)&&kelompokWacana.size>=maxKelompok)continue;
               if(sudah>=maxPerKelompok)continue;
