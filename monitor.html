@@ -341,7 +341,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       const n=(paketPeserta.get(uid)?.urutanEssay||soalE.map((_,i)=>i)).length;
       return Array.from({length:n},(_,i)=>i).every(i=>p.skorEssay?.[i]!=null);
     }).length;
-    $("essInfo").textContent=`${lengkap} dari ${ps.length} peserta sudah dinilai lengkap. Nilai akhir menggabungkan PG 80% dan essay 20%; skor essay dinormalisasi terhadap skor maksimal seluruh soal. Kecocokan parsial bernilai 0,7 dari konsep penuh. Bonus usaha maksimal 5% skor soal diberikan jika ada konsep yang cocok dan jawaban minimal 35 karakter/5 kata. Jawaban yang tidak terdeteksi tidak diberi skor otomatis dan perlu diperiksa guru.`;
+    $("essInfo").textContent=`${lengkap} dari ${ps.length} peserta sudah dinilai lengkap. Nilai akhir menggabungkan PG 80% dan essay 20%; skor essay dinormalisasi terhadap jumlah soal dalam paket masing-masing siswa. Kecocokan parsial bernilai 0,7 dari konsep penuh. Bonus usaha maksimal 5% skor soal diberikan jika ada konsep yang cocok dan jawaban minimal 35 karakter/5 kata. Jawaban yang tidak terdeteksi tidak diberi skor otomatis dan perlu diperiksa guru.`;
   }
   function gambarEssay(){
     const fk=$("fKelas").value,q=$("cari").value.trim().toLowerCase();
@@ -350,7 +350,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     $("essList").innerHTML=ps.map(([uid,p])=>{
       const indeksEssay=paketPeserta.get(uid)?.urutanEssay||soalE.map((_,i)=>i);
       return '<div class="es"><div class="hd"><b>'+esc(p.nama)+'</b><small>'+esc(p.kelas)+' · '+(({essay:"masih tahap essay",mengerjakan:"masih mengerjakan PG"})[p.status]||p.status)+'</small><span class="tot" id="tot_'+esc(uid)+'">'+totalE(p)+' / '+indeksEssay.length*maks()+'</span></div>'+
-      indeksEssay.map((poolI,i)=>{const jw=p.jawabanEssay?.[i],sk=p.skorEssay?.[i],sr=jw?sorot(jw,poolI):null;return '<div class="ej"><div><small>Essay '+(i+1)+'</small><div class="jw">'+(jw?sr.html:"<i>tidak dijawab</i>")+'</div>'+(sr?.info||"")+'</div>'+
+      indeksEssay.map((poolI,i)=>{const jw=p.jawabanEssay?.[i],sk=p.skorEssay?.[i],sr=jw?sorot(jw,poolI):null;return '<div class="ej"><div><small>Essay '+(i+1)+'</small><div style="white-space:pre-wrap;font-weight:600;margin:4px 0">'+esc(soalE[poolI]?.q||"")+'</div><div class="jw">'+(jw?sr.html:"<i>tidak dijawab</i>")+'</div>'+(sr?.info||"")+'</div>'+
         '<div><input type="number" min="0" max="'+maks()+'" step="0.5" inputmode="decimal" data-u="'+esc(uid)+'" data-i="'+i+'" value="'+(sk??"")+'" class="'+(sk!=null?"isi":"")+'" aria-label="Skor essay '+(i+1)+' '+esc(p.nama)+'"><small style="display:block;color:var(--muted);font-size:11px">'+(sk==null?(jw&&kataE[poolI]?.length?"Perlu diperiksa guru":"Menunggu penilaian"):p.sumberSkorEssay?.[i]==="otomatis"?"Nilai otomatis":"Nilai tersimpan / koreksi guru")+'</small></div></div>';}).join("")+'</div>';
     }).join("")
       ||'<p class="sub">Belum ada peserta.</p>';
@@ -512,7 +512,11 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       return {Kelas:k,"Peserta didik":rs.length,Ikut:n.length,"Rata-rata":n.length?Math.round(n.reduce((a,b)=>a+b,0)/n.length*10)/10:"",Tertinggi:n.length?Math.max(...n):"",Terendah:n.length?Math.min(...n):""};}));
     XLSX.utils.book_append_sheet(wb,w2,"Per Kelas");
     const w3=XLSX.utils.json_to_sheet(butir);XLSX.utils.book_append_sheet(wb,w3,"Analisis Butir");
-    if(UHE){const w4=XLSX.utils.json_to_sheet(all.filter(r=>r.p).map(r=>{const o={Nama:r.nama,Kelas:r.kelas};soalE.forEach((_,i)=>{o["Jawaban "+(i+1)]=r.p.jawabanEssay?.[i]||"";o["Skor "+(i+1)]=r.p.skorEssay?.[i]??"";});return o;}));XLSX.utils.book_append_sheet(wb,w4,"Jawaban Essay");}
+    if(UHE){const w4=XLSX.utils.json_to_sheet(all.filter(r=>r.p).map(r=>{
+      const o={Nama:r.nama,Kelas:r.kelas},indeks=paketPeserta.get(r.id)?.urutanEssay||soalE.map((_,i)=>i);
+      indeks.forEach((poolI,i)=>{o["Soal "+(i+1)]=soalE[poolI]?.q||"";o["Jawaban "+(i+1)]=r.p.jawabanEssay?.[i]||"";o["Skor "+(i+1)]=r.p.skorEssay?.[i]??"";});
+      return o;
+    }));XLSX.utils.book_append_sheet(wb,w4,"Jawaban Essay");}
     XLSX.writeFile(wb,`Rekap ${S.jenis==="UH"?(S.judul||"UH")+" ":""}${S.mapel} Kelas ${S.jenjang}.xlsx`.replace(/[\\/:*?"<>|&]/g,""));
   };
 })();
