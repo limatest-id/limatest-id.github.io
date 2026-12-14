@@ -73,6 +73,11 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .kelas label{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border:1px solid var(--line);border-radius:99px;cursor:pointer;font-weight:600;font-size:.875rem}
 .kelas label:has(input:checked){background:var(--field);border-color:var(--brick);color:var(--blue-d)}
 .kelas input{accent-color:var(--brick);width:16px;height:16px}
+.bank-list{display:grid;gap:6px;max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card)}
+.bank-list label{display:flex;gap:9px;align-items:flex-start;padding:7px;border-radius:8px;font-size:.875rem}
+.bank-list label:has(input:checked){background:var(--field)}
+.bank-list input{margin-top:3px;accent-color:var(--brick);flex:none}
+.bank-list small{display:block;color:var(--muted)}
 .pilih{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 6px}
 .pilih label{flex:1;margin:0}
 #buat{width:100%;margin-top:16px}
@@ -101,7 +106,14 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 <div class="sheet" id="sheet" hidden>
   <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="sheetJudul">
     <div class="jdl"><h2 id="sheetJudul">Jadwalkan ujian</h2><button type="button" class="btn ghost sm" id="tutup">Tutup</button></div>
-    <label class="f" for="bank">Bank soal</label><select id="bank"></select>
+    <label class="f">Pilih bank soal (bisa lebih dari satu)</label>
+    <div class="bank-list" id="bankList"><p class="sub">Memuat bank soal…</p></div>
+    <p class="sub" id="bankInfo" style="margin:6px 0 10px"></p>
+    <div class="dua">
+      <div><label class="f" for="modeSoal">Jenis paket soal</label><select id="modeSoal"><option value="PG">Pilihan ganda saja</option><option value="PG_ESSAY">Pilihan ganda + esai</option></select></div>
+      <div><label class="f" for="jumlahPG">PG per siswa</label><input type="number" id="jumlahPG" min="1" value="20"></div>
+    </div>
+    <div id="essayCountBox"><label class="f" for="jumlahEssay">Esai per siswa</label><input type="number" id="jumlahEssay" min="1" value="3"></div>
     <label class="cek"><input type="checkbox" id="banyak"> Ujian beberapa hari (tanggal mulai dan selesai berbeda)</label>
     <div class="dua">
       <div><label class="f" for="tgl" id="lTgl">Tanggal</label><input type="date" id="tgl"></div>
@@ -137,6 +149,23 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   const agamaDari=m=>/agama/i.test(m)?AGAMA.find(a=>new RegExp(a,"i").test(m))||null:null;
   const token=()=>{const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",n=new Uint32Array(6);crypto.getRandomValues(n);return [...n].map(x=>c[x%c.length]).join("");};
   let me=null,uidSaya=null,banks=[],kelasDiampu={},periodeAktifId="";
+  const bankTerpilih=()=>[...$("bankList").querySelectorAll("input[data-bank]:checked")].map(x=>banks.find(b=>b.id===x.value)).filter(Boolean);
+  const totalBank=arr=>({pg:arr.reduce((n,b)=>n+(+b.jumlahPG||b.pg?.length||0),0),essay:arr.reduce((n,b)=>n+(+b.jumlahEssay||b.essay?.length||0),0)});
+  function perbaruiBank(){
+    let pilih=bankTerpilih();
+    if(!pilih.length&&banks.length){const first=$("bankList").querySelector("input[data-bank]");if(first)first.checked=true;pilih=bankTerpilih();}
+    const utama=pilih[0]||null;
+    $("bankList").querySelectorAll("input[data-bank]").forEach(el=>{
+      const b=banks.find(x=>x.id===el.value),cocok=!utama||(b.mapel===utama.mapel&&String(b.jenjang)===String(utama.jenjang));
+      el.disabled=!cocok;if(!cocok)el.checked=false;
+    });
+    pilih=bankTerpilih();
+    const t=totalBank(pilih),mode=$("modeSoal").value;
+    $("bankInfo").textContent=pilih.length?pilih.length+" bank dipilih · "+utama.mapel+", kelas "+utama.jenjang+" · tersedia "+t.pg+" PG"+(mode==="PG_ESSAY"?" dan "+t.essay+" esai":"")+". Paket tiap siswa diacak tanpa pengulangan soal dalam paket.":"Pilih minimal satu bank soal.";
+    $("jumlahPG").max=t.pg||1;if(+$("jumlahPG").value>t.pg)$("jumlahPG").value=t.pg||1;
+    $("jumlahEssay").max=t.essay||1;if(+$("jumlahEssay").value>t.essay)$("jumlahEssay").value=t.essay||1;
+    $("essayCountBox").hidden=mode!=="PG_ESSAY";$("buat").disabled=!pilih.length;gambarKelas();
+  }
   {const d=new Date(Date.now()+864e5);$("tgl").value=d.toISOString().slice(0,10);}
   const kunciHari=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   $("banyak").onchange=()=>{const b=$("banyak").checked;$("tgl2Box").hidden=!b;$("lTgl").textContent=b?"Tanggal mulai":"Tanggal";
@@ -170,17 +199,18 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     const gabung=new Map();snaps.forEach(s=>s.forEach(d=>gabung.set(d.id,d)));
     banks=[...gabung.values()].map(d=>({id:d.id,...d.data()})).filter(x=>!x.arsip);
     banks.sort((a,b)=>(b.dibuat?.toMillis?.()||0)-(a.dibuat?.toMillis?.()||0));
-    $("bank").innerHTML=banks.length?banks.map((b,i)=>`<option value="${i}">${b.jenis==="UH"?esc(b.judul||"UH")+" · ":""}${esc(b.mapel)} · Kelas ${esc(b.jenjang)} · ${esc(b.periode)} (${b.jumlahPG} PG)</option>`).join(""):'<option value="">Belum ada bank soal - unggah dulu di halaman Bank soal</option>';
-    $("buat").disabled=!banks.length;gambarKelas();
+    $("bankList").innerHTML=banks.length?banks.map((b,i)=>'<label><input type="checkbox" data-bank value="'+esc(b.id)+'" '+(i===0?"checked":"")+'><span><b>'+esc(b.jenis==="UH"?(b.judul||"UH")+" · ":"")+esc(b.mapel)+' · Kelas '+esc(b.jenjang)+'</b><small>'+esc(b.periode)+' · '+(b.jumlahPG||b.pg?.length||0)+' PG · '+(b.jumlahEssay||b.essay?.length||0)+' esai</small></span></label>').join(""):'<p class="sub">Belum ada bank soal - unggah dulu di halaman Bank soal.</p>';
+    $("buat").disabled=!banks.length;perbaruiBank();
   }
   function gambarKelas(){
-    const b=banks[$("bank").value];if(!b){$("kelas").innerHTML="";return;}
+    const b=bankTerpilih()[0];if(!b){$("kelas").innerHTML="";return;}
     const tersedia=me.peran==="admin"?[..."ABCDEFGHIJ".split("").map(h=>b.jenjang+h),...(String(b.jenjang)==="9"?["9K"]:[]) ]:(kelasDiampu[b.mapel]||[]).filter(k=>k.startsWith(String(b.jenjang)));
     $("kelas").innerHTML=tersedia.length?tersedia.map(k=>`<label${k.endsWith("K")?' title="Kelas uji coba (khusus ADMIN)"':""}><input type="checkbox" value="${esc(k)}" ${k.endsWith("K")?"":"checked"}>${esc(k)}${k.endsWith("K")?" (uji)":""}</label>`).join(""):'<p class="sub">Tidak ada penugasan aktif untuk mata pelajaran dan jenjang ini. Hubungi ADMIN untuk memeriksa periode penugasan.</p>';
     const ag=agamaDari(b.mapel);
     $("agamaNote").textContent=ag?`Mapel agama: hanya peserta didik beragama ${ag} di kelas terpilih yang melihat sesi ini.`:"";
   }
-  $("bank").onchange=gambarKelas;
+  $("bankList").onchange=perbaruiBank;
+  $("modeSoal").onchange=perbaruiBank;
   // lembar bawah "Jadwalkan ujian"
   function bukaSheet(){$("buatMsg").textContent="";$("sheet").hidden=false;document.body.style.overflow="hidden";}
   function tutupSheet(){$("sheet").hidden=true;document.body.style.overflow="";}
@@ -192,9 +222,15 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   $("semua").onclick=()=>centang(true);$("kosongkan").onclick=()=>centang(false);
 
   $("buat").onclick=async()=>{
-    const b=banks[$("bank").value],kelas=[...$("kelas").querySelectorAll("input:checked")].map(i=>i.value);
+    const sumber=bankTerpilih(),b=sumber[0],kelas=[...$("kelas").querySelectorAll("input:checked")].map(i=>i.value);
+    const modeSoal=$("modeSoal").value,jumlahPG=+$("jumlahPG").value,jumlahEssay=modeSoal==="PG_ESSAY"?+$("jumlahEssay").value:0;
     const batas=+$("batas").value,tgl=$("tgl").value,banyak=$("banyak").checked,tgl2=banyak?$("tgl2").value:$("tgl").value,a=$("jm").value,z=$("js").value,waktuKerja=Math.max(0,Math.round(+$("wk").value||0));
-    if(!b){$("buatMsg").textContent="Pilih bank soal terlebih dahulu.";return;}
+    if(!sumber.length){$("buatMsg").textContent="Pilih minimal satu bank soal.";return;}
+    if(sumber.some(x=>x.mapel!==b.mapel||String(x.jenjang)!==String(b.jenjang))){$("buatMsg").textContent="Semua bank harus berasal dari mata pelajaran dan jenjang yang sama.";return;}
+    if(!Number.isInteger(jumlahPG)||jumlahPG<1){$("buatMsg").textContent="Jumlah PG per siswa minimal 1.";return;}
+    const tersedia=totalBank(sumber);
+    if(jumlahPG>tersedia.pg){$("buatMsg").textContent="Jumlah PG per siswa melebihi stok ("+tersedia.pg+").";return;}
+    if(modeSoal==="PG_ESSAY"&&(!Number.isInteger(jumlahEssay)||jumlahEssay<1||jumlahEssay>tersedia.essay)){$("buatMsg").textContent="Jumlah esai per siswa harus 1 sampai "+tersedia.essay+".";return;}
     if(!kelas.length){$("buatMsg").textContent="Pilih minimal satu kelas sesuai penugasan aktif.";return;}
     if(!tgl||!a||!z||!tgl2){$("buatMsg").textContent="Isi tanggal, jam mulai, dan jam selesai.";return;}
     const mulai=new Date(tgl+"T"+a),selesai=new Date(tgl2+"T"+z),durasi=Math.round((selesai-mulai)/60000);
@@ -205,23 +241,56 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     if(selesai<new Date()){$("buatMsg").textContent="Jadwal itu sudah lewat.";return;}
     $("buat").disabled=true;$("buatMsg").textContent="Menyiapkan paket soal…";
     try{
-      const ref=db.collection("sesi").doc();
-      const [g,kSnap]=await Promise.all([
-        db.collection("bankSoal").doc(b.id).collection("gambar").get(),
-        db.collection("kunciJawaban").doc(b.id).get()
-      ]);
-      if(!kSnap.exists)throw new Error("Kunci jawaban bank tidak ditemukan; sesi tidak dibuat.");
-      const kunciBank=kSnap.data()||{};
-      // Buat induk terlebih dahulu agar seluruh subkoleksi tunduk pada kepemilikan sesi.
-      await ref.set({mapel:b.mapel,jenjang:b.jenjang,periode:b.periode,periodePenugasanId:periodeAktifId,jenis:b.jenis||"PTS",judul:b.judul||"",bankSoal:b.id,kelas,agama:agamaDari(b.mapel),durasi,waktuKerja,batasPelanggaran:batas,jadwalMulai:firebase.firestore.Timestamp.fromDate(mulai),jadwalSelesai:firebase.firestore.Timestamp.fromDate(selesai),
-        jumlahPG:b.jumlahPG,jumlahEssay:b.jumlahEssay||0,banyakHari:banyak,...(banyak?{kelasHari}:{}),status:"menyiapkan",dibuatOleh:uidSaya,namaPembuat:me.nama||"",dibuat:FV.serverTimestamp()});
-      for(let i=0;i<g.docs.length;i+=20){const batch=db.batch();g.docs.slice(i,i+20).forEach(d=>batch.set(ref.collection("paket").doc(d.id),d.data()));await batch.commit();}
-      const paket=db.batch();
-      paket.set(ref.collection("paket").doc("soal"),{pg:b.pg,essay:b.essay||[],wacana:b.wacana||[]});
-      paket.set(ref.collection("rahasia").doc("token"),{token:token()});
-      paket.set(ref.collection("rahasia").doc("kunci"),{kunci:kunciBank.kunci||[],kataEssay:kunciBank.kataEssay||[]});
-      await paket.commit();
-      await ref.update({status:"aktif",paketSiap:FV.serverTimestamp()});
+      const ref=db.collection("sesi").doc(),poolPG=[],poolEssay=[],poolWacana=[],poolKunci=[],poolKataEssay=[],paketDocs=[];
+      for(let bi=0;bi<sumber.length;bi++){
+        const pilihan=sumber[bi],bankRef=db.collection("bankSoal").doc(pilihan.id);
+        const [bankSnap,kSnap,gSnap]=await Promise.all([bankRef.get(),db.collection("kunciJawaban").doc(pilihan.id).get(),bankRef.collection("gambar").get()]);
+        if(!bankSnap.exists||!kSnap.exists)throw new Error("Bank atau kunci "+(pilihan.judul||pilihan.mapel)+" tidak ditemukan.");
+        const src=bankSnap.data(),keys=kSnap.data()||{};
+        if(src.arsip||src.mapel!==b.mapel||String(src.jenjang)!==String(b.jenjang))throw new Error("Bank berubah atau tidak sesuai mapel/jenjang. Muat ulang halaman.");
+        if(!Array.isArray(src.pg)||!Array.isArray(keys.kunci)||keys.kunci.length!==src.pg.length||keys.kunci.some(x=>!Number.isInteger(x)))throw new Error("Kunci PG bank "+(bi+1)+" tidak lengkap. Periksa bank soal.");
+        const imageMap=new Map();
+        gSnap.docs.forEach(d=>{const nid="im_"+bi+"_"+d.id;imageMap.set(d.id,nid);paketDocs.push([nid,d.data()]);});
+        const imgIds=a=>(a||[]).map(id=>{const nid=imageMap.get(id);if(!nid)throw new Error("Gambar "+id+" pada bank "+(bi+1)+" tidak ditemukan.");return nid;});
+        const wOffset=poolWacana.length;
+        (src.wacana||[]).forEach(w=>poolWacana.push({...w,img:imgIds(w.img)}));
+        (src.pg||[]).forEach(q=>poolPG.push({...q,img:imgIds(q.img),...(q.w!=null?{w:q.w+wOffset}:{}),opsi:(q.opsi||[]).map(o=>({...o,img:imgIds(o.img)}))}));
+        poolKunci.push(...keys.kunci);
+        if(modeSoal==="PG_ESSAY"){
+          (src.essay||[]).forEach(q=>poolEssay.push({...q,img:imgIds(q.img)}));
+          (src.essay||[]).forEach((_,i)=>poolKataEssay.push(keys.kataEssay?.[i]||""));
+        }
+      }
+      if(poolPG.length<jumlahPG)throw new Error("Stok PG berubah. Muat ulang bank soal.");
+      if(modeSoal==="PG_ESSAY"&&poolEssay.length<jumlahEssay)throw new Error("Stok esai berubah. Muat ulang bank soal.");
+      const pgChunks=Math.ceil(poolPG.length/30),essayChunks=Math.ceil(poolEssay.length/30);
+      for(let i=0;i<pgChunks;i++)paketDocs.push(["pg_"+i,{pg:poolPG.slice(i*30,(i+1)*30)}]);
+      for(let i=0;i<essayChunks;i++)paketDocs.push(["essay_"+i,{essay:poolEssay.slice(i*30,(i+1)*30)}]);
+      paketDocs.push(["soal",{versi:2,pgChunks,essayChunks,wacana:poolWacana,modeSoal,jumlahPGPool:poolPG.length,jumlahEssayPool:poolEssay.length}]);
+      await ref.set({mapel:b.mapel,jenjang:b.jenjang,periode:b.periode,periodePenugasanId:periodeAktifId,jenis:b.jenis||"PTS",judul:b.judul||"",bankSoal:b.id,bankSoalIds:sumber.map(x=>x.id),kelas,agama:agamaDari(b.mapel),durasi,waktuKerja,batasPelanggaran:batas,jadwalMulai:firebase.firestore.Timestamp.fromDate(mulai),jadwalSelesai:firebase.firestore.Timestamp.fromDate(selesai),
+        versiPaket:2,modeSoal,jumlahPG,jumlahEssay,jumlahPGPool:poolPG.length,jumlahEssayPool:poolEssay.length,banyakHari:banyak,...(banyak?{kelasHari}:{}),status:"menyiapkan",dibuatOleh:uidSaya,namaPembuat:me.nama||"",dibuat:FV.serverTimestamp()});
+      const semuaDokumen=[...paketDocs,["__token",{token:token()}],["__kunci",{kunci:poolKunci,kataEssay:poolKataEssay}]];
+      for(let i=0;i<semuaDokumen.length;i+=400){
+        const batch=db.batch();
+        semuaDokumen.slice(i,i+400).forEach(([id,data])=>batch.set(id==="__token"?ref.collection("rahasia").doc("token"):id==="__kunci"?ref.collection("rahasia").doc("kunci"):ref.collection("paket").doc(id),data));
+        await batch.commit();
+      }
+      const daftarSiswa=new Map();
+      for(const kelasUjian of kelas){
+        const snapSiswa=await db.collection("users").where("peran","==","siswa").where("kelas","==",kelasUjian).get();
+        snapSiswa.forEach(d=>{if(d.data().aktif!==false)daftarSiswa.set(d.id,d.data());});
+      }
+      if(!daftarSiswa.size)throw new Error("Tidak ditemukan akun siswa aktif pada kelas terpilih. Periksa data peserta.");
+      const acak=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
+      const paketSiswa=[...daftarSiswa.keys()].map(uid=>[uid,{
+        versi:2,urutanSoal:acak(poolPG.map((_,i)=>i)).slice(0,jumlahPG),
+        urutanEssay:acak(poolEssay.map((_,i)=>i)).slice(0,jumlahEssay),
+        urutanOpsi:poolPG.map(q=>{const bebas=(q.opsi||[]).map((o,i)=>i).filter(i=>!q.opsi[i].tetap),tetap=(q.opsi||[]).map((o,i)=>i).filter(i=>q.opsi[i].tetap);return acak(bebas).concat(tetap).join(",");})
+      }]);
+      for(let i=0;i<paketSiswa.length;i+=400){
+        const batch=db.batch();paketSiswa.slice(i,i+400).forEach(([uid,data])=>batch.set(ref.collection("paketPeserta").doc(uid),data));await batch.commit();
+      }
+      await ref.update({jumlahPesertaTerdaftar:daftarSiswa.size,status:"aktif",paketSiap:FV.serverTimestamp()});
       $("buatMsg").textContent="Jadwal tersimpan ✓";
       tutupSheet();LT.toast("Jadwal tersimpan","ok");tab=mulai>new Date()?"terjadwal":"berjalan";gambarDaftar();
     }catch(e){$("buatMsg").textContent="Gagal: "+(e.code||e.message);}
