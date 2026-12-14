@@ -604,22 +604,30 @@ function mediaHtml(list){
     }
     if(p.status==="terkunci"){dengarPeserta();return info("🔒","Ujian terkunci","Batas pelanggaran tercapai. Hubungi pengawas untuk membukanya.");}
     if(p.perangkat&&p.perangkat!==dev)return info("📱","Akun dipakai di perangkat lain","Satu akun hanya boleh dipakai di satu HP. Minta pengawas mereset perangkatmu bila perlu.");
+    let paketIndividu=false;
     try{
       if(S.versiPaket===2){
         const refP=sesiRef.collection("paketPeserta").doc(user.uid),paket=(await refP.get()).data();
         if(!paket||!Array.isArray(paket.urutanSoal)||paket.urutanSoal.length!==S.jumlahPG)throw new Error("Paket khusus akunmu belum tersedia. Hubungi guru/pengawas.");
-        const refs=[];
-        for(let i=0;i<(paket.pgChunks||0);i++)refs.push(refP.collection("soal").doc("pg_"+i).get());
-        for(let i=0;i<(paket.essayChunks||0);i++)refs.push(refP.collection("soal").doc("essay_"+i).get());
-        for(let i=0;i<(paket.wacanaChunks||0);i++)refs.push(refP.collection("soal").doc("wacana_"+i).get());
-        const docs=await Promise.all(refs),nPG=paket.pgChunks||0,nEssay=paket.essayChunks||0;
-        soal={
-          pg:docs.slice(0,nPG).flatMap(d=>d.data()?.pg||[]),
-          essay:docs.slice(nPG,nPG+nEssay).flatMap(d=>d.data()?.essay||[]),
-          wacana:docs.slice(nPG+nEssay).flatMap(d=>d.data()?.wacana||[])
-        };
-        if(!soal.pg.length)throw new Error("Paket PG khusus akunmu kosong. Hubungi guru/pengawas.");
         p.urutanSoal=paket.urutanSoal;p.urutanOpsi=paket.urutanOpsi;p.urutanEssay=paket.urutanEssay||[];
+        if(Number.isInteger(paket.pgChunks)){
+          const refs=[];
+          for(let i=0;i<paket.pgChunks;i++)refs.push(refP.collection("soal").doc("pg_"+i).get());
+          for(let i=0;i<(paket.essayChunks||0);i++)refs.push(refP.collection("soal").doc("essay_"+i).get());
+          for(let i=0;i<(paket.wacanaChunks||0);i++)refs.push(refP.collection("soal").doc("wacana_"+i).get());
+          const docs=await Promise.all(refs),nPG=paket.pgChunks,nEssay=paket.essayChunks||0;
+          soal={
+            pg:docs.slice(0,nPG).flatMap(d=>d.data()?.pg||[]),
+            essay:docs.slice(nPG,nPG+nEssay).flatMap(d=>d.data()?.essay||[]),
+            wacana:docs.slice(nPG+nEssay).flatMap(d=>d.data()?.wacana||[])
+          };
+          if(!soal.pg.length)throw new Error("Paket PG khusus akunmu kosong. Hubungi guru/pengawas.");
+          paketIndividu=true;
+        }else{
+          // Kompatibilitas sesi format v2 yang dibuat sebelum paket siswa dipisah dari bank soal.
+          if(!soal)soal=await muatPaketSoal();
+          if(!soal)throw new Error("Paket soal sesi tidak ditemukan.");
+        }
       }else{
         if(!soal)soal=await muatPaketSoal();
         if(!soal)throw new Error("Paket soal sesi tidak ditemukan.");
@@ -634,9 +642,9 @@ function mediaHtml(list){
       if(!unsubS)unsubS=sesiRef.onSnapshot(d=>{S={id:d.id,...d.data()};if(S.status==="selesai"){aktif=false;keluarUjian();info("🏁","Ujian sudah berakhir","Jawaban yang sudah kamu pilih tersimpan.");}});
       const sd=await sesiRef.get();if(sd.exists)S={id:sd.id,...sd.data()};
     }catch(e){return info("⚠️","Soal belum bisa dibuka",e.code==="permission-denied"?"Ujian belum dimulai atau sudah berakhir.":(e.code||e.message));}
-    order=S.versiPaket===2?soal.pg.map((_,i)=>i):p.urutanSoal;
+    order=paketIndividu?soal.pg.map((_,i)=>i):p.urutanSoal;
     optOrder=p.urutanOpsi.map(s=>s.split(",").map(Number));
-    if(S.versiPaket!==2&&isUH())soal={...soal,essay:(p.urutanEssay||[]).map(i=>soal.essay[i]).filter(Boolean)};
+    if(!paketIndividu&&isUH())soal={...soal,essay:(p.urutanEssay||[]).map(i=>soal.essay[i]).filter(Boolean)};
     jaw={...(p.jawaban||{})};ragu=new Set(p.ragu||[]);cur=0;
     // gabungkan jawaban yang tersimpan di HP tapi belum terkirim
     try{const l=JSON.parse(localStorage.getItem(kunciLokal())||"null");if(l&&p.status!=="essay"){jaw={...jaw,...l.jaw};ragu=new Set(l.ragu||[...ragu]);}}catch(e){}
