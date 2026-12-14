@@ -197,3 +197,47 @@ describe("audit: hak Admin Pembantu", () => {
     await assertFails(getDoc(doc(helper, "bankSoal/mat")));
   });
 });
+
+
+describe("audit: paket acak per siswa", () => {
+  test("siswa hanya dapat membaca paket soalnya sendiri dan gambar yang dipakai paketnya", async () => {
+    const sekarang = Date.now();
+    await seed(testEnv, async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/siswa1"), { peran: "siswa", nama: "Siswa Satu", nisn: "001", kelas: "7A", aktif: true });
+      await setDoc(doc(db, "users/siswa2"), { peran: "siswa", nama: "Siswa Dua", nisn: "002", kelas: "7A", aktif: true });
+      await setDoc(doc(db, "users/guru1"), { peran: "guru", aktif: true, mapel: ["Informatika"] });
+      await setDoc(doc(db, "sesi/s1"), {
+        dibuatOleh: "guru1", mapel: "Informatika", status: "aktif", versiPaket: 2,
+        kelas: ["7A"], jadwalMulai: new Date(sekarang - 60_000),
+        jadwalSelesai: new Date(sekarang + 30 * 60_000)
+      });
+      await setDoc(doc(db, "sesi/s1/peserta/siswa1"), { nama: "Siswa Satu", kelas: "7A", status: "mengerjakan" });
+      await setDoc(doc(db, "sesi/s1/peserta/siswa2"), { nama: "Siswa Dua", kelas: "7A", status: "mengerjakan" });
+      await setDoc(doc(db, "sesi/s1/paket/pg_0"), { pg: [{ q: "Soal pool rahasia" }] });
+      await setDoc(doc(db, "sesi/s1/paket/im_0_g1"), { data: "gambar-yang-dipakai" });
+      await setDoc(doc(db, "sesi/s1/paket/im_0_g2"), { data: "gambar-paket-lain" });
+      await setDoc(doc(db, "sesi/s1/paketPeserta/siswa1"), {
+        versi: 2, urutanSoal: [3], urutanEssay: [], urutanOpsi: ["0,1,2,3"],
+        imgIds: ["im_0_g1"]
+      });
+      await setDoc(doc(db, "sesi/s1/paketPeserta/siswa2"), {
+        versi: 2, urutanSoal: [7], urutanEssay: [], urutanOpsi: ["0,1,2,3"],
+        imgIds: ["im_0_g2"]
+      });
+      await setDoc(doc(db, "sesi/s1/paketPeserta/siswa1/soal/pg"), { pg: [{ q: "Soal khusus siswa satu" }], wacana: [] });
+      await setDoc(doc(db, "sesi/s1/paketPeserta/siswa1/soal/essay"), { essay: [] });
+    });
+
+    const siswa = testEnv.authenticatedContext("siswa1").firestore();
+    const guru = testEnv.authenticatedContext("guru1").firestore();
+    await assertSucceeds(getDoc(doc(siswa, "sesi/s1/paketPeserta/siswa1")));
+    await assertSucceeds(getDoc(doc(siswa, "sesi/s1/paketPeserta/siswa1/soal/pg")));
+    await assertSucceeds(getDoc(doc(siswa, "sesi/s1/paket/im_0_g1")));
+    await assertFails(getDoc(doc(siswa, "sesi/s1/paketPeserta/siswa2")));
+    await assertFails(getDoc(doc(siswa, "sesi/s1/paket/pg_0")));
+    await assertFails(getDoc(doc(siswa, "sesi/s1/paket/im_0_g2")));
+    await assertSucceeds(getDoc(doc(guru, "sesi/s1/paket/pg_0")));
+    await assertSucceeds(getDoc(doc(guru, "sesi/s1/paketPeserta/siswa2")));
+  });
+});
