@@ -266,10 +266,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
         const imgIds=a=>(a||[]).map(id=>{const nid=imageMap.get(id);if(!nid)throw new Error("Gambar "+id+" pada bank "+(bi+1)+" tidak ditemukan.");return nid;});
         const wOffset=poolWacana.length;
         (src.wacana||[]).forEach(w=>poolWacana.push({...w,img:imgIds(w.img)}));
-        (src.pg||[]).forEach(q=>poolPG.push({...q,img:imgIds(q.img),...(q.w!=null?{w:q.w+wOffset}:{}),opsi:(q.opsi||[]).map(o=>({...o,img:imgIds(o.img)}))}));
+        (src.pg||[]).forEach(q=>poolPG.push({...q,kesulitan:q.kesulitan==="sulit"?"hots":(["mudah","sedang","hots"].includes(q.kesulitan)?q.kesulitan:"sedang"),img:imgIds(q.img),...(q.w!=null?{w:q.w+wOffset}:{}),opsi:(q.opsi||[]).map(o=>({...o,img:imgIds(o.img)}))}));
         poolKunci.push(...keys.kunci);
         if(modeSoal==="PG_ESSAY"){
-          (src.essay||[]).forEach(q=>poolEssay.push({...q,img:imgIds(q.img)}));
+          (src.essay||[]).forEach(q=>poolEssay.push({...q,kesulitan:q.kesulitan==="sulit"?"hots":(["mudah","sedang","hots"].includes(q.kesulitan)?q.kesulitan:"sedang"),img:imgIds(q.img)}));
           (src.essay||[]).forEach((_,i)=>poolKataEssay.push(keys.kataEssay?.[i]||""));
         }
       }
@@ -295,9 +295,65 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       }
       if(!daftarSiswa.size)throw new Error("Tidak ditemukan akun siswa aktif pada kelas terpilih. Periksa data peserta.");
       const acak=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
+      const tingkat=q=>({mudah:"mudah",sedang:"sedang",hots:"hots",sulit:"hots"}[String(q?.kesulitan||"sedang").toLowerCase()]||"sedang");
+      const kuotaKesulitan=n=>{
+        const bobot=[["mudah",.3],["sedang",.4],["hots",.3]],hasil=bobot.map(([k,b])=>({k,n:Math.floor(n*b),sisa:n*b-Math.floor(n*b)}));
+        let sisa=n-hasil.reduce((a,x)=>a+x.n,0);
+        hasil.sort((a,b)=>b.sisa-a.sisa);for(let i=0;i<sisa;i++)hasil[i].n++;
+        return Object.fromEntries(hasil.map(x=>[x.k,x.n]));
+      };
+      // Ambil soal dengan kuota kesulitan 30:40:30. Untuk PG, stimulus dibatasi
+      // sekitar 25% paket dan maksimal dua kelompok bacaan; jika stok mandiri
+      // tidak cukup, batas stimulus dilonggarkan hanya sebanyak yang diperlukan.
+      const ambilBerstrata=(pool,jumlah,batasiWacana=false)=>{
+        const terpilih=new Set(),jumlahPerWacana=new Map(),kelompokWacana=new Set();
+        const mandiri=pool.filter(q=>q.w==null).length;
+        const maxWacana=batasiWacana?Math.max(Math.floor(jumlah*.25),jumlah-mandiri):0;
+        const maxKelompok=batasiWacana?Math.min(2,maxWacana):0;
+        const maxPerKelompok=maxKelompok?Math.ceil(maxWacana/maxKelompok):0;
+        const ambil=(daftar,banyak,harusWacana)=>{
+          const kandidat=acak(daftar.map((q,i)=>i).filter(i=>!terpilih.has(i)&&((pool[i].w!=null)===harusWacana)));
+          let n=0;
+          for(const i of kandidat){
+            if(n>=banyak)break;
+            const w=pool[i].w;
+            if(w!=null){
+              const key=String(w),sudah=jumlahPerWacana.get(key)||0;
+              if(!kelompokWacana.has(key)&&kelompokWacana.size>=maxKelompok)continue;
+              if(sudah>=maxPerKelompok)continue;
+              kelompokWacana.add(key);jumlahPerWacana.set(key,sudah+1);
+            }
+            terpilih.add(i);n++;
+          }
+          return n;
+        };
+        const kuota=kuotaKesulitan(jumlah);
+        for(const level of ["mudah","sedang","hots"]){
+          const daftar=pool.filter(q=>tingkat(q)===level),target=kuota[level]||0;
+          const targetW=batasiWacana?Math.min(Math.round(target*.25),Math.max(0,maxWacana-[...terpilih].filter(i=>pool[i].w!=null).length)):0;
+          const targetMandiri=target-targetW;
+          let dapat=ambil(daftar,targetMandiri,false);
+          dapat+=ambil(daftar,targetW,true);
+          if(dapat<target){
+            const kurang=target-dapat;
+            const tambah=ambil(daftar,kurang,false);
+            if(dapat+tambah<target)ambil(daftar,target-dapat-tambah,true);
+          }
+        }
+        if(terpilih.size<jumlah){
+          const sisa=pool.map((q,i)=>i).filter(i=>!terpilih.has(i));
+          ambil(sisa.map(i=>pool[i]).filter(q=>q.w==null),jumlah-terpilih.size,false);
+        }
+        if(terpilih.size<jumlah){
+          const sisa=pool.map((q,i)=>i).filter(i=>!terpilih.has(i));
+          ambil(sisa.map(i=>pool[i]).filter(q=>q.w!=null),jumlah-terpilih.size,true);
+        }
+        if(terpilih.size<jumlah)throw new Error("Stok soal tidak cukup untuk membentuk paket berstrata.");
+        return [...terpilih];
+      };
       const paketSiswa=[];
       for(const uid of daftarSiswa.keys()){
-        const pilihPG=acak(poolPG.map((_,i)=>i)).slice(0,jumlahPG),grupWacana=new Map(),satuanPG=[];
+        const pilihPG=ambilBerstrata(poolPG,jumlahPG,true),grupWacana=new Map(),satuanPG=[];
         pilihPG.forEach(i=>{
           const w=poolPG[i].w;
           if(w==null)satuanPG.push([i]);
@@ -305,7 +361,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
         });
         // Soal dari stimulus yang sama tetap berurutan dan berkelompok; kelompoknya tetap diacak.
         const urutanPG=acak([...satuanPG,...[...grupWacana.values()].map(a=>a.sort((x,y)=>x-y))].flat());
-        const urutanEssay=acak(poolEssay.map((_,i)=>i)).slice(0,jumlahEssay);
+        const urutanEssay=ambilBerstrata(poolEssay,jumlahEssay,false);
         const petaWacana=new Map(),wacanaSiswa=[];
         const pgSiswa=urutanPG.map(poolI=>{
           const q=poolPG[poolI],hasil={...q,poolIndex:poolI};
