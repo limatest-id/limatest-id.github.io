@@ -470,7 +470,11 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
           }
           const pDinilai={...p,skorEssay};
           const sE=uh?Math.min(mE,totalE(pDinilai)):0;
-          const nilai=pgSaja?(jumlahPGSiswa?Math.round(benar/jumlahPGSiswa*1000)/10:0):(uh&&mE?(Math.round(((jumlahPGSiswa?benar/jumlahPGSiswa*80:0)+(sE/mE*20))*10)/10):(jumlahPGSiswa?Math.round(benar/jumlahPGSiswa*1000)/10));
+          const nilai=pgSaja
+            ?(jumlahPGSiswa?Math.round(benar/jumlahPGSiswa*1000)/10:0)
+            :(uh&&mE
+              ?Math.round(((jumlahPGSiswa?benar/jumlahPGSiswa*80:0)+(sE/mE*20))*10)/10
+              :(jumlahPGSiswa?Math.round(benar/jumlahPGSiswa*1000)/10:0));
           Object.assign(perubahan,{nilai,jumlahBenar:benar,...(uh&&mE?{totalEssay:sE}:{})});
           batch.update(sesiRef.collection("peserta").doc(uid),perubahan);
           batch.set(db.collection("hasil").doc(sid+"_"+uid),{uid,sesi:sid,mapel:S.mapel,periode:S.periode||"",jenis:S.jenis||"PTS",judul:S.judul||"",jenjang:S.jenjang,kelas:p.kelas,nama:p.nama,nisn:p.nisn||"",
