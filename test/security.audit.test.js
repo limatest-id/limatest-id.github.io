@@ -260,9 +260,12 @@ describe("audit: bank soal mengikuti penugasan aktif", () => {
       await setDoc(doc(db, "bankSoal/bankMatematika"), {
         pembuat: "pemilik", kolaborator: [], mapel: "Matematika", jenjang: "9", jenis: "PTS"
       });
+      await setDoc(doc(db, "kunciJawaban/bankInformatika"), { kunci: [0], kataEssay: [] });
     });
     const guru = testEnv.authenticatedContext("guru1").firestore();
     await assertSucceeds(getDoc(doc(guru, "bankSoal/bankInformatika")));
+    await assertSucceeds(getDoc(doc(guru, "kunciJawaban/bankInformatika")));
+    await assertFails(updateDoc(doc(guru, "bankSoal/bankInformatika"), { judul: "Diubah tanpa izin" }));
     await assertFails(getDoc(doc(guru, "bankSoal/bankMatematika")));
   });
 });
