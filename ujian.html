@@ -787,7 +787,7 @@ function mediaHtml(list){
     for(const t of $("essay2").querySelectorAll("textarea[data-e]")){draft[t.dataset.e]=t.value.slice(0,5000);}
     essayDraft=draft;simpanEssayLokal();
     const kosong=(soal?.essay||[]).filter((_,i)=>!String(draft[i]||"").trim()).length;
-    const payload={jawabanEssay:{...draft},status:"selesai",kirim:FV.serverTimestamp(),terakhir:FV.serverTimestamp()};
+    const payload={...(isUH()?{jawabanEssay:{...draft}}:{}),status:"selesai",kirim:FV.serverTimestamp(),terakhir:FV.serverTimestamp()};
     const kirimServer=pRef.update(payload);
     // Hapus salinan lokal hanya setelah server mengonfirmasi write berhasil.
     kirimServer.then(()=>hapusEssayLokal()).catch(()=>{});
@@ -797,7 +797,7 @@ function mediaHtml(list){
     const pesan=ok?
       "Jawaban essay sudah diterima server. Nilai muncul setelah guru menilai." :
       "Jawaban essay masih tersimpan di HP dan menunggu koneksi untuk dikirim. Jangan hapus data aplikasi atau berpindah perangkat. " + CATATAN_PUTUS;
-    info("✅",otomatis?"Waktu habis, ujian selesai":"Essay berhasil dikirim",pesan+(kosong?` ${kosong} soal essay belum diisi.`:""),false,ringkasan());
+    info(ok?"✅":"⚠️",otomatis?"Waktu habis, ujian selesai":ok?"Essay berhasil dikirim":"Essay menunggu koneksi",pesan+(kosong?` ${kosong} soal essay belum diisi.`:""),false,ringkasan());
   }
   // Draft essay disimpan di localStorage; tidak ada write Firestore saat mengetik.
   let essayDraft={};
@@ -805,7 +805,7 @@ function mediaHtml(list){
   const simpanEssayLokal=()=>{try{localStorage.setItem(kunciEssayLokal(),JSON.stringify({jawaban:essayDraft,t:sekarang()}));return true;}catch(e){return false;}};
   const hapusEssayLokal=()=>{try{localStorage.removeItem(kunciEssayLokal());}catch(e){}};
   async function masukEssay(){
-    tahap="essay";$("tahapPG").hidden=true;$("tahapEssay").hidden=false;$("bGrid").hidden=true;$("bEss").hidden=true;
+    tahap="essay";$("tahapPG").hidden=true;$("tahapEssay").hidden=false;$("bGrid").hidden=true;$("bEss").hidden=true;$("selesaiEssay").textContent=isUH()?"Kirim Essay":"Saya sudah selesai essay";
     $("uProg").textContent=(order.length?"PG terkirim · ":"")+"tahap essay";$("progFill").style.width="100%";scrollTo(0,0);
     essayDraft={...(P?.jawabanEssay||{})};
     try{const lokal=JSON.parse(localStorage.getItem(kunciEssayLokal())||"null");if(lokal?.jawaban)essayDraft={...essayDraft,...lokal.jawaban};}catch(e){}
@@ -822,7 +822,7 @@ function mediaHtml(list){
   $("selesaiEssay").onclick=async()=>{
     if(!aktif)return;
     const kosong=[...$("essay2").querySelectorAll("textarea[data-e]")].filter(t=>!t.value.trim()).length;
-    const pesan="Jawaban essay akan dikirim ke server dan tidak bisa diubah lagi."+(kosong?` ${kosong} soal masih kosong.`:"");
+    const pesan=isUH()?"Jawaban essay akan dikirim ke server dan tidak bisa diubah lagi."+(kosong?` ${kosong} soal masih kosong.`:""):"Pastikan jawaban di lembar kertas sudah selesai. Ujian akan ditutup."; 
     if(await LT.konfirmasi("Kirim jawaban essay?",pesan,"Kirim Essay"))selesaiAkhir(false);
   };
   function keluarUjian(){document.body.classList.remove("fokus");clearInterval(tick);{const e=$("putus");if(e)e.hidden=true;}try{APP?.siagaUjian?.(false);APP?.lepas();APP?.aman(false);}catch(e){}cekT.forEach(clearTimeout);cekT=[];clearInterval(cekHitung);$("ovCek").hidden=true;$("wmUjian").hidden=true;try{wake?.release();}catch(e){}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});document.querySelectorAll(".ov").forEach(o=>o.hidden=true);}
