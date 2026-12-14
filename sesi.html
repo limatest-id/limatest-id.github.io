@@ -306,7 +306,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       // sekitar 25% paket dan maksimal dua kelompok bacaan; jika stok mandiri
       // tidak cukup, batas stimulus dilonggarkan hanya sebanyak yang diperlukan.
       const ambilBerstrata=(pool,jumlah,batasiWacana=false)=>{
-        const terpilih=new Set(),jumlahPerWacana=new Map(),kelompokWacana=new Set();
+        const terpilih=new Set(),jumlahPerWacana=new Map(),kelompokWacana=new Set();let totalWacanaTerpilih=0;
         const mandiri=pool.filter(q=>q.w==null).length;
         const maxWacana=batasiWacana?Math.max(Math.floor(jumlah*.25),jumlah-mandiri):0;
         const jumlahKelompokTersedia=new Set(pool.filter(q=>q.w!=null).map(q=>String(q.w))).size;
@@ -322,7 +322,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
               const key=String(w),sudah=jumlahPerWacana.get(key)||0;
               if(!kelompokWacana.has(key)&&kelompokWacana.size>=maxKelompok)continue;
               if(sudah>=maxPerKelompok)continue;
-              kelompokWacana.add(key);jumlahPerWacana.set(key,sudah+1);
+              kelompokWacana.add(key);jumlahPerWacana.set(key,sudah+1);totalWacanaTerpilih++;
             }
             terpilih.add(i);n++;
           }
