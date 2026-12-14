@@ -309,7 +309,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
         const terpilih=new Set(),jumlahPerWacana=new Map(),kelompokWacana=new Set();
         const mandiri=pool.filter(q=>q.w==null).length;
         const maxWacana=batasiWacana?Math.max(Math.floor(jumlah*.25),jumlah-mandiri):0;
-        const maxKelompok=batasiWacana?Math.min(2,maxWacana):0;
+        const jumlahKelompokTersedia=new Set(pool.filter(q=>q.w!=null).map(q=>String(q.w))).size;\n        const maxKelompok=batasiWacana?Math.min(2,maxWacana,jumlahKelompokTersedia):0;
         const maxPerKelompok=maxKelompok?Math.ceil(maxWacana/maxKelompok):0;
         const ambil=(daftar,banyak,harusWacana)=>{
           const kandidat=acak(daftar.filter(i=>!terpilih.has(i)&&((pool[i].w!=null)===harusWacana)));
