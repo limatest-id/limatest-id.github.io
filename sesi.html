@@ -309,7 +309,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
         const terpilih=new Set(),jumlahPerWacana=new Map(),kelompokWacana=new Set();
         const mandiri=pool.filter(q=>q.w==null).length;
         const maxWacana=batasiWacana?Math.max(Math.floor(jumlah*.25),jumlah-mandiri):0;
-        const jumlahKelompokTersedia=new Set(pool.filter(q=>q.w!=null).map(q=>String(q.w))).size;\n        const maxKelompok=batasiWacana?Math.min(2,maxWacana,jumlahKelompokTersedia):0;
+        const jumlahKelompokTersedia=new Set(pool.filter(q=>q.w!=null).map(q=>String(q.w))).size;
+        const maxKelompok=batasiWacana?Math.min(2,maxWacana,jumlahKelompokTersedia):0;
         const maxPerKelompok=maxKelompok?Math.ceil(maxWacana/maxKelompok):0;
         const ambil=(daftar,banyak,harusWacana)=>{
           const kandidat=acak(daftar.filter(i=>!terpilih.has(i)&&((pool[i].w!=null)===harusWacana)));
@@ -341,12 +342,12 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
           }
         }
         if(terpilih.size<jumlah){
-          const sisa=pool.map((q,i)=>i).filter(i=>!terpilih.has(i));
-          ambil(sisa.map(i=>pool[i]).filter(q=>q.w==null),jumlah-terpilih.size,false);
+          const sisa=pool.map((q,i)=>i).filter(i=>!terpilih.has(i)&&pool[i].w==null);
+          ambil(sisa,jumlah-terpilih.size,false);
         }
         if(terpilih.size<jumlah){
-          const sisa=pool.map((q,i)=>i).filter(i=>!terpilih.has(i));
-          ambil(sisa.map(i=>pool[i]).filter(q=>q.w!=null),jumlah-terpilih.size,true);
+          const sisa=pool.map((q,i)=>i).filter(i=>!terpilih.has(i)&&pool[i].w!=null);
+          ambil(sisa,jumlah-terpilih.size,true);
         }
         if(terpilih.size<jumlah)throw new Error("Stok soal tidak cukup untuk membentuk paket berstrata.");
         return [...terpilih];
