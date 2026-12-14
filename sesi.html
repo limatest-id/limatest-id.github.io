@@ -153,7 +153,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   const totalBank=arr=>({pg:arr.reduce((n,b)=>n+(+b.jumlahPG||b.pg?.length||0),0),essay:arr.reduce((n,b)=>n+(+b.jumlahEssay||b.essay?.length||0),0)});
   function perbaruiBank(){
     let pilih=bankTerpilih();
-    if(!pilih.length&&banks.length){const first=$("bankList").querySelector("input[data-bank]");if(first)first.checked=true;pilih=bankTerpilih();}
     const utama=pilih[0]||null;
     $("bankList").querySelectorAll("input[data-bank]").forEach(el=>{
       const b=banks.find(x=>x.id===el.value),cocok=!utama||(b.mapel===utama.mapel&&String(b.jenjang)===String(utama.jenjang));
@@ -240,8 +239,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     const kelasHari=[];if(banyak){const d=new Date(mulai);d.setHours(0,0,0,0);while(d<=selesai){const k=kunciHari(d);kelas.forEach(c=>kelasHari.push(c+"|"+k));d.setDate(d.getDate()+1);}}
     if(selesai<new Date()){$("buatMsg").textContent="Jadwal itu sudah lewat.";return;}
     $("buat").disabled=true;$("buatMsg").textContent="Menyiapkan paket soal…";
+    let refSesi=null;
     try{
-      const ref=db.collection("sesi").doc(),poolPG=[],poolEssay=[],poolWacana=[],poolKunci=[],poolKataEssay=[],paketDocs=[];
+      const ref=refSesi=db.collection("sesi").doc(),poolPG=[],poolEssay=[],poolWacana=[],poolKunci=[],poolKataEssay=[],paketDocs=[];
       for(let bi=0;bi<sumber.length;bi++){
         const pilihan=sumber[bi],bankRef=db.collection("bankSoal").doc(pilihan.id);
         const [bankSnap,kSnap,gSnap]=await Promise.all([bankRef.get(),db.collection("kunciJawaban").doc(pilihan.id).get(),bankRef.collection("gambar").get()]);
@@ -263,16 +263,17 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       }
       if(poolPG.length<jumlahPG)throw new Error("Stok PG berubah. Muat ulang bank soal.");
       if(modeSoal==="PG_ESSAY"&&poolEssay.length<jumlahEssay)throw new Error("Stok esai berubah. Muat ulang bank soal.");
-      const pgChunks=Math.ceil(poolPG.length/30),essayChunks=Math.ceil(poolEssay.length/30);
+      const pgChunks=Math.ceil(poolPG.length/30),essayChunks=Math.ceil(poolEssay.length/30),wacanaChunks=Math.ceil(poolWacana.length/20);
       for(let i=0;i<pgChunks;i++)paketDocs.push(["pg_"+i,{pg:poolPG.slice(i*30,(i+1)*30)}]);
       for(let i=0;i<essayChunks;i++)paketDocs.push(["essay_"+i,{essay:poolEssay.slice(i*30,(i+1)*30)}]);
-      paketDocs.push(["soal",{versi:2,pgChunks,essayChunks,wacana:poolWacana,modeSoal,jumlahPGPool:poolPG.length,jumlahEssayPool:poolEssay.length}]);
+      for(let i=0;i<wacanaChunks;i++)paketDocs.push(["wacana_"+i,{wacana:poolWacana.slice(i*20,(i+1)*20)}]);
+      paketDocs.push(["soal",{versi:2,pgChunks,essayChunks,wacanaChunks,modeSoal,jumlahPGPool:poolPG.length,jumlahEssayPool:poolEssay.length}]);
       await ref.set({mapel:b.mapel,jenjang:b.jenjang,periode:b.periode,periodePenugasanId:periodeAktifId,jenis:b.jenis||"PTS",judul:b.judul||"",bankSoal:b.id,bankSoalIds:sumber.map(x=>x.id),kelas,agama:agamaDari(b.mapel),durasi,waktuKerja,batasPelanggaran:batas,jadwalMulai:firebase.firestore.Timestamp.fromDate(mulai),jadwalSelesai:firebase.firestore.Timestamp.fromDate(selesai),
         versiPaket:2,modeSoal,jumlahPG,jumlahEssay,jumlahPGPool:poolPG.length,jumlahEssayPool:poolEssay.length,banyakHari:banyak,...(banyak?{kelasHari}:{}),status:"menyiapkan",dibuatOleh:uidSaya,namaPembuat:me.nama||"",dibuat:FV.serverTimestamp()});
       const semuaDokumen=[...paketDocs,["__token",{token:token()}],["__kunci",{kunci:poolKunci,kataEssay:poolKataEssay}]];
-      for(let i=0;i<semuaDokumen.length;i+=400){
+      for(let i=0;i<semuaDokumen.length;i+=8){
         const batch=db.batch();
-        semuaDokumen.slice(i,i+400).forEach(([id,data])=>batch.set(id==="__token"?ref.collection("rahasia").doc("token"):id==="__kunci"?ref.collection("rahasia").doc("kunci"):ref.collection("paket").doc(id),data));
+        semuaDokumen.slice(i,i+8).forEach(([id,data])=>batch.set(id==="__token"?ref.collection("rahasia").doc("token"):id==="__kunci"?ref.collection("rahasia").doc("kunci"):ref.collection("paket").doc(id),data));
         await batch.commit();
       }
       const daftarSiswa=new Map();
@@ -293,7 +294,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       await ref.update({jumlahPesertaTerdaftar:daftarSiswa.size,status:"aktif",paketSiap:FV.serverTimestamp()});
       $("buatMsg").textContent="Jadwal tersimpan ✓";
       tutupSheet();LT.toast("Jadwal tersimpan","ok");tab=mulai>new Date()?"terjadwal":"berjalan";gambarDaftar();
-    }catch(e){$("buatMsg").textContent="Gagal: "+(e.code||e.message);}
+    }catch(e){
+      if(refSesi){try{await refSesi.update({status:"selesai",gagalMenyiapkan:true});}catch(abaikan){}}
+      $("buatMsg").textContent="Gagal: "+(e.code||e.message);
+    }
     $("buat").disabled=false;
   };
 

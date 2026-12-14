@@ -253,6 +253,15 @@ service cloud.firestore {
       // Token sesi: hanya guru yang berhak atas sesi tersebut yang bisa membaca atau mengganti.
       match /rahasia/{doc} { allow read, write: if guruAksesSesi(sid); }
 
+      // Paket acak ditentukan guru saat sesi dibuat; siswa hanya membaca paket miliknya
+      // setelah lembar peserta dibuat dan sesi benar-benar berlangsung.
+      match /paketPeserta/{uid} {
+        allow read: if guruAksesSesi(sid) || (siswa() && request.auth.uid == uid
+          && sesiBerjalanUntukSaya(sid)
+          && exists(/databases/$(database)/documents/sesi/$(sid)/peserta/$(uid)));
+        allow write: if guruAksesSesi(sid);
+      }
+
       // Lembar jawaban per siswa (dibuat siswa hanya dengan token yang benar).
       match /peserta/{uid} {
         allow read: if guruAksesSesi(sid) || (masuk() && request.auth.uid == uid);

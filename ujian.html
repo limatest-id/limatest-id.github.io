@@ -593,8 +593,9 @@ function mediaHtml(list){
     const refs=[];
     for(let i=0;i<(meta.pgChunks||0);i++)refs.push(sesiRef.collection("paket").doc("pg_"+i).get());
     for(let i=0;i<(meta.essayChunks||0);i++)refs.push(sesiRef.collection("paket").doc("essay_"+i).get());
-    const docs=await Promise.all(refs),nPG=meta.pgChunks||0;
-    return {...meta,pg:docs.slice(0,nPG).flatMap(d=>d.data()?.pg||[]),essay:docs.slice(nPG).flatMap(d=>d.data()?.essay||[])};
+    for(let i=0;i<(meta.wacanaChunks||0);i++)refs.push(sesiRef.collection("paket").doc("wacana_"+i).get());
+    const docs=await Promise.all(refs),nPG=meta.pgChunks||0,nEssay=meta.essayChunks||0;
+    return {...meta,pg:docs.slice(0,nPG).flatMap(d=>d.data()?.pg||[]),essay:docs.slice(nPG,nPG+nEssay).flatMap(d=>d.data()?.essay||[]),wacana:docs.slice(nPG+nEssay).flatMap(d=>d.data()?.wacana||[])};
   }
   async function lanjut(p){
     P=p;
