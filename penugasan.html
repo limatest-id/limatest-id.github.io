@@ -248,10 +248,15 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
           const current=ss.exists?ss.data():null;
           if((current?.assignmentId||"")!==(x.assignmentId||""))throw new Error("Slot berubah sejak pratinjau. Periksa ulang file.");
           if(current?.guruUid===x.guruUid)return;
-          let oldRef=null,oldSnap=null;
+          let oldRef=null,oldSnap=null,oldGrantSnap=null,oldGrantRef=null;
           if(current?.assignmentId){oldRef=db.collection("penugasanGuru").doc(current.assignmentId);oldSnap=await tx.get(oldRef);}
+          if(current?.guruUid&&current.guruUid!==x.guruUid){oldGrantRef=db.collection("otorisasiPenugasan").doc(pid+"__"+current.guruUid);oldGrantSnap=await tx.get(oldGrantRef);}
+          const newGrantRef=db.collection("otorisasiPenugasan").doc(pid+"__"+x.guruUid),newGrantSnap=await tx.get(newGrantRef);
           const nr=db.collection("penugasanGuru").doc(),now=stamp();
           if(oldRef&&oldSnap?.exists)tx.update(oldRef,{status:"digantikan",berakhirPada:now,berlakuSampai:sehariSebelum(x.berlakuMulai),digantikanOleh:nr.id});
+          if(oldGrantRef&&oldGrantSnap?.exists){const oldMap={...(oldGrantSnap.data().mapelKelas||{})};oldMap[current.mapel]=(oldMap[current.mapel]||[]).filter(k=>k!==current.kelas);tx.set(oldGrantRef,{periodeId:pid,guruUid:current.guruUid,mapelKelas:oldMap,diperbaruiPada:now});}
+          const newMap={...(newGrantSnap.exists?newGrantSnap.data().mapelKelas||{}:{})};newMap[x.mapel]=[...new Set([...(newMap[x.mapel]||[]),x.kelas])].sort();
+          tx.set(newGrantRef,{periodeId:pid,guruUid:x.guruUid,mapelKelas:newMap,diperbaruiPada:now});
           tx.set(nr,{periodeId:pid,periodeKode:p.kode,guruUid:x.guruUid,nipGuru:x.nip,namaGuru:x.namaAkun,mapel:x.mapel,mapelKey:mapelKey(x.mapel),jenjang:x.jenjang,kelas:x.kelas,status:"aktif",berlakuMulai:x.berlakuMulai,dibuatOleh:adminUid,dibuatPada:now});
           tx.set(sr,{periodeId:pid,guruUid:x.guruUid,nipGuru:x.nip,namaGuru:x.namaAkun,mapel:x.mapel,mapelKey:mapelKey(x.mapel),jenjang:x.jenjang,kelas:x.kelas,assignmentId:nr.id,diperbaruiOleh:adminUid,diperbaruiPada:now});
         });

@@ -146,7 +146,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   document.addEventListener("pointerdown",()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();}catch(e){}},{capture:true});
   function bip(kunci){if(!$("bunyiOn").checked||!actx)return;try{const t=actx.currentTime;[0,0.25,...(kunci?[0.5,0.75]:[])].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=kunci?1046:784;
     g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.3,t+d+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.2);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+0.22);});}catch(e){}}
-  let S=null,siswa=new Map(),peserta=new Map(),sortK="kelas",sortDir=1,UHE=false,soalE=[],kataE=[],essDigambar=false;
+  let S=null,siswa=new Map(),peserta=new Map(),sortK="kelas",sortDir=1,UHE=false,soalE=[],kataE=[],kunciPG=[],essDigambar=false;
   const jam=t=>t?.toDate?t.toDate().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"";
 
   auth.onAuthStateChanged(async u=>{
@@ -155,10 +155,14 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     try{
       let snap=await db.collection("users").doc(u.uid).get();
       if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists)snap=await db.collection("users").doc(m.data().uid).get();}
-      const me=snap.data();if(!me||!["guru","admin_pembantu","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
+      const me=snap.data(),uidAkun=snap.id;if(!me||me.aktif===false||!["guru","admin_pembantu","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru aktif.";return;}
       namaSaya=LT.sapaan(me);
       const sd=await sesiRef.get();if(!sd.exists){$("gateMsg").textContent="Sesi tidak ditemukan.";return;}
       S=sd.data();
+      if(me.peran!=="admin"&&S.dibuatOleh!==uidAkun)throw new Error("Hanya guru pembuat sesi yang dapat mengelola ujian ini.");
+      const snapKunci=(await sesiRef.collection("rahasia").doc("kunci").get()).data()||{};
+      kunciPG=Array.isArray(snapKunci.kunci)?snapKunci.kunci:[];
+      kataE=(snapKunci.kataEssay||[]).map(t=>String(t??"").split(/[;,]/).map(x=>x.trim()).filter(Boolean));
       $("judul").textContent=`${S.jenis==="UH"?(S.judul||"Ulangan Harian")+" · ":""}${S.mapel} · Kelas ${S.jenjang}`;
       UHE=S.jenis==="UH"&&S.jumlahEssay>0;
       const jm=S.jadwalMulai?.toDate(),js=S.jadwalSelesai?.toDate();
@@ -174,7 +178,6 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
         if(UHE&&document.activeElement!==$("maksE"))$("maksE").value=S.maksEssay||10;});
       if(UHE){$("essCard").hidden=false;
         try{soalE=(await sesiRef.collection("paket").doc("soal").get()).data()?.essay||[];}catch(e){soalE=[];}
-        try{if(S.bankSoal)kataE=((await db.collection("kunciJawaban").doc(S.bankSoal).get()).data()?.kataEssay||[]).map(t=>String(t??"").split(/[;,]/).map(x=>x.trim()).filter(Boolean));}catch(e){kataE=[];}
         $("essSoal").innerHTML=soalE.map((q,i)=>`<div style="margin-bottom:8px"><b>${i+1}.</b> <span style="white-space:pre-wrap">${esc(q.q)}</span>${(kataE[i]||[]).length?`<div style="color:var(--muted);font-size:13.5px"><i class="ic ic-tombolkunci" aria-hidden="true"></i> ${esc(kataE[i].join(", "))}</div>`:""}</div>`).join("");LT.rumus($("essSoal"));}
       dengar();
       // hemat kuota: berhenti mendengarkan saat tab tidak dilihat, dan hanya kelas yang dipilih
@@ -397,8 +400,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const pgSaja=UHE&&!terbuka&&!!S.nilaiTerbuka;
     b.disabled=true;$("nMsg").textContent="Menilai…";
     try{
-      let kunci=(await db.collection("kunciJawaban").doc(S.bankSoal).get()).data()?.kunci;
-      if(!kunci&&S.jumlahPG)throw new Error("kunci jawaban tidak ditemukan");kunci=kunci||[];
+      const kunci=kunciPG;
+      if(!kunci.length&&S.jumlahPG)throw new Error("Snapshot kunci sesi tidak ditemukan; penilaian dibatalkan.");
       const uh=S.jenis==="UH",mE=uh?(soalE.length||S.jumlahEssay||0)*maks():0;
       if(nilaiEssay&&uh&&!soalE.length)throw new Error("Paket soal essay tidak ditemukan; penilaian otomatis dibatalkan.");
       const ts=FV.serverTimestamp();
@@ -448,7 +451,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 
   // ---------- rekap Excel ----------
   $("unduh").onclick=async()=>{
-    const kunci=(await db.collection("kunciJawaban").doc(S.bankSoal).get()).data()?.kunci||[];
+    const kunci=kunciPG;
     const all=baris();
     // belum dinilai: hitung nilai PG langsung dari jawaban (essay belum ikut)
     if(!S.dinilai)all.forEach(r=>{if(!r.p)return;let b=0;kunci.forEach((k,qi)=>{if(r.p.jawaban?.[qi]===k)b++;});r.benar=b;r.nilai=kunci.length?Math.round(b/kunci.length*1000)/10:0;});

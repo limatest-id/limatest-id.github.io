@@ -97,7 +97,7 @@ describe("audit: pembatasan field dokumen peserta", () => {
     );
   });
 
-  test("guru hanya dapat membaca lembar peserta pada sesi yang dibuatnya atau mapel yang diampu", async () => {
+  test("hanya pembuat sesi yang dapat membaca lembar peserta; rekan satu mapel ditolak", async () => {
     await seed(testEnv, async (ctx) => {
       const db = ctx.firestore();
       await setDoc(doc(db, "users/guru1"), { peran: "guru", mapel: ["Informatika"] });
@@ -114,7 +114,7 @@ describe("audit: pembatasan field dokumen peserta", () => {
     const guruMapelLain = testEnv.authenticatedContext("guru2").firestore();
     const path = "sesi/s1/peserta/siswa1";
     await assertSucceeds(getDoc(doc(guruPemilik, path)));
-    await assertSucceeds(getDoc(doc(guruMapelSama, path)));
+    await assertFails(getDoc(doc(guruMapelSama, path)));
     await assertFails(getDoc(doc(guruMapelLain, path)));
   });
 

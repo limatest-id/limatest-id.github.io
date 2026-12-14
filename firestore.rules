@@ -3,7 +3,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ---------- Fungsi bantu ----------
-    function masuk() { return request.auth != null; }
+    // Profil nonaktif tidak boleh memakai sesi Auth yang masih hidup untuk mengakses Firestore.
+    function masuk() { return request.auth != null && profil().get('aktif', true) != false; }
     // Akun Google belajar.id (email terverifikasi) memakai profil guru yang terhubung lewat guruEmail.
     function uidSaya() {
       return exists(/databases/$(database)/documents/users/$(request.auth.uid))
@@ -51,20 +52,27 @@ service cloud.firestore {
     }
     // Sesi bisa dikerjakan siswa hanya pada jam jadwalnya (toleransi 2 menit setelah selesai).
     function sesiBerjalanUntukSaya(sid) {
-      return sesiDoc(sid).status != 'selesai'
+      return sesiDoc(sid).status in ['aktif', 'berjalan']
         && profil().kelas in sesiDoc(sid).kelas
         && request.time >= sesiDoc(sid).jadwalMulai
         && request.time <= sesiDoc(sid).jadwalSelesai + duration.value(2, 'm');
     }
 
-    // Guru hanya boleh mengelola data ujian yang dibuatnya atau mapel yang diampunya.
-    // Admin tetap memiliki akses penuh.
+    // Pengelolaan sesi hanya untuk pembuat sesi; ADMIN aktif tetap memiliki akses penuh.
     function guruAksesSesi(sid) {
-      return admin()
-        || (guru() && (
-          sesiDoc(sid).get('dibuatOleh', '') == uidSaya()
-          || profil().get('mapel', []).hasAny([sesiDoc(sid).get('mapel', '')])
-        ));
+      return admin() || (guru() && sesiDoc(sid).get('dibuatOleh', '') == uidSaya());
+    }
+
+    // Otorisasi mapel-kelas berasal dari periode penugasan yang sedang aktif.
+    function guruDitugaskan(mapel, kelas) {
+      let pointerPath = /databases/$(database)/documents/pengaturan/penugasanAktif;
+      let periodeId = exists(pointerPath) ? get(pointerPath).data.get('periodeId', '') : '';
+      let grantPath = /databases/$(database)/documents/otorisasiPenugasan/$(periodeId + '__' + uidSaya());
+      return admin() || (guru() && periodeId is string && periodeId.size() > 0
+        && exists(grantPath)
+        && get(grantPath).data.guruUid == uidSaya()
+        && get(grantPath).data.periodeId == periodeId
+        && get(grantPath).data.get('mapelKelas', {}).get(mapel, []).hasAll(kelas));
     }
 
     // ---------- Akun ----------
@@ -127,9 +135,10 @@ service cloud.firestore {
             && (resource == null || resource.data.get('ta', '') != taSekarang()));
     }
 
-    // Pengaturan kartu ujian (TTD, stempel, data kepala sekolah). Hanya admin.
+    // Pengaturan kartu ujian hanya untuk ADMIN. Pointer periode aktif boleh dibaca akun aktif.
     match /pengaturan/{id} {
-      allow read, write: if admin();
+      allow read: if admin() || (masuk() && id == 'penugasanAktif');
+      allow write: if adminAktif();
     }
 
     match /guruEmail/{email} {
@@ -215,14 +224,23 @@ service cloud.firestore {
     // ---------- Sesi ujian ----------
     match /sesi/{sid} {
       allow read: if masuk();
-      allow create: if guru() && request.resource.data.get('dibuatOleh', '') == uidSaya();
-      // Admin boleh mengelola seluruh metadata sesi. Guru yang berwenang
-      // boleh mengubah konfigurasi sesi, tetapi tidak boleh memindahkan
-      // kepemilikan atau mengganti mapel setelah sesi dibuat.
+      // Sesi dibuat sebagai menyiapkan; baru boleh aktif setelah paket, token, dan kunci ada.
+      allow create: if guru()
+        && request.resource.data.get('dibuatOleh', '') == uidSaya()
+        && request.resource.data.get('status', '') == 'menyiapkan'
+        && request.resource.data.get('mapel', '') is string
+        && request.resource.data.get('kelas', []) is list
+        && guruDitugaskan(request.resource.data.mapel, request.resource.data.kelas);
+      // Guru hanya pembuat sesi; ADMIN aktif dapat mengelola seluruh sesi.
       allow update: if admin()
         || (guruAksesSesi(sid)
             && request.resource.data.get('dibuatOleh', '') == resource.data.get('dibuatOleh', '')
-            && request.resource.data.get('mapel', '') == resource.data.get('mapel', ''));
+            && request.resource.data.get('mapel', '') == resource.data.get('mapel', '')
+            && (resource.data.get('status', '') != 'menyiapkan'
+              || request.resource.data.get('status', '') != 'aktif'
+              || (exists(/databases/$(database)/documents/sesi/$(sid)/paket/soal)
+                && exists(/databases/$(database)/documents/sesi/$(sid)/rahasia/token)
+                && exists(/databases/$(database)/documents/sesi/$(sid)/rahasia/kunci))));
       allow delete: if guruAksesSesi(sid);
 
       // Salinan soal tanpa kunci; siswa hanya bisa membaca saat sesinya berjalan DAN sudah masuk dengan token benar.
@@ -437,6 +455,12 @@ service cloud.firestore {
         && request.resource.data.diperbaruiOleh == uidSaya()
         && request.resource.data.diperbaruiPada == request.time;
       allow delete: if false;
+    }
+
+    // Grant per guru dan periode; hanya ADMIN aktif yang dapat mengubahnya.
+    match /otorisasiPenugasan/{id} {
+      allow read: if adminAktif() || (guru() && resource.data.guruUid == uidSaya());
+      allow create, update, delete: if adminAktif();
     }
 
     match /skbm/{id} {

@@ -136,7 +136,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   const AGAMA=["Islam","Kristen","Katolik","Hindu","Buddha","Konghucu"];
   const agamaDari=m=>/agama/i.test(m)?AGAMA.find(a=>new RegExp(a,"i").test(m))||null:null;
   const token=()=>{const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",n=new Uint32Array(6);crypto.getRandomValues(n);return [...n].map(x=>c[x%c.length]).join("");};
-  let me=null,uidSaya=null,banks=[];
+  let me=null,uidSaya=null,banks=[],kelasDiampu={},periodeAktifId="";
   {const d=new Date(Date.now()+864e5);$("tgl").value=d.toISOString().slice(0,10);}
   const kunciHari=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   $("banyak").onchange=()=>{const b=$("banyak").checked;$("tgl2Box").hidden=!b;$("lTgl").textContent=b?"Tanggal mulai":"Tanggal";
@@ -148,7 +148,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       let snap=await db.collection("users").doc(u.uid).get();uidSaya=u.uid;
       if(!snap.exists&&u.email&&u.emailVerified){const m=await db.collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){uidSaya=m.data().uid;snap=await db.collection("users").doc(uidSaya).get();}}
       me=snap.data();
-      if(!me||!["guru","admin_pembantu","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru.";return;}
+      if(!me||me.aktif===false||!["guru","admin_pembantu","admin"].includes(me.peran)){$("gateMsg").textContent="Halaman ini khusus guru aktif.";return;}
+      const pointer=(await db.collection("pengaturan").doc("penugasanAktif").get()).data();periodeAktifId=pointer?.periodeId||"";
+      if(me.peran!=="admin"&&periodeAktifId){const grant=await db.collection("otorisasiPenugasan").doc(periodeAktifId+"__"+uidSaya).get();if(grant.exists&&grant.data().guruUid===uidSaya)kelasDiampu=grant.data().mapelKelas||{};}
       LT.setWho(LT.sapaan(me));LT.catatAktif(db,uidSaya);$("gate").hidden=true;$("app").hidden=false;$("tambah").hidden=false;
       if(location.hash==="#baru")bukaSheet();
       await muatBank();dengarSesi();
@@ -173,7 +175,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   }
   function gambarKelas(){
     const b=banks[$("bank").value];if(!b){$("kelas").innerHTML="";return;}
-    $("kelas").innerHTML=("ABCDEFGHIJ"+(String(b.jenjang)==="9"?"K":"")).split("").map(h=>`<label${h==="K"?' title="Kelas uji coba (guru sebagai peserta didik)"':""}><input type="checkbox" value="${b.jenjang}${h}" ${h==="K"?"":"checked"}>${b.jenjang}${h}${h==="K"?" (uji)":""}</label>`).join("");
+    const tersedia=me.peran==="admin"?[..."ABCDEFGHIJ".split("").map(h=>b.jenjang+h),...(String(b.jenjang)==="9"?["9K"]:[]) ]:(kelasDiampu[b.mapel]||[]).filter(k=>k.startsWith(String(b.jenjang)));
+    $("kelas").innerHTML=tersedia.length?tersedia.map(k=>`<label${k.endsWith("K")?' title="Kelas uji coba (khusus ADMIN)"':""}><input type="checkbox" value="${esc(k)}" ${k.endsWith("K")?"":"checked"}>${esc(k)}${k.endsWith("K")?" (uji)":""}</label>`).join(""):'<p class="sub">Tidak ada penugasan aktif untuk mata pelajaran dan jenjang ini. Hubungi ADMIN untuk memeriksa periode penugasan.</p>';
     const ag=agamaDari(b.mapel);
     $("agamaNote").textContent=ag?`Mapel agama: hanya peserta didik beragama ${ag} di kelas terpilih yang melihat sesi ini.`:"";
   }
@@ -191,7 +194,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   $("buat").onclick=async()=>{
     const b=banks[$("bank").value],kelas=[...$("kelas").querySelectorAll("input:checked")].map(i=>i.value);
     const batas=+$("batas").value,tgl=$("tgl").value,banyak=$("banyak").checked,tgl2=banyak?$("tgl2").value:$("tgl").value,a=$("jm").value,z=$("js").value,waktuKerja=Math.max(0,Math.round(+$("wk").value||0));
-    if(!kelas.length){$("buatMsg").textContent="Pilih minimal satu kelas.";return;}
+    if(!b){$("buatMsg").textContent="Pilih bank soal terlebih dahulu.";return;}
+    if(!kelas.length){$("buatMsg").textContent="Pilih minimal satu kelas sesuai penugasan aktif.";return;}
     if(!tgl||!a||!z||!tgl2){$("buatMsg").textContent="Isi tanggal, jam mulai, dan jam selesai.";return;}
     const mulai=new Date(tgl+"T"+a),selesai=new Date(tgl2+"T"+z),durasi=Math.round((selesai-mulai)/60000);
     if(durasi<10){$("buatMsg").textContent=banyak?"Waktu selesai harus setelah waktu mulai.":"Jam selesai harus setelah jam mulai (minimal 10 menit).";return;}
@@ -202,14 +206,23 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     $("buat").disabled=true;$("buatMsg").textContent="Menyiapkan paket soal…";
     try{
       const ref=db.collection("sesi").doc();
-      const g=await db.collection("bankSoal").doc(b.id).collection("gambar").get();
-      let batch=db.batch(),n=0;
-      for(const d of g.docs){batch.set(ref.collection("paket").doc(d.id),d.data());if(++n%20===0){await batch.commit();batch=db.batch();}}
-      batch.set(ref.collection("paket").doc("soal"),{pg:b.pg,essay:b.essay||[],wacana:b.wacana||[]});
-      batch.set(ref.collection("rahasia").doc("token"),{token:token()});
-      batch.set(ref,{mapel:b.mapel,jenjang:b.jenjang,periode:b.periode,jenis:b.jenis||"PTS",judul:b.judul||"",bankSoal:b.id,kelas,agama:agamaDari(b.mapel),durasi,waktuKerja,batasPelanggaran:batas,jadwalMulai:firebase.firestore.Timestamp.fromDate(mulai),jadwalSelesai:firebase.firestore.Timestamp.fromDate(selesai),
-        jumlahPG:b.jumlahPG,jumlahEssay:b.jumlahEssay||0,banyakHari:banyak,...(banyak?{kelasHari}:{}),status:"aktif",dibuatOleh:uidSaya,namaPembuat:me.nama||"",dibuat:FV.serverTimestamp()});
-      await batch.commit();$("buatMsg").textContent="Jadwal tersimpan ✓";
+      const [g,kSnap]=await Promise.all([
+        db.collection("bankSoal").doc(b.id).collection("gambar").get(),
+        db.collection("kunciJawaban").doc(b.id).get()
+      ]);
+      if(!kSnap.exists)throw new Error("Kunci jawaban bank tidak ditemukan; sesi tidak dibuat.");
+      const kunciBank=kSnap.data()||{};
+      // Buat induk terlebih dahulu agar seluruh subkoleksi tunduk pada kepemilikan sesi.
+      await ref.set({mapel:b.mapel,jenjang:b.jenjang,periode:b.periode,periodePenugasanId:periodeAktifId,jenis:b.jenis||"PTS",judul:b.judul||"",bankSoal:b.id,kelas,agama:agamaDari(b.mapel),durasi,waktuKerja,batasPelanggaran:batas,jadwalMulai:firebase.firestore.Timestamp.fromDate(mulai),jadwalSelesai:firebase.firestore.Timestamp.fromDate(selesai),
+        jumlahPG:b.jumlahPG,jumlahEssay:b.jumlahEssay||0,banyakHari:banyak,...(banyak?{kelasHari}:{}),status:"menyiapkan",dibuatOleh:uidSaya,namaPembuat:me.nama||"",dibuat:FV.serverTimestamp()});
+      for(let i=0;i<g.docs.length;i+=20){const batch=db.batch();g.docs.slice(i,i+20).forEach(d=>batch.set(ref.collection("paket").doc(d.id),d.data()));await batch.commit();}
+      const paket=db.batch();
+      paket.set(ref.collection("paket").doc("soal"),{pg:b.pg,essay:b.essay||[],wacana:b.wacana||[]});
+      paket.set(ref.collection("rahasia").doc("token"),{token:token()});
+      paket.set(ref.collection("rahasia").doc("kunci"),{kunci:kunciBank.kunci||[],kataEssay:kunciBank.kataEssay||[]});
+      await paket.commit();
+      await ref.update({status:"aktif",paketSiap:FV.serverTimestamp()});
+      $("buatMsg").textContent="Jadwal tersimpan ✓";
       tutupSheet();LT.toast("Jadwal tersimpan","ok");tab=mulai>new Date()?"terjadwal":"berjalan";gambarDaftar();
     }catch(e){$("buatMsg").textContent="Gagal: "+(e.code||e.message);}
     $("buat").disabled=false;
@@ -223,7 +236,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   const rentang=r=>beda(r)?`${tglPendek(JM(r))} ${jam(JM(r))} - ${tglPendek(JS(r))} ${jam(JS(r))}`:`${jam(JM(r))}-${jam(JS(r))}`;
   const keadaan=r=>r.status==="selesai"||Date.now()>JS(r)?"selesai":Date.now()>=JM(r)?"berjalan":"terjadwal";
   function dengarSesi(){
-    db.collection("sesi").orderBy("dibuat","desc").limit(40).onSnapshot(async snap=>{
+    const query=me.peran==="admin"?db.collection("sesi").orderBy("dibuat","desc").limit(40):db.collection("sesi").where("dibuatOleh","==",uidSaya).limit(100);
+    query.onSnapshot(async snap=>{
       const rows=[];snap.forEach(d=>{const x=d.data();if(x.jadwalMulai&&(me.peran==="admin"||x.dibuatOleh===uidSaya||me.mapel?.includes(x.mapel)))rows.push({id:d.id,...x});});
       for(const r of rows)if(keadaan(r)!=="selesai"&&!tokens[r.id]){try{tokens[r.id]=(await db.collection("sesi").doc(r.id).collection("rahasia").doc("token").get()).data()?.token;}catch(e){}}
       rowsCache=rows;sudahAda=true;gambarDaftar();
@@ -301,7 +315,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       if(a==="hapus"){
         const ps=await ref.collection("peserta").get();
         for(let i=0;i<ps.docs.length;i+=450){const b=db.batch();ps.docs.slice(i,i+450).forEach(d=>b.delete(d.ref));await b.commit();}
-        const p=await ref.collection("paket").get();const b=db.batch();p.forEach(d=>b.delete(d.ref));b.delete(ref.collection("rahasia").doc("token"));b.delete(ref);await b.commit();}
+        const p=await ref.collection("paket").get();const h=await ref.collection("rahasia").get();const b=db.batch();p.forEach(d=>b.delete(d.ref));h.forEach(d=>b.delete(d.ref));b.delete(ref);await b.commit();}
       LT.toast({selesai:"Ujian diakhiri",token:"Token diganti",hapus:"Jadwal dihapus",arsip:"Dipindah ke arsip",buka:"Dikeluarkan dari arsip"}[a],"ok");gambarDaftar();
     }catch(err){t.disabled=false;LT.toast("Gagal: "+(err.code||err.message),"gagal");}
   };
