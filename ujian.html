@@ -347,7 +347,7 @@ function mediaHtml(list){
     $("iLk").hidden=$("iRing").hidden=!ringkas;
     if(ringkas)$("iRing").innerHTML=`<div><small>Dikirim pukul</small><b>${jam(sekarang())}</b></div><div><small>Soal PG dijawab</small><b>${ringkas.dijawab} / ${ringkas.total}</b></div><div><small>Ditandai ragu</small><b>${ringkas.ragu??0} soal</b></div>${ringkas.menit?`<div><small>Lama mengerjakan</small><b>${ringkas.menit} menit</b></div>`:""}`;
     show("vInfo");};
-  const isUH=()=>S?.jenis==="UH";
+  const isUH=()=>S?.modeSoal==="PG_ESSAY"||(S?.jenis==="UH"&&!!soal?.essay?.length);
   const namaUjian=x=>(x.jenis==="UH"?(x.judul||"Ulangan Harian")+" · ":"")+x.mapel;
   const ringkasan=()=>{const m0=P?.mulai?.toMillis?.()||mulaiLokal;return {dijawab:Object.keys(jaw).length,total:order.length,ragu:ragu.size,menit:m0?Math.max(1,Math.round((sekarang()-m0)/60000)):null};};
   const JM=x=>x.jadwalMulai?.toMillis?.()??0, JS=x=>x.jadwalSelesai?.toMillis?.()??0, AWAL=15*60000;
@@ -587,6 +587,15 @@ function mediaHtml(list){
   }
 
   // ---------- lanjut / mulai ----------
+  async function muatPaketSoal(){
+    const meta=(await sesiRef.collection("paket").doc("soal").get()).data();
+    if(!meta||meta.versi!==2)return meta;
+    const refs=[];
+    for(let i=0;i<(meta.pgChunks||0);i++)refs.push(sesiRef.collection("paket").doc("pg_"+i).get());
+    for(let i=0;i<(meta.essayChunks||0);i++)refs.push(sesiRef.collection("paket").doc("essay_"+i).get());
+    const docs=await Promise.all(refs),nPG=meta.pgChunks||0;
+    return {...meta,pg:docs.slice(0,nPG).flatMap(d=>d.data()?.pg||[]),essay:docs.slice(nPG).flatMap(d=>d.data()?.essay||[])};
+  }
   async function lanjut(p){
     P=p;
     if(p.status==="selesai"){
@@ -595,19 +604,26 @@ function mediaHtml(list){
     if(p.status==="terkunci"){dengarPeserta();return info("🔒","Ujian terkunci","Batas pelanggaran tercapai. Hubungi pengawas untuk membukanya.");}
     if(p.perangkat&&p.perangkat!==dev)return info("📱","Akun dipakai di perangkat lain","Satu akun hanya boleh dipakai di satu HP. Minta pengawas mereset perangkatmu bila perlu.");
     try{
-      if(!soal)soal=(await sesiRef.collection("paket").doc("soal").get()).data();
-      if(!p.urutanSoal){
-        const acak=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-        // soal satu wacana dikelompokkan (tetap berurutan); yang diacak adalah urutan kelompok/soal lepas
-        const grup=[],posG={};soal.pg.forEach((q,i)=>{if(q.w==null)grup.push([i]);else{if(posG[q.w]==null){posG[q.w]=grup.length;grup.push([]);}grup[posG[q.w]].push(i);}});
-        const urutan=[].concat(...acak(grup));
+      if(!soal)soal=await muatPaketSoal();
+      if(!soal)throw new Error("Paket soal sesi tidak ditemukan.");
+      const essayPool=soal.essay||[];
+      if(S.versiPaket===2){
+        const paket=(await sesiRef.collection("paketPeserta").doc(user.uid).get()).data();
+        if(!paket||!Array.isArray(paket.urutanSoal)||paket.urutanSoal.length!==S.jumlahPG)throw new Error("Paket khusus akunmu belum tersedia. Hubungi guru/pengawas.");
+        p.urutanSoal=paket.urutanSoal;p.urutanOpsi=paket.urutanOpsi;p.urutanEssay=paket.urutanEssay||[];
+      }else if(!p.urutanSoal){
+        const acak=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
+        const urutan=acak(soal.pg.map((_,i)=>i));
         const uo=soal.pg.map(q=>{const bebas=q.opsi.map((o,i)=>i).filter(i=>!q.opsi[i].tetap),tetap=q.opsi.map((o,i)=>i).filter(i=>q.opsi[i].tetap);return acak(bebas).concat(tetap).join(",");});
         await pRef.update({urutanSoal:urutan,urutanOpsi:uo});p.urutanSoal=urutan;p.urutanOpsi=uo;
       }
+      if(!Array.isArray(p.urutanEssay))p.urutanEssay=essayPool.map((_,i)=>i);
       if(!unsubS)unsubS=sesiRef.onSnapshot(d=>{S={id:d.id,...d.data()};if(S.status==="selesai"){aktif=false;keluarUjian();info("🏁","Ujian sudah berakhir","Jawaban yang sudah kamu pilih tersimpan.");}});
       const sd=await sesiRef.get();if(sd.exists)S={id:sd.id,...sd.data()};
     }catch(e){return info("⚠️","Soal belum bisa dibuka",e.code==="permission-denied"?"Ujian belum dimulai atau sudah berakhir.":(e.code||e.message));}
-    order=p.urutanSoal;optOrder=p.urutanOpsi.map(s=>s.split(",").map(Number));jaw={...(p.jawaban||{})};ragu=new Set(p.ragu||[]);cur=0;
+    order=p.urutanSoal;optOrder=p.urutanOpsi.map(s=>s.split(",").map(Number));
+    if(S.versiPaket===2||isUH())soal={...soal,essay:(p.urutanEssay||[]).map(i=>soal.essay[i]).filter(Boolean)};
+    jaw={...(p.jawaban||{})};ragu=new Set(p.ragu||[]);cur=0;
     // gabungkan jawaban yang tersimpan di HP tapi belum terkirim
     try{const l=JSON.parse(localStorage.getItem(kunciLokal())||"null");if(l&&p.status!=="essay"){jaw={...jaw,...l.jaw};ragu=new Set(l.ragu||[...ragu]);}}catch(e){}
     dengarPeserta();
