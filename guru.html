@@ -288,6 +288,7 @@ PENUTUP
   <div class="thumbs" id="edImg"></div>
   <label class="mini" style="margin-top:8px"><i class="ic ic-gambar" aria-hidden="true"></i> Tambah gambar soal<input type="file" id="edImgIn" accept="image/*" multiple></label>
   <div id="edWBox" hidden><label class="f" for="edW" style="margin-top:16px">Wacana <span class="sub" style="font-weight:400">(opsional, kalau soal ini bagian dari teks bacaan)</span></label><select id="edW" style="width:100%"></select></div>
+  <div id="edKesulitanBox"><label class="f" for="edKesulitan" style="margin-top:16px">Tingkat kesulitan</label><select id="edKesulitan" style="width:100%"><option value="mudah">Mudah</option><option value="sedang" selected>Sedang</option><option value="sulit">Sulit</option></select></div>
   <div id="edKataBox" hidden><label class="f" for="edKata" style="margin-top:16px">Kata kunci jawaban <span class="sub" style="font-weight:400">(opsional, pisahkan dengan koma; sinonim pakai garis miring, cth. <i>algoritma, urut/berurutan</i>)</span></label><input type="text" id="edKata" style="width:100%" placeholder="kata1, kata2, sinonim1/sinonim2"></div>
   <div id="edOpsiBox">
     <label class="f" style="margin-top:16px">Opsi jawaban <span class="sub" style="font-weight:400">(pilih bulatan pada kunci)</span></label>
@@ -578,13 +579,14 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     $("stats").innerHTML=[["Soal PG"+(uh?"":" (ketentuan "+tPG+")"),pg.length,kurangPG?"bad":""],...(wac.length?[["Wacana",wac.length,""]]:[]),["Essay"+(uh?"":" (ketentuan 5)"),essay.length,kurangE?"bad":""],["Gambar",nImg,""],...(jumlahRumus?[["Rumus Word",jumlahRumus,""]]:[]),["Perlu diperbaiki",bad,bad?"bad":""]]
       .map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
     const im=a=>a.map(x=>`<img src="${x}" alt="">`).join("");
+    const labelKesulitan=x=>`<small class="sub" style="display:inline-block;margin:0 0 0 8px">Kesulitan: ${({mudah:"Mudah",sedang:"Sedang",sulit:"Sulit"}[x.kesulitan]||"Sedang")}</small>`;
     const aksi=(j,i,n)=>`<div class="qa"><button class="btn ghost sm" data-q="edit" data-j="${j}" data-i="${i}">Edit</button><button class="btn ghost sm" data-q="up" data-j="${j}" data-i="${i}" ${i===0?"disabled":""}>↑</button><button class="btn ghost sm" data-q="down" data-j="${j}" data-i="${i}" ${i===n-1?"disabled":""}>↓</button><button class="btn ghost sm" data-q="del" data-j="${j}" data-i="${i}">Hapus</button></div>`;
     const wacHtml=wac.length?`<h2>Wacana</h2><p class="sub" style="margin:0 0 6px">Soal yang memakai wacana yang sama tampil berurutan di ujian; urutan kelompok diacak.</p>`+wac.map((w,k)=>`<div class="q wac ${w.masalah.length?"bad":""}"><span class="no"><i class="ic ic-buku" aria-hidden="true"></i> Wacana ${k+1}</span><small class="sub">dipakai soal: ${pg.map((x,i)=>x.w===k?i+1:0).filter(Boolean).join(", ")||"-"}</small><div style="white-space:pre-wrap;margin-top:6px">${esc(w.teks)}</div>${im(w.img||[])}${mediaHtml(w.media)}${w.masalah.length?`<div class="warn"><i class="ic ic-awas" aria-hidden="true"></i> ${esc(w.masalah.join(", "))}</div>`:""}<div class="qa"><button class="btn ghost sm" data-q="wedit" data-j="wacana" data-i="${k}">Edit</button><button class="btn ghost sm" data-q="wdel" data-j="wacana" data-i="${k}">Hapus</button></div></div>`).join("")+`<button class="btn ghost" data-q="wadd" data-j="wacana" style="margin:6px 0 10px">+ Tambah wacana</button>`:`<button class="btn ghost" data-q="wadd" data-j="wacana" style="margin:0 0 10px">+ Tambah wacana (teks bacaan untuk beberapa soal)</button>`;
-    $("qs").innerHTML=wacHtml+`<h2>Pilihan ganda</h2>`+(pg.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${x.w!=null&&wac[x.w]?`<small class="wtag"><i class="ic ic-buku" aria-hidden="true"></i> Wacana ${x.w+1}</small> `:""}${br(x.q)}${im(x.img)}${mediaHtml(x.media)}
+    $("qs").innerHTML=wacHtml+`<h2>Pilihan ganda</h2>`+(pg.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${x.w!=null&&wac[x.w]?`<small class="wtag"><i class="ic ic-buku" aria-hidden="true"></i> Wacana ${x.w+1}</small> `:""}${br(x.q)}${labelKesulitan(x)}${im(x.img)}${mediaHtml(x.media)}
       <ul class="opsi">${x.opsi.map((o,j)=>`<li class="${j===x.kunci?"key":""}">${br(o.teks)}${im(o.img)}${o.tetap?' <small>(tetap di bawah)</small>':""}</li>`).join("")}</ul>
       ${x.masalah.length?`<div class="warn"><i class="ic ic-awas" aria-hidden="true"></i> ${esc(x.masalah.join(", "))}</div>`:""}${aksi("pg",i,pg.length)}</div>`).join("")||'<p class="sub">Belum ada soal pilihan ganda.</p>')
       +`<button class="btn ghost" data-q="add" data-j="pg" style="margin-top:10px">+ Tambah soal pilihan ganda</button>`
-      +`<h2 style="margin-top:22px">Essay (${uh?"diketik peserta didik di aplikasi":"dikerjakan di kertas"})</h2>`+(essay.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(x.q)}${im(x.img)}${mediaHtml(x.media)}${(x.kata||[]).length?`<div class="sub" style="margin:6px 0 0"><i class="ic ic-tombolkunci" aria-hidden="true"></i> Kata kunci: ${esc(x.kata.join(", "))}</div>`:""}${x.masalah.length?`<div class="warn"><i class="ic ic-awas" aria-hidden="true"></i> ${esc(x.masalah.join(", "))}</div>`:""}${aksi("essay",i,essay.length)}</div>`).join("")||'<p class="sub">Belum ada soal essay.</p>')
+      +`<h2 style="margin-top:22px">Essay (${uh?"diketik peserta didik di aplikasi":"dikerjakan di kertas"})</h2>`+(essay.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${br(x.q)}${labelKesulitan(x)}${im(x.img)}${mediaHtml(x.media)}${(x.kata||[]).length?`<div class="sub" style="margin:6px 0 0"><i class="ic ic-tombolkunci" aria-hidden="true"></i> Kata kunci: ${esc(x.kata.join(", "))}</div>`:""}${x.masalah.length?`<div class="warn"><i class="ic ic-awas" aria-hidden="true"></i> ${esc(x.masalah.join(", "))}</div>`:""}${aksi("essay",i,essay.length)}</div>`).join("")||'<p class="sub">Belum ada soal essay.</p>')
       +`<button class="btn ghost" data-q="add" data-j="essay" style="margin-top:10px">+ Tambah soal essay</button>`;
     const kosong=uh?!(pg.length||essay.length):!pg.length;
     $("save").disabled=!!bad||kosong;
@@ -626,14 +628,15 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
 
   // ---------- editor satu soal ----------
   let ed=null;
+  const idSoalBaru=()=> "q_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,10);
   function bukaEditor(j,i){
     const src=i>=0?hasil[j][i]:null;
-    ed={j,i,q:src?src.q+((src.media||[]).length?"":""):"",img:[...(src?.img||[])],media:[...(src?.media||[])],
+    ed={j,i,id:src?.id||(editId?`legacy_${editId}_${j}_${i}`:idSoalBaru()),kesulitan:src?.kesulitan||"sedang",q:src?src.q+((src.media||[]).length?"":""):"",img:[...(src?.img||[])],media:[...(src?.media||[])],
         opsi:j==="pg"?(src?src.opsi.map(o=>({teks:o.teks,img:[...o.img]})):[0,1,2,3].map(()=>({teks:"",img:[]}))):[],kunci:src?.kunci??null,kata:[...(src?.kata||[])],w:src?.w??null};
     // tampilkan link media yang sudah ada kembali sebagai teks agar bisa diubah
     ed.q=[ed.q,...ed.media.map(m=>m.jenis==="youtube"?"https://youtu.be/"+m.id:m.jenis==="tiktok"?"https://www.tiktok.com/@x/video/"+m.id:m.url)].filter(Boolean).join("\n");
     $("edJudul").textContent=(i>=0?"Edit ":"Tambah ")+(j==="pg"?"soal pilihan ganda":"soal essay");
-    $("edQ").value=ed.q;$("edOpsiBox").hidden=j!=="pg";$("edKataBox").hidden=j!=="essay";$("edWBox").hidden=j!=="pg";
+    $("edQ").value=ed.q;$("edKesulitan").value=ed.kesulitan;$("edOpsiBox").hidden=j!=="pg";$("edKataBox").hidden=j!=="essay";$("edWBox").hidden=j!=="pg";
     $("edW").innerHTML='<option value="">Tanpa wacana</option>'+(hasil.wacana||[]).map((w,k)=>`<option value="${k}">Wacana ${k+1}: ${esc((w.teks||"").slice(0,40))}</option>`).join("");$("edW").value=ed.w==null?"":String(ed.w);$("edKata").value=ed.kata.join(", ");$("edMsg").textContent="";
     gambarEditor();$("ed").hidden=false;$("edQ").focus();
   }
@@ -657,7 +660,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     if(!r.teks&&!ed.img.length&&!r.media.length){$("edMsg").textContent="Teks soal masih kosong.";return;}
     if(ed.j==="pg"&&ed.opsi.some(o=>!o.teks&&!o.img.length)){$("edMsg").textContent="Semua opsi harus diisi (teks atau gambar).";return;}
     if(ed.j==="pg"&&ed.kunci==null){$("edMsg").textContent="Pilih kunci jawaban (klik bulatan di samping opsi yang benar).";return;}
-    const x={q:r.teks,img:ed.img,media:r.media,linkMasalah:r.masalah,opsi:ed.j==="pg"?ed.opsi.map(o=>({teks:o.teks,img:o.img})):[],kunci:ed.j==="pg"?ed.kunci:null,kata:ed.j==="essay"?$("edKata").value.split(/[,;\n]/).map(t=>t.trim()).filter(Boolean):[],w:ed.j==="pg"&&$("edW").value!==""?+$("edW").value:null};
+    const x={id:ed.id,kesulitan:$("edKesulitan").value,q:r.teks,img:ed.img,media:r.media,linkMasalah:r.masalah,opsi:ed.j==="pg"?ed.opsi.map(o=>({teks:o.teks,img:o.img})):[],kunci:ed.j==="pg"?ed.kunci:null,kata:ed.j==="essay"?$("edKata").value.split(/[,;\n]/).map(t=>t.trim()).filter(Boolean):[],w:ed.j==="pg"&&$("edW").value!==""?+$("edW").value:null};
     ed.i>=0?hasil[ed.j][ed.i]=x:hasil[ed.j].push(x);
     $("ed").hidden=true;ed=null;tampil();
   };
@@ -699,8 +702,8 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       let gi=0;const gambar=[];
       const simpanImg=a=>a.map(d=>{const id="g"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+(++gi);gambar.push([id,d]);return id;});
       const wacana=(hasil.wacana||[]).map(x=>({teks:x.teks,img:simpanImg(x.img||[]),media:x.media||[]}));
-      const pg=hasil.pg.map(x=>({q:x.q,img:simpanImg(x.img),media:x.media||[],...(x.w!=null?{w:x.w}:{}),opsi:x.opsi.map(o=>({teks:o.teks,img:simpanImg(o.img),tetap:TETAP.test(o.teks)}))}));
-      const essay=hasil.essay.map(x=>({q:x.q,img:simpanImg(x.img),media:x.media||[]}));
+      const pg=hasil.pg.map(x=>({id:x.id||idSoalBaru(),kesulitan:x.kesulitan||"sedang",q:x.q,img:simpanImg(x.img),media:x.media||[],...(x.w!=null?{w:x.w}:{}),opsi:x.opsi.map(o=>({teks:o.teks,img:simpanImg(o.img),tetap:TETAP.test(o.teks)}))}));
+      const essay=hasil.essay.map(x=>({id:x.id||idSoalBaru(),kesulitan:x.kesulitan||"sedang",q:x.q,img:simpanImg(x.img),media:x.media||[]}));
       if(gambar.some(([,d])=>d.length>900000))throw new Error("ada gambar terlalu besar");
       const ts=firebase.firestore.FieldValue.serverTimestamp();
       const meta={mapel:$("mapel").value,jenjang:$("jenjang").value,jenis,judul:jenis==="UH"?judul:"",periode,pg,essay,wacana,jumlahPG:pg.length,jumlahEssay:essay.length};
@@ -738,8 +741,8 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       const [d,k,g]=await Promise.all([ref.get(),db.collection("kunciJawaban").doc(id).get(),ref.collection("gambar").get()]);
       const x=d.data(),kunci=k.data()?.kunci||[],kataE=k.data()?.kataEssay||[],img={};g.forEach(z=>img[z.id]=z.data().data);
       const ambil=a=>(a||[]).map(i=>img[i]).filter(Boolean);
-      hasil={wacana:(x.wacana||[]).map(w=>({teks:w.teks,img:ambil(w.img),media:w.media||[],masalah:[]})),pg:x.pg.map((q,i)=>({q:q.q,img:ambil(q.img),media:q.media||[],w:q.w??null,opsi:q.opsi.map(o=>({teks:o.teks,img:ambil(o.img)})),kunci:kunci[i]??null})),
-             essay:(x.essay||[]).map((q,i)=>({q:q.q,img:ambil(q.img),media:q.media||[],kata:(kataE[i]||"").split(";").map(t=>t.trim()).filter(Boolean)}))};
+      hasil={wacana:(x.wacana||[]).map(w=>({teks:w.teks,img:ambil(w.img),media:w.media||[],masalah:[]})),pg:x.pg.map((q,i)=>({id:q.id||`legacy_${id}_pg_${i}`,kesulitan:q.kesulitan||"sedang",q:q.q,img:ambil(q.img),media:q.media||[],w:q.w??null,opsi:q.opsi.map(o=>({teks:o.teks,img:ambil(o.img)})),kunci:kunci[i]??null})),
+             essay:(x.essay||[]).map((q,i)=>({id:q.id||`legacy_${id}_essay_${i}`,kesulitan:q.kesulitan||"sedang",q:q.q,img:ambil(q.img),media:q.media||[],kata:(kataE[i]||"").split(";").map(t=>t.trim()).filter(Boolean)}))};
       if(![...$("mapel").options].some(o=>o.value===x.mapel))$("mapel").insertAdjacentHTML("beforeend",`<option>${esc(x.mapel)}</option>`);
       $("mapel").value=x.mapel;$("jenjang").value=x.jenjang;$("jenis").value=x.jenis||"PTS";$("judul").value=x.judul||"";aturJenis(false);jumlahRumus=0;if(![...$("periode").options].some(o=>o.value===x.periode))$("periode").insertAdjacentHTML("afterbegin",`<option>${esc(x.periode)}</option>`);$("periode").value=x.periode;editId=id;$("err").textContent="";
       tampil();$("preview").scrollIntoView({behavior:"smooth"});
