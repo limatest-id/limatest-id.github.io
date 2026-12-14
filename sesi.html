@@ -283,13 +283,39 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       }
       if(!daftarSiswa.size)throw new Error("Tidak ditemukan akun siswa aktif pada kelas terpilih. Periksa data peserta.");
       const acak=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
-      const paketSiswa=[...daftarSiswa.keys()].map(uid=>[uid,{
-        versi:2,urutanSoal:acak(poolPG.map((_,i)=>i)).slice(0,jumlahPG),
-        urutanEssay:acak(poolEssay.map((_,i)=>i)).slice(0,jumlahEssay),
-        urutanOpsi:poolPG.map(q=>{const bebas=(q.opsi||[]).map((o,i)=>i).filter(i=>!q.opsi[i].tetap),tetap=(q.opsi||[]).map((o,i)=>i).filter(i=>q.opsi[i].tetap);return acak(bebas).concat(tetap).join(",");})
-      }]);
-      for(let i=0;i<paketSiswa.length;i+=400){
-        const batch=db.batch();paketSiswa.slice(i,i+400).forEach(([uid,data])=>batch.set(ref.collection("paketPeserta").doc(uid),data));await batch.commit();
+      const paketSiswa=[];
+      for(const uid of daftarSiswa.keys()){
+        const urutanPG=acak(poolPG.map((_,i)=>i)).slice(0,jumlahPG);
+        const urutanEssay=acak(poolEssay.map((_,i)=>i)).slice(0,jumlahEssay);
+        const petaWacana=new Map(),wacanaSiswa=[];
+        const pgSiswa=urutanPG.map(poolI=>{
+          const q=poolPG[poolI],hasil={...q,poolIndex:poolI};
+          if(q.w!=null){
+            if(!petaWacana.has(q.w)){petaWacana.set(q.w,wacanaSiswa.length);wacanaSiswa.push(poolWacana[q.w]);}
+            hasil.w=petaWacana.get(q.w);
+          }
+          return hasil;
+        });
+        const essaySiswa=urutanEssay.map(poolI=>({...poolEssay[poolI],poolIndex:poolI}));
+        const imgSet=new Set();
+        const catatImg=ids=>(ids||[]).forEach(id=>imgSet.add(id));
+        pgSiswa.forEach(q=>{catatImg(q.img);(q.opsi||[]).forEach(o=>catatImg(o.img));});
+        essaySiswa.forEach(q=>catatImg(q.img));wacanaSiswa.forEach(w=>catatImg(w.img));
+        const urutanOpsi=urutanPG.map(poolI=>{
+          const q=poolPG[poolI],bebas=(q.opsi||[]).map((o,i)=>i).filter(i=>!q.opsi[i].tetap),tetap=(q.opsi||[]).map((o,i)=>i).filter(i=>q.opsi[i].tetap);
+          return acak(bebas).concat(tetap).join(",");
+        });
+        paketSiswa.push({uid,meta:{versi:2,urutanSoal:urutanPG,urutanEssay,urutanOpsi,imgIds:[...imgSet]},pg:{pg:pgSiswa,wacana:wacanaSiswa},essay:{essay:essaySiswa}});
+      }
+      for(let i=0;i<paketSiswa.length;i+=100){
+        const batch=db.batch();
+        paketSiswa.slice(i,i+100).forEach(p=>{
+          const refP=ref.collection("paketPeserta").doc(p.uid);
+          batch.set(refP,p.meta);
+          batch.set(refP.collection("soal").doc("pg"),p.pg);
+          batch.set(refP.collection("soal").doc("essay"),p.essay);
+        });
+        await batch.commit();
       }
       await ref.update({jumlahPesertaTerdaftar:daftarSiswa.size,status:"aktif",paketSiap:FV.serverTimestamp()});
       $("buatMsg").textContent="Jadwal tersimpan ✓";
