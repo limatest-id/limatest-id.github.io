@@ -140,6 +140,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script src="sesi-lifecycle.js"></script>
 <script>
 (()=>{
   firebase.initializeApp({apiKey:"AIzaSyBSN71hiAdPSP8lDabRRWybvi9JX-FgAjg",authDomain:"limatest.firebaseapp.com",projectId:"limatest",storageBucket:"limatest.firebasestorage.app",messagingSenderId:"31036013351",appId:"1:31036013351:web:03e7123b268780a0094702"});
@@ -404,8 +405,17 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       $("buatMsg").textContent="Jadwal tersimpan ✓";
       tutupSheet();LT.toast("Jadwal tersimpan","ok");tab=mulai>new Date()?"terjadwal":"berjalan";gambarDaftar();
     }catch(e){
-      if(refSesi){try{await refSesi.update({status:"selesai",gagalMenyiapkan:true});}catch(abaikan){}}
-      $("buatMsg").textContent="Gagal: "+(e.code||e.message);
+      let pembersihanGagal=false;
+      if(refSesi){
+        try{
+          await LTSesiLifecycle.hapusSesi(db,refSesi);
+        }catch(gagalBersih){
+          pembersihanGagal=true;
+          // Jika jaringan/Firestore menghalangi penghapusan, tandai sesi agar tidak dianggap ujian aktif.
+          try{await refSesi.update({status:"gagalMenyiapkan",gagalMenyiapkan:true});}catch(abaikan){}
+        }
+      }
+      $("buatMsg").textContent="Gagal menyiapkan sesi: "+(e.code||e.message)+(pembersihanGagal?". Pembersihan belum tuntas; sesi ditandai gagal dan dapat dicoba hapus kembali dari daftar.":". Data sementara berhasil dibersihkan.");
     }
     $("buat").disabled=false;
   };
@@ -416,7 +426,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   const tglPendek=ms=>new Date(ms).toLocaleDateString("id-ID",{day:"numeric",month:"short"});
   const beda=r=>new Date(JM(r)).toDateString()!==new Date(JS(r)).toDateString();
   const rentang=r=>beda(r)?`${tglPendek(JM(r))} ${jam(JM(r))} - ${tglPendek(JS(r))} ${jam(JS(r))}`:`${jam(JM(r))}-${jam(JS(r))}`;
-  const keadaan=r=>r.status==="selesai"||Date.now()>JS(r)?"selesai":Date.now()>=JM(r)?"berjalan":"terjadwal";
+  const keadaan=r=>r.gagalMenyiapkan||r.status==="gagalMenyiapkan"||r.status==="selesai"||Date.now()>JS(r)?"selesai":Date.now()>=JM(r)?"berjalan":"terjadwal";
   function dengarSesi(){
     const query=me.peran==="admin"?db.collection("sesi").orderBy("dibuat","desc").limit(40):db.collection("sesi").where("dibuatOleh","==",uidSaya).limit(100);
     query.onSnapshot(async snap=>{
@@ -443,11 +453,11 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     if(k==="selesai")m.push(r.arsip?["buka","Keluarkan dari arsip"]:["arsip","Arsipkan"]);
     if(k!=="berjalan")m.push(["hapus","Hapus"]);
     return `<div class="s"><div class="kp1">${LT.chipMapel(r.mapel,true)}<div class="tx"><b>${r.jenis==="UH"?esc(r.judul||"UH")+" · ":""}${esc(r.mapel)}</b>
-        <small>${rentang(r)} · ${r.jumlahPG} PG · batas ${r.batasPelanggaran}${r.waktuKerja?" · "+r.waktuKerja+" menit/anak":""}${r.agama?" · peserta didik "+esc(r.agama):""}</small></div><span class="st ${k}">${NAMA[k]}</span></div>
+        <small>${rentang(r)} · ${r.jumlahPG} PG · batas ${r.batasPelanggaran}${r.waktuKerja?" · "+r.waktuKerja+" menit/anak":""}${r.agama?" · peserta didik "+esc(r.agama):""}</small></div><span class="st ${k}">${r.gagalMenyiapkan?"gagal disiapkan":NAMA[k]}</span></div>
       <div class="kls">${LT.kelasRingkas(r.kelas).map(x=>`<span>${esc(x)}</span>`).join("")}</div>
       <div class="acts">
         ${k!=="selesai"?`<button type="button" class="tok" data-salin="${esc(tokens[r.id]||"")}" title="Ketuk untuk menyalin token">${esc(tokens[r.id]||"······")}</button>${waToken(r)}`:""}
-        ${k!=="terjadwal"?`<a class="btn sm utama" href="monitor.html?id=${r.id}">Monitor & nilai</a>`:""}
+        ${k!=="terjadwal"&&!r.gagalMenyiapkan?`<a class="btn sm utama" href="monitor.html?id=${r.id}">Monitor & nilai</a>`:""}
         <details class="lain" data-id="${r.id}"${menu===r.id?" open":""}><summary aria-label="Menu lainnya">${LT.ik("titik")}</summary><div>
           ${m.map(([a,t])=>`<button type="button" data-a="${a}" data-id="${r.id}"${a==="hapus"?' style="color:var(--danger)"':""}>${t}</button>`).join("")}</div></details>
       </div></div>`;
@@ -488,16 +498,13 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     const id=t.dataset.id,a=t.dataset.a,ref=db.collection("sesi").doc(id);
     const tanya={selesai:["Akhiri ujian sekarang?","Peserta didik tidak bisa menjawab lagi.","Ya, akhiri",true],token:["Ganti token?","Token lama tidak berlaku untuk peserta didik yang belum masuk.","Ganti"]}[a];
     if(tanya&&!await LT.konfirmasi(...tanya))return;
-    if(a==="hapus"&&!await LT.yakinHapus("jadwal ini","Jadwal, token, dan jawaban peserta dihapus. Rekap Excel tidak bisa diunduh lagi. Nilai di akun peserta didik tetap ada."))return;
+    if(a==="hapus"&&!await LT.yakinHapus("jadwal ini","Jadwal, token, jawaban peserta, paket umum, dan paket soal individual akan dihapus. Rekap Excel sesi ini tidak bisa diunduh lagi. Nilai yang sudah tersimpan di akun peserta didik tetap ada."))return;
     t.disabled=true;
     try{
       if(a==="selesai")await ref.update({status:"selesai",selesai:FV.serverTimestamp()});
       if(a==="token"){const tk=token();await ref.collection("rahasia").doc("token").set({token:tk});tokens[id]=tk;await ref.update({tokenDiganti:FV.serverTimestamp()});}
       if(a==="arsip"||a==="buka")await ref.update({arsip:a==="arsip"});
-      if(a==="hapus"){
-        const ps=await ref.collection("peserta").get();
-        for(let i=0;i<ps.docs.length;i+=450){const b=db.batch();ps.docs.slice(i,i+450).forEach(d=>b.delete(d.ref));await b.commit();}
-        const p=await ref.collection("paket").get();const h=await ref.collection("rahasia").get();const b=db.batch();p.forEach(d=>b.delete(d.ref));h.forEach(d=>b.delete(d.ref));b.delete(ref);await b.commit();}
+      if(a==="hapus")await LTSesiLifecycle.hapusSesi(db,ref);
       LT.toast({selesai:"Ujian diakhiri",token:"Token diganti",hapus:"Jadwal dihapus",arsip:"Dipindah ke arsip",buka:"Dikeluarkan dari arsip"}[a],"ok");gambarDaftar();
     }catch(err){t.disabled=false;LT.toast("Gagal: "+(err.code||err.message),"gagal");}
   };
