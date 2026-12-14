@@ -246,12 +246,22 @@ service cloud.firestore {
 
       // Salinan soal tanpa kunci; siswa hanya bisa membaca saat sesinya berjalan DAN sudah masuk dengan token benar.
       match /paket/{doc} {
-        allow read: if guruAksesSesi(sid) || (siswa() && sesiBerjalanUntukSaya(sid)
-          && exists(/databases/$(database)/documents/sesi/$(sid)/peserta/$(request.auth.uid))
-          && (sesiDoc(sid).get('versiPaket', 0) < 2
-            || (exists(/databases/$(database)/documents/sesi/$(sid)/paketPeserta/$(request.auth.uid))
-              && (!('imgIds' in get(/databases/$(database)/documents/sesi/$(sid)/paketPeserta/$(request.auth.uid)).data)
-                || doc in get(/databases/$(database)/documents/sesi/$(sid)/paketPeserta/$(request.auth.uid)).data.get('imgIds', []))));
+        allow read: if guruAksesSesi(sid)
+          || (
+            siswa()
+            && sesiBerjalanUntukSaya(sid)
+            && exists(/databases/$(database)/documents/sesi/$(sid)/peserta/$(request.auth.uid))
+            && (
+              sesiDoc(sid).get('versiPaket', 0) < 2
+              || (
+                exists(/databases/$(database)/documents/sesi/$(sid)/paketPeserta/$(request.auth.uid))
+                && (
+                  get(/databases/$(database)/documents/sesi/$(sid)/paketPeserta/$(request.auth.uid)).data.get('imgIds', null) == null
+                  || doc in get(/databases/$(database)/documents/sesi/$(sid)/paketPeserta/$(request.auth.uid)).data.get('imgIds', [])
+                )
+              )
+            )
+          );
         allow write: if guruAksesSesi(sid);
       }
 
