@@ -6,7 +6,7 @@ describe("inline JavaScript pada halaman yang diubah", () => {
   for (const nama of ["sesi.html", "monitor.html"]) {
     test(nama + " memiliki inline script yang valid secara sintaks", () => {
       const html = fs.readFileSync(path.join(__dirname, "..", nama), "utf8");
-      const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+      const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
         .map(m => m[1])
         .filter(s => s.trim());
       expect(scripts.length).toBeGreaterThan(0);
