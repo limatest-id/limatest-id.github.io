@@ -1,3 +1,4 @@
+/* global module */
 /* Pembersihan sesi ujian secara idempoten.
  * Hapus subkoleksi terdalam terlebih dahulu; Firestore tidak menghapus subkoleksi otomatis.
  */
