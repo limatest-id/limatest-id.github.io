@@ -288,7 +288,7 @@ PENUTUP
   <div class="thumbs" id="edImg"></div>
   <label class="mini" style="margin-top:8px"><i class="ic ic-gambar" aria-hidden="true"></i> Tambah gambar soal<input type="file" id="edImgIn" accept="image/*" multiple></label>
   <div id="edWBox" hidden><label class="f" for="edW" style="margin-top:16px">Wacana <span class="sub" style="font-weight:400">(opsional, kalau soal ini bagian dari teks bacaan)</span></label><select id="edW" style="width:100%"></select></div>
-  <div id="edKesulitanBox"><label class="f" for="edKesulitan" style="margin-top:16px">Tingkat kesulitan</label><select id="edKesulitan" style="width:100%"><option value="mudah">Mudah</option><option value="sedang" selected>Sedang</option><option value="sulit">Sulit</option></select></div>
+  <div id="edKesulitanBox"><label class="f" for="edKesulitan" style="margin-top:16px">Tingkat kesulitan</label><select id="edKesulitan" style="width:100%"><option value="mudah">Mudah</option><option value="sedang" selected>Sedang</option><option value="hots">HOTS</option></select></div>
   <div id="edKataBox" hidden><label class="f" for="edKata" style="margin-top:16px">Kata kunci jawaban <span class="sub" style="font-weight:400">(opsional, pisahkan dengan koma; sinonim pakai garis miring, cth. <i>algoritma, urut/berurutan</i>)</span></label><input type="text" id="edKata" style="width:100%" placeholder="kata1, kata2, sinonim1/sinonim2"></div>
   <div id="edOpsiBox">
     <label class="f" style="margin-top:16px">Opsi jawaban <span class="sub" style="font-weight:400">(pilih bulatan pada kunci)</span></label>
@@ -579,10 +579,10 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     $("stats").innerHTML=[["Soal PG"+(uh?"":" (ketentuan "+tPG+")"),pg.length,kurangPG?"bad":""],...(wac.length?[["Wacana",wac.length,""]]:[]),["Essay"+(uh?"":" (ketentuan 5)"),essay.length,kurangE?"bad":""],["Gambar",nImg,""],...(jumlahRumus?[["Rumus Word",jumlahRumus,""]]:[]),["Perlu diperbaiki",bad,bad?"bad":""]]
       .map(([l,n,k])=>`<div class="stat ${k}"><b>${n}</b><span>${l}</span></div>`).join("");
     const im=a=>a.map(x=>`<img src="${x}" alt="">`).join("");
-    const labelKesulitan=x=>`<small class="sub" style="display:inline-block;margin:0 0 0 8px">Kesulitan: ${({mudah:"Mudah",sedang:"Sedang",sulit:"Sulit"}[x.kesulitan]||"Sedang")}</small>`;
+    const labelKesulitan=x=>`<small class="sub" style="display:inline-block;margin:0 0 0 8px">Kesulitan: ${({mudah:"Mudah",sedang:"Sedang",hots:"HOTS",sulit:"HOTS"}[x.kesulitan]||"Sedang")}</small>`;\n    const labelTipe=x=>`<small class="sub" style="display:inline-block;margin:0 0 0 8px">Tipe: ${x.w!=null?"Berbasis wacana":"Mandiri"}</small>`;
     const aksi=(j,i,n)=>`<div class="qa"><button class="btn ghost sm" data-q="edit" data-j="${j}" data-i="${i}">Edit</button><button class="btn ghost sm" data-q="up" data-j="${j}" data-i="${i}" ${i===0?"disabled":""}>↑</button><button class="btn ghost sm" data-q="down" data-j="${j}" data-i="${i}" ${i===n-1?"disabled":""}>↓</button><button class="btn ghost sm" data-q="del" data-j="${j}" data-i="${i}">Hapus</button></div>`;
     const wacHtml=wac.length?`<h2>Wacana</h2><p class="sub" style="margin:0 0 6px">Soal yang memakai wacana yang sama tampil berurutan di ujian; urutan kelompok diacak.</p>`+wac.map((w,k)=>`<div class="q wac ${w.masalah.length?"bad":""}"><span class="no"><i class="ic ic-buku" aria-hidden="true"></i> Wacana ${k+1}</span><small class="sub">dipakai soal: ${pg.map((x,i)=>x.w===k?i+1:0).filter(Boolean).join(", ")||"-"}</small><div style="white-space:pre-wrap;margin-top:6px">${esc(w.teks)}</div>${im(w.img||[])}${mediaHtml(w.media)}${w.masalah.length?`<div class="warn"><i class="ic ic-awas" aria-hidden="true"></i> ${esc(w.masalah.join(", "))}</div>`:""}<div class="qa"><button class="btn ghost sm" data-q="wedit" data-j="wacana" data-i="${k}">Edit</button><button class="btn ghost sm" data-q="wdel" data-j="wacana" data-i="${k}">Hapus</button></div></div>`).join("")+`<button class="btn ghost" data-q="wadd" data-j="wacana" style="margin:6px 0 10px">+ Tambah wacana</button>`:`<button class="btn ghost" data-q="wadd" data-j="wacana" style="margin:0 0 10px">+ Tambah wacana (teks bacaan untuk beberapa soal)</button>`;
-    $("qs").innerHTML=wacHtml+`<h2>Pilihan ganda</h2>`+(pg.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${x.w!=null&&wac[x.w]?`<small class="wtag"><i class="ic ic-buku" aria-hidden="true"></i> Wacana ${x.w+1}</small> `:""}${br(x.q)}${labelKesulitan(x)}${im(x.img)}${mediaHtml(x.media)}
+    $("qs").innerHTML=wacHtml+`<h2>Pilihan ganda</h2>`+(pg.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${x.w!=null&&wac[x.w]?`<small class="wtag"><i class="ic ic-buku" aria-hidden="true"></i> Wacana ${x.w+1}</small> `:""}${br(x.q)}${labelKesulitan(x)}${labelTipe(x)}${im(x.img)}${mediaHtml(x.media)}
       <ul class="opsi">${x.opsi.map((o,j)=>`<li class="${j===x.kunci?"key":""}">${br(o.teks)}${im(o.img)}${o.tetap?' <small>(tetap di bawah)</small>':""}</li>`).join("")}</ul>
       ${x.masalah.length?`<div class="warn"><i class="ic ic-awas" aria-hidden="true"></i> ${esc(x.masalah.join(", "))}</div>`:""}${aksi("pg",i,pg.length)}</div>`).join("")||'<p class="sub">Belum ada soal pilihan ganda.</p>')
       +`<button class="btn ghost" data-q="add" data-j="pg" style="margin-top:10px">+ Tambah soal pilihan ganda</button>`
@@ -631,7 +631,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
   const idSoalBaru=()=> "q_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,10);
   function bukaEditor(j,i){
     const src=i>=0?hasil[j][i]:null;
-    ed={j,i,id:src?.id||(editId?`legacy_${editId}_${j}_${i}`:idSoalBaru()),kesulitan:src?.kesulitan||"sedang",q:src?src.q+((src.media||[]).length?"":""):"",img:[...(src?.img||[])],media:[...(src?.media||[])],
+    ed={j,i,id:src?.id||(editId?`legacy_${editId}_${j}_${i}`:idSoalBaru()),kesulitan:src?.kesulitan==="sulit"?"hots":(src?.kesulitan||"sedang"),q:src?src.q+((src.media||[]).length?"":""):"",img:[...(src?.img||[])],media:[...(src?.media||[])],
         opsi:j==="pg"?(src?src.opsi.map(o=>({teks:o.teks,img:[...o.img]})):[0,1,2,3].map(()=>({teks:"",img:[]}))):[],kunci:src?.kunci??null,kata:[...(src?.kata||[])],w:src?.w??null};
     // tampilkan link media yang sudah ada kembali sebagai teks agar bisa diubah
     ed.q=[ed.q,...ed.media.map(m=>m.jenis==="youtube"?"https://youtu.be/"+m.id:m.jenis==="tiktok"?"https://www.tiktok.com/@x/video/"+m.id:m.url)].filter(Boolean).join("\n");
@@ -660,7 +660,7 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     if(!r.teks&&!ed.img.length&&!r.media.length){$("edMsg").textContent="Teks soal masih kosong.";return;}
     if(ed.j==="pg"&&ed.opsi.some(o=>!o.teks&&!o.img.length)){$("edMsg").textContent="Semua opsi harus diisi (teks atau gambar).";return;}
     if(ed.j==="pg"&&ed.kunci==null){$("edMsg").textContent="Pilih kunci jawaban (klik bulatan di samping opsi yang benar).";return;}
-    const x={id:ed.id,kesulitan:$("edKesulitan").value,q:r.teks,img:ed.img,media:r.media,linkMasalah:r.masalah,opsi:ed.j==="pg"?ed.opsi.map(o=>({teks:o.teks,img:o.img})):[],kunci:ed.j==="pg"?ed.kunci:null,kata:ed.j==="essay"?$("edKata").value.split(/[,;\n]/).map(t=>t.trim()).filter(Boolean):[],w:ed.j==="pg"&&$("edW").value!==""?+$("edW").value:null};
+    const x={id:ed.id,kesulitan:$("edKesulitan").value==="sulit"?"hots":$("edKesulitan").value,q:r.teks,img:ed.img,media:r.media,linkMasalah:r.masalah,opsi:ed.j==="pg"?ed.opsi.map(o=>({teks:o.teks,img:o.img})):[],kunci:ed.j==="pg"?ed.kunci:null,kata:ed.j==="essay"?$("edKata").value.split(/[,;\n]/).map(t=>t.trim()).filter(Boolean):[],w:ed.j==="pg"&&$("edW").value!==""?+$("edW").value:null};
     ed.i>=0?hasil[ed.j][ed.i]=x:hasil[ed.j].push(x);
     $("ed").hidden=true;ed=null;tampil();
   };
