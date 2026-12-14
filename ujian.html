@@ -608,9 +608,17 @@ function mediaHtml(list){
       if(S.versiPaket===2){
         const refP=sesiRef.collection("paketPeserta").doc(user.uid),paket=(await refP.get()).data();
         if(!paket||!Array.isArray(paket.urutanSoal)||paket.urutanSoal.length!==S.jumlahPG)throw new Error("Paket khusus akunmu belum tersedia. Hubungi guru/pengawas.");
-        const [pgSnap,essaySnap]=await Promise.all([refP.collection("soal").doc("pg").get(),refP.collection("soal").doc("essay").get()]);
-        if(!pgSnap.exists||!essaySnap.exists)throw new Error("Paket soal khusus akunmu belum lengkap. Hubungi guru/pengawas.");
-        soal={...pgSnap.data(),...essaySnap.data()};
+        const refs=[];
+        for(let i=0;i<(paket.pgChunks||0);i++)refs.push(refP.collection("soal").doc("pg_"+i).get());
+        for(let i=0;i<(paket.essayChunks||0);i++)refs.push(refP.collection("soal").doc("essay_"+i).get());
+        for(let i=0;i<(paket.wacanaChunks||0);i++)refs.push(refP.collection("soal").doc("wacana_"+i).get());
+        const docs=await Promise.all(refs),nPG=paket.pgChunks||0,nEssay=paket.essayChunks||0;
+        soal={
+          pg:docs.slice(0,nPG).flatMap(d=>d.data()?.pg||[]),
+          essay:docs.slice(nPG,nPG+nEssay).flatMap(d=>d.data()?.essay||[]),
+          wacana:docs.slice(nPG+nEssay).flatMap(d=>d.data()?.wacana||[])
+        };
+        if(!soal.pg.length)throw new Error("Paket PG khusus akunmu kosong. Hubungi guru/pengawas.");
         p.urutanSoal=paket.urutanSoal;p.urutanOpsi=paket.urutanOpsi;p.urutanEssay=paket.urutanEssay||[];
       }else{
         if(!soal)soal=await muatPaketSoal();
