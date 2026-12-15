@@ -53,6 +53,7 @@
   // ---------- panel guru: navigasi bawah ----------
   // Dipanggil dari sapaan(), yang dipakai semua halaman guru begitu akun terbaca (termasuk monitor.html).
   const HALAMAN=location.pathname.split("/").pop().replace(/\.html$/,"");
+  document.body?.classList.add("lt-page-"+HALAMAN);
   const HAL_GURU=["beranda","guru","sesi","monitor","wali","admin"];
   function navGuru(me){
     if(!HAL_GURU.includes(HALAMAN)||document.querySelector(".lt-nav"))return;
