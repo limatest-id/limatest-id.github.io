@@ -662,3 +662,16 @@ html body .shell #formView a.latih{margin:16px 0 0}
 html body .shell .row label{min-height:44px;gap:8px}
 html body .shell .row input[type=checkbox]{width:20px;height:20px;padding:0;margin:0;flex:none}
 html body .shell .row a{display:inline-flex;align-items:center;min-height:44px}
+
+/* konsep A "Buku Tulis" (dipilih): garis margin dan ringkasan bergaya sticky note. Hanya tambahan, warna dasar tidak diubah. */
+body::before{content:"";position:fixed;top:0;bottom:0;left:clamp(10px,3vw,44px);width:2px;background:#E8837B;opacity:.5;z-index:-1;pointer-events:none}
+body.fokus::before{display:none}
+.stats .stat{position:relative;border:0;border-radius:4px;padding:18px 14px 12px;background:#D3DEFA;color:#1D2B5E;box-shadow:0 6px 12px rgba(29,43,94,.16);transform:rotate(-.7deg)}
+.stats .stat:nth-child(even){transform:rotate(.7deg)}
+.stats .stat::before{content:"";position:absolute;left:50%;top:-8px;width:54px;height:16px;margin-left:-27px;background:rgba(255,255,255,.7);transform:rotate(-2deg)}
+.stats .stat b{font-family:"Lexend",sans-serif;font-weight:800;font-size:32px;color:#1D2B5E!important}
+.stats .stat span{font-family:"Caveat",cursive;font-size:21px;font-weight:600;line-height:1.1;color:#1D2B5E!important}
+.stats .stat.ok,.stats .stat.new{background:#CDEFD9}.stats .stat.warn,.stats .stat.upd{background:#FFE45C}.stats .stat.bad{background:#FFD3CF}
+@media(hover:hover){.stats .stat.klik:hover{transform:rotate(0) translateY(-2px)}}
+.stats .stat.pilih{outline:3px solid #1D2B5E;outline-offset:2px}
+@media print{body::before{display:none}.stats .stat{transform:none!important;box-shadow:none;border:1px solid #999}.stats .stat::before{display:none}}
