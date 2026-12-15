@@ -145,3 +145,139 @@ body.lt-app .lt-toast{max-width:min(560px,calc(100vw - 28px));text-align:center}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* -------------------------------------------------------------------------
+   Limatest workspace refresh — Bank Soal
+   Scoped to this page so exam/student flows and data behavior stay untouched.
+   ------------------------------------------------------------------------- */
+body.lt-page-guru{
+  --ux-page:#F4F7FC;
+  --ux-surface:#FFFFFF;
+  --ux-border:#E2E8F2;
+  --ux-primary:#2858B8;
+  --ux-muted:#64718A;
+  background:var(--ux-page);
+  padding:18px clamp(12px,3vw,36px) 56px;
+}
+body.lt-page-guru main{width:100%;max-width:1240px;margin:0 auto}
+body.lt-page-guru header.appbar{
+  width:100%;max-width:none;min-height:76px;margin:0 0 28px;padding:10px 18px;
+  border:1px solid #E6EBF4;border-radius:18px;background:rgba(255,255,255,.96);
+  box-shadow:0 8px 28px rgba(30,54,94,.055);
+}
+@media(min-width:1101px){
+  body.lt-page-guru.lt-ada-nav header.appbar{
+    grid-template-columns:42px minmax(190px,245px) minmax(360px,1fr) auto;
+    width:100%;column-gap:clamp(10px,1.3vw,20px);min-height:78px;
+    margin:0 0 28px;padding:9px 16px;
+  }
+}
+@media(max-width:1100px){
+  body.lt-page-guru.lt-ada-nav header.appbar{
+    width:100%;margin:0 0 22px;padding:10px 14px;
+  }
+}
+@media(max-width:520px){
+  body.lt-page-guru{padding:10px 10px 36px}
+  body.lt-page-guru header.appbar{border-radius:14px;margin-bottom:20px;padding:8px 10px}
+  body.lt-page-guru.lt-ada-nav header.appbar{width:100%;margin-bottom:20px}
+}
+body.lt-page-guru #app>h1{
+  margin:0 0 5px;font-size:clamp(1.8rem,3vw,2.45rem);
+  letter-spacing:-.055em;color:#172B55;
+}
+body.lt-page-guru #app>p.sub{
+  margin:0 0 24px;color:#68758E;font-size:15px;
+}
+body.lt-page-guru #app>.card{
+  border:1px solid #E4EAF3;border-radius:20px;background:#fff;
+  padding:clamp(17px,2.4vw,28px);margin:0 0 20px;
+  box-shadow:0 5px 22px rgba(31,55,94,.045);
+}
+body.lt-page-guru #app>.card:first-of-type{
+  border-top:3px solid #315FC0;
+}
+body.lt-page-guru #app>.card>h2,
+body.lt-page-guru #app>.card>div:first-child h2{
+  color:#1C315B;font-size:1.12rem;letter-spacing:-.025em;
+}
+body.lt-page-guru #app>.card:first-of-type>.grid{
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;
+}
+body.lt-page-guru #app label.f{
+  color:#394A68;font-size:13px;font-weight:700;margin-bottom:7px;
+}
+body.lt-page-guru #app input:not([type=checkbox]):not([type=radio]),
+body.lt-page-guru #app select,
+body.lt-page-guru #app textarea{
+  background:#FBFCFE;border:1px solid #DCE4F0;border-radius:11px;
+  color:#1E2E4C;box-shadow:none;min-height:44px;padding:10px 12px;
+  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+body.lt-page-guru #app input:focus,
+body.lt-page-guru #app select:focus,
+body.lt-page-guru #app textarea:focus{
+  background:#fff;border-color:#7FA5E7;box-shadow:0 0 0 3px rgba(75,126,211,.12);
+}
+body.lt-page-guru #app .btn{
+  border-radius:11px;min-height:43px;padding:10px 16px;
+  font-weight:700;box-shadow:none;
+}
+body.lt-page-guru #app .btn:not(.ghost){background:#2858B8}
+body.lt-page-guru #app .btn:not(.ghost):hover{background:#204A9E}
+body.lt-page-guru #app .btn.ghost{background:#fff;border:1px solid #DCE4F0;color:#34496D}
+body.lt-page-guru #app .btn.ghost:hover{background:#F4F7FC;border-color:#B9C9E2}
+body.lt-page-guru #app label.file{
+  min-height:43px;border:1px dashed #9DB5DC;border-radius:11px;
+  background:#F5F8FE;color:#2858A8;padding:9px 14px;
+}
+body.lt-page-guru #app details{
+  border:1px solid #E5EAF2;border-radius:12px;background:#FAFBFD;
+  padding:12px 14px;margin-top:12px;
+}
+body.lt-page-guru #app details summary{
+  color:#33496D;font-weight:700;cursor:pointer;
+}
+body.lt-page-guru #app pre{
+  border-radius:10px;background:#F1F5FB;padding:14px;
+  color:#33415C;overflow-wrap:anywhere;
+}
+body.lt-page-guru #app .msg{margin-top:10px}
+body.lt-page-guru #app>.card:last-of-type{
+  padding-top:22px;
+}
+body.lt-page-guru #app>.card:last-of-type h2{margin:0}
+body.lt-page-guru #app #list{
+  display:grid;gap:12px;margin-top:18px;
+}
+body.lt-page-guru #app #list>.item{
+  border:1px solid #E5EAF2;border-radius:14px;background:#fff;
+  padding:16px 18px;box-shadow:0 2px 8px rgba(31,55,94,.035);
+  transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+@media(hover:hover){
+  body.lt-page-guru #app #list>.item:hover{
+    border-color:#B9CBE8;box-shadow:0 7px 18px rgba(31,55,94,.07);transform:translateY(-1px);
+  }
+}
+body.lt-page-guru #app .stats{gap:10px}
+body.lt-page-guru #app .stats>.stat{
+  border:1px solid #E3EAF4;border-radius:13px;background:#F8FAFE;
+}
+body.lt-page-guru #app .ov .card{
+  border:1px solid #E1E8F2;border-radius:18px;
+  box-shadow:0 22px 70px rgba(19,35,67,.22);
+}
+@media(max-width:760px){
+  body.lt-page-guru #app>.card:first-of-type>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.lt-page-guru #app>.card{border-radius:16px}
+}
+@media(max-width:520px){
+  body.lt-page-guru #app>.card:first-of-type>.grid{grid-template-columns:1fr}
+  body.lt-page-guru #app>.card{padding:16px}
+  body.lt-page-guru #app>.card:first-of-type .row{align-items:stretch}
+  body.lt-page-guru #app>.card:first-of-type .row>.btn,
+  body.lt-page-guru #app>.card:first-of-type .row>label.file{width:100%;justify-content:center}
+  body.lt-page-guru #app #list>.item{padding:13px}
+}
