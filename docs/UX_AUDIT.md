@@ -57,3 +57,29 @@ Audit ini tidak dapat menyatakan skor UX maksimal hanya dari kode. Validasi beri
 - Uji dengan pengguna nyata; catat waktu penyelesaian, kesalahan, dan titik kebingungan.
 
 **Catatan:** nilai UX yang dapat dipertanggungjawabkan memerlukan pengujian pengguna. Audit heuristik ini merupakan dasar perbaikan, bukan klaim bahwa seluruh masalah telah selesai.
+
+## Implementasi sistem desain lintas halaman — 15 Desember 2026
+
+PR #20 memperluas fondasi sebelumnya menjadi lapisan visual lintas halaman. Cakupan aktual perubahan:
+- `ux.css`: token sistem visual, aturan komponen bersama, penyesuaian per halaman, breakpoint responsif, fokus keyboard, reduced motion, dan tema login.
+- `index.html`: memuat `ux.css` dan menandai halaman login dengan `lt-login`.
+- `umum.js`: menandai halaman berdasarkan nama route (`lt-page-*`) agar styling per halaman tidak perlu mengubah logika bisnis.
+
+Halaman yang ditargetkan: login, beranda, Bank Soal, jadwal, monitor, penugasan, admin, nilai kelas/wali, ujian, dan latihan.
+
+### Batas validasi implementasi
+
+Pemeriksaan sintaks dasar CSS (keseimbangan kurung kurawal), keberadaan stylesheet login, dan penanda route telah dilakukan. CI pada commit sebelumnya telah menjalankan lint JavaScript serta tes Firestore Security Rules, tetapi perubahan token terakhir perlu memperoleh hasil CI pada commit terbaru. Belum ada verifikasi visual browser lintas ukuran layar atau pengujian usability langsung pada PR ini.
+
+### Checklist sebelum rilis
+
+- [ ] CI hijau pada commit PR terbaru.
+- [ ] Screenshot dan inspeksi visual desktop, tablet, serta ponsel untuk setiap kelompok halaman.
+- [ ] Login guru dan siswa serta navigasi role ADMIN/Admin.
+- [ ] CRUD Bank Soal, unggah DOCX, pratinjau, edit, arsip, dan prompt.
+- [ ] Buat/edit jadwal, token, monitor peserta, penilaian esai, dan ekspor.
+- [ ] Ujian siswa: masuk, navigasi soal, jawaban PG/esai, timer, peringatan, dan submit.
+- [ ] Tabel dan impor massal pada Admin/Penugasan.
+- [ ] Keyboard-only, kontras, zoom 200%, dan reduced motion.
+
+**Penting:** lapisan desain ini adalah penyelarasan visual dan responsif tahap pertama. Ia belum menggantikan refaktor struktur halaman, audit aksesibilitas WCAG menyeluruh, atau usability testing. Jangan menyatakan UI/UX final sebelum checklist di atas diuji.
