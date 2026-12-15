@@ -58,7 +58,7 @@ textarea{min-height:115px;resize:vertical}.btn{padding:12px 18px;border:0;border
     const x=targets.find(v=>v.uid===$("target").value),alasan=$("alasan").value.trim();
     if(!x){$("msg").textContent="Pilih akun Admin terlebih dahulu.";return;}
     if(alasan.length<15||alasan.length>500){$("msg").textContent="Alasan harus terdiri dari 15–500 karakter.";return;}
-    const ok=window.confirm("Angkat "+x.nama+" menjadi ADMIN penuh?\n\nAkun ini akan memperoleh kewenangan penuh untuk mengelola Limatest. Alasan akan dicatat dalam audit.");
+    const ok=await LT.konfirmasi("Angkat "+x.nama+" menjadi ADMIN penuh?","Akun ini akan memperoleh kewenangan penuh untuk mengelola Limatest. Alasan akan dicatat dalam audit.","Angkat",true);
     if(!ok)return;
     const b=$("angkat");b.disabled=true;$("msg").textContent="Memproses pengangkatan…";
     try{

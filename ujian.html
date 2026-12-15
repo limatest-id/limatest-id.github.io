@@ -208,7 +208,7 @@ input.tok{width:100%;font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;lette
   <div class="bar">
     <img class="uf" id="uFoto" alt="Foto peserta" hidden><span class="uf ufk" id="uFotoK" hidden></span>
     <span id="uMp"></span><div class="m"><b id="uMapel"></b><span id="uProg"></span></div>
-    <div class="t" id="timer">--:--</div>
+    <div class="t" id="timer" role="timer" aria-label="Sisa waktu">--:--</div><div class="lt-sr" id="srWaktu" aria-live="polite" aria-atomic="true"></div>
     <button class="navb" id="bEss" hidden aria-label="Soal essay"><i class="ic ic-catat" aria-hidden="true"></i> Essay</button>
     <button class="navb" id="bGrid" aria-label="Daftar soal"><i class="ic ic-menu" aria-hidden="true"></i> No.</button>
   </div>
@@ -876,6 +876,7 @@ function mediaHtml(list){
     if(!JS(S))return;
     const sisa=Math.max(0,BATAS(S)-sekarang()),m=Math.floor(sisa/60000),s=Math.floor(sisa%60000/1000);
     $("timer").textContent=`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;$("timer").classList.toggle("mid",sisa<10*60000&&sisa>=5*60000);$("timer").classList.toggle("low",sisa<5*60000);
+    {const mnt=Math.ceil(sisa/60000);if(sisa>0&&[10,5,1].includes(mnt)&&window.__srM!==mnt){window.__srM=mnt;const e=$("srWaktu");if(e)e.textContent="Sisa waktu "+mnt+" menit";}}
     if(sisa<10*60000&&sisa>0&&!sapa10){sapa10=true;try{LT.nelitaSapa([["kaget","Sisa 10 menit lagi. Tetap tenang, cek lagi soal yang ragu-ragu ya!"]],2000);}catch(e){}}
     if(sisa<=0&&aktif)kirim(true);
   }

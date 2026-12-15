@@ -654,3 +654,11 @@ body.lt-ada-nav .lt-kaki{padding-bottom:18px;}
   body.lt-ada-nav header.appbar .lt-nav a{font-size:10px}
   body.lt-ada-nav header.appbar .lt-nav a .ic{width:18px;height:18px}
 }
+
+/* aksesibilitas (audit UI/UX): fokus keyboard jelas, teks khusus pembaca layar, target sentuh login */
+:focus-visible{outline:3px solid var(--brick)!important;outline-offset:2px!important}
+.lt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html body .shell #formView a.latih{margin:16px 0 0}
+html body .shell .row label{min-height:44px;gap:8px}
+html body .shell .row input[type=checkbox]{width:20px;height:20px;padding:0;margin:0;flex:none}
+html body .shell .row a{display:inline-flex;align-items:center;min-height:44px}

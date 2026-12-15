@@ -206,7 +206,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
   };
   async function aktifkanPeriode(id){
     const p=periode.find(x=>x.id===id);if(!p)return;
-    if(!confirm("Jadikan "+p.kode+" sebagai periode aktif? Periode aktif sebelumnya akan diarsipkan, tetapi riwayatnya tetap disimpan."))return;
+    if(!await LT.konfirmasi("Jadikan periode aktif?","Jadikan "+p.kode+" sebagai periode aktif? Periode aktif sebelumnya akan diarsipkan, tetapi riwayatnya tetap disimpan.","Jadikan aktif"))return;
     try{
       await bangunOtorisasiPeriode(id);
       await db.runTransaction(async tx=>{
@@ -215,7 +215,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
       if(s.exists&&s.data().periodeId&&s.data().periodeId!==id){const old=db.collection("periodePenugasan").doc(s.data().periodeId),o=await tx.get(old);if(o.exists)tx.update(old,{status:"arsip",diarsipkanPada:stamp()});}
       tx.update(next,{status:"aktif",diaktifkanPada:stamp()});tx.set(ptr,{periodeId:id,diubahOleh:adminUid,diubahPada:stamp()});
     });await muatSemua();}
-    catch(e){alert("Gagal mengaktifkan periode: "+(e.code||e.message));}
+    catch(e){LT.toast("Gagal mengaktifkan periode: "+(e.code||e.message),"gagal");}
   }
   $("unduhTemplate").onclick=()=>buatTemplate(false);$("unduhContoh").onclick=()=>buatTemplate(true);
   function buatTemplate(contoh){
@@ -269,7 +269,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
     const pid=$("imporPeriode").value,p=periode.find(x=>x.id===pid);if(!p)return;
     const changes=pratinjau.filter(x=>!x.errors.length&&["Baru","Ganti guru"].includes(x.hasil));
     if(!changes.length)return;
-    if(!confirm("Simpan "+changes.length+" perubahan penugasan? Data yang sudah sama tidak ditulis ulang. Jika koneksi terputus, unggah ulang file yang sama untuk melanjutkan; baris yang sudah tersimpan akan dikenali sebagai tetap."))return;
+    if(!await LT.konfirmasi("Simpan "+changes.length+" perubahan penugasan?","Data yang sudah sama tidak ditulis ulang. Jika koneksi terputus, unggah ulang file yang sama untuk melanjutkan; baris yang sudah tersimpan akan dikenali sebagai tetap.","Simpan"))return;
     $("simpanImpor").disabled=true;let done=0;
     for(const x of changes){
       try{
@@ -325,7 +325,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
     const retroaktif=mulai<=hariIni||aktifLama.docs.some(d=>mulai<=String(d.data().berlakuMulai||""));
     let alasan="";
     if(retroaktif){alasan=(prompt("Tanggal berlaku ini bersifat berlaku surut atau mendahului versi aktif. Tuliskan alasan audit (minimal 15 karakter):")||"").trim();if(alasan.length<15||alasan.length>500)return pesan("skbmMsg","Perubahan berlaku surut dibatalkan: alasan audit wajib 15–500 karakter.");}
-    if(!confirm("Unggah SKBM versi baru? Versi aktif sebelumnya akan diarsipkan dan tetap tersimpan."))return;
+    if(!await LT.konfirmasi("Unggah SKBM versi baru?","Versi aktif sebelumnya akan diarsipkan dan tetap tersimpan.","Unggah"))return;
     const id=db.collection("skbm").doc().id,path="skbm/"+pid+"/"+id+".pdf";$("simpanSkbm").disabled=true;pesan("skbmMsg","Mengunggah PDF…");
     try{
       await storage.ref(path).put(f,{contentType:"application/pdf",customMetadata:{periodeId:pid,skbmId:id}});
