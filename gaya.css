@@ -64,7 +64,7 @@ header.appbar .lt-chevron{font-size:16px;color:var(--muted)}
 .lt-profil-detail span{color:var(--muted)}.lt-profil-detail b{color:var(--ink);overflow-wrap:anywhere}
 .lt-profil-modal label{display:block;margin:13px 0 6px;font-size:13px;font-weight:700;color:var(--ink)}
 .lt-profil-modal input:not([type=file]){display:block;width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit}
-.lt-profil-modal input[type=file]{display:block;width:100%;margin-top:7px;font:13px inherit}
+.lt-profil-modal input[type=file]{display:block;width:100%;margin-top:7px;font:inherit;font-size:13px}
 .lt-profil-ket{font-size:12.5px;line-height:1.5;color:var(--muted);margin:8px 0 14px}
 .lt-profil-pesan{min-height:1.3em;margin:10px 0;color:var(--danger);font-size:13px}
 .lt-profil-simpan{width:100%;min-height:44px;border:0;border-radius:10px;padding:10px 14px;background:var(--brick);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
