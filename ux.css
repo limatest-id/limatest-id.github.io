@@ -609,3 +609,16 @@ body.lt-login .msg{min-height:1.4em}
   body.lt-login .brand-name{font-size:30px}
   body.lt-login .right{padding:18px 15px 22px}
 }
+
+
+/* Bridge legacy page tokens to the unified palette without rewriting page logic. */
+:root{
+  --bg:var(--lt-canvas);
+  --card:var(--lt-paper);
+  --ink:var(--lt-ink);
+  --muted:var(--lt-muted);
+  --line:var(--lt-line);
+  --brick:var(--lt-blue);
+  --blue-d:var(--lt-blue-dark);
+  --field:var(--lt-blue-soft);
+}
