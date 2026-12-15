@@ -1,0 +1,147 @@
+/* Limatest UX system — shared visual and interaction standards.
+   Loaded after page styles so shared components remain predictable. */
+:root{
+  --ux-page:#FBF7EA;
+  --ux-surface:#FFFEFA;
+  --ux-surface-raised:#FFFFFF;
+  --ux-ink:#1D2B5E;
+  --ux-muted:#59678D;
+  --ux-border:#D5E0F0;
+  --ux-primary:#2456B8;
+  --ux-primary-hover:#183F8D;
+  --ux-focus:#8BB7F0;
+  --ux-radius-sm:9px;
+  --ux-radius-md:14px;
+  --ux-radius-lg:18px;
+  --ux-shadow:0 2px 8px rgba(29,43,94,.055);
+  --ux-shadow-raised:0 8px 24px rgba(29,43,94,.09);
+  --ux-space-1:4px;
+  --ux-space-2:8px;
+  --ux-space-3:12px;
+  --ux-space-4:16px;
+  --ux-space-5:20px;
+  --ux-space-6:24px;
+}
+html{scroll-behavior:smooth}
+body:has(header.appbar){color:var(--ux-ink);-webkit-font-smoothing:antialiased}
+body:has(header.appbar) main{width:100%;margin-inline:auto}
+body:has(header.appbar) :where(p,li){line-height:1.55}
+body:has(header.appbar) :where(h1,h2,h3){text-wrap:pretty}
+body:has(header.appbar) h1{font-family:"Lexend","Outfit",system-ui,sans-serif;font-size:clamp(1.45rem,2.4vw,1.9rem);font-style:normal;font-weight:800;line-height:1.2;letter-spacing:-.035em;margin-block:0 12px}
+body:has(header.appbar) h2{font-family:"Lexend","Outfit",system-ui,sans-serif;font-size:clamp(1.05rem,1.5vw,1.25rem);font-style:normal;font-weight:750;line-height:1.3;letter-spacing:-.02em}
+body:has(header.appbar) h3{font-family:"Lexend","Outfit",system-ui,sans-serif;font-size:1rem;font-weight:700;line-height:1.35}
+body:has(header.appbar) :where(.sub,.empty,.help,.hint,.ket){color:var(--ux-muted)}
+body:has(header.appbar) :where(button,a,input,select,textarea,summary){-webkit-tap-highlight-color:transparent}
+body:has(header.appbar) :where(button,a,input,select,textarea,summary):focus-visible{
+  outline:3px solid var(--ux-focus)!important;outline-offset:2px!important;
+}
+body:has(header.appbar) :where(button,a){touch-action:manipulation}
+body:has(header.appbar) :where(input:not([type=checkbox]):not([type=radio]),select,textarea){
+  min-height:42px;border-radius:var(--ux-radius-sm);border-color:var(--ux-border);
+}
+body:has(header.appbar) :where(input,select,textarea):disabled{opacity:.65;cursor:not-allowed}
+body:has(header.appbar) :where(label){line-height:1.4}
+body:has(header.appbar) :where(.card,.kini,.item,.empty,.q,.br,.tiket){
+  border-radius:var(--ux-radius-md);
+}
+body:has(header.appbar) :where(.card,.kini,.item){
+  border-color:var(--ux-border);
+}
+body:has(header.appbar) .card{box-shadow:var(--ux-shadow)}
+body:has(header.appbar) .card> :first-child{margin-top:0}
+body:has(header.appbar) .card> :last-child{margin-bottom:0}
+body:has(header.appbar) :where(.btn,.go,.mini,.navb,.navbtn,.ghost){
+  transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+body:has(header.appbar) :where(.btn,.go){min-height:42px}
+body:has(header.appbar) :where(.btn.ghost,.ghost,.mini,.navbtn){
+  border-color:var(--ux-border);
+}
+body:has(header.appbar) :where(.btn,.go):disabled{cursor:not-allowed;filter:saturate(.55)}
+body:has(header.appbar) :where(.tabs,[role=tablist]){gap:6px}
+body:has(header.appbar) .tabs button{min-height:42px}
+body:has(header.appbar) :where(.empty){line-height:1.5}
+body:has(header.appbar) :where(.scroll,.table-wrap){max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+body:has(header.appbar) table{border-collapse:separate;border-spacing:0;min-width:100%}
+body:has(header.appbar) th{font-weight:750;color:var(--ux-ink);background:#F1F5FC}
+body:has(header.appbar) :where(th,td){padding:10px 12px;vertical-align:middle}
+body:has(header.appbar) tr:last-child td{border-bottom:0}
+body:has(header.appbar) :where(.ov,.lt-ov,.lt-profil-ov){backdrop-filter:blur(3px)}
+body:has(header.appbar) :where(.ov .card,.lt-mdl,.lt-profil-modal){box-shadow:var(--ux-shadow-raised)}
+body:has(header.appbar) :where(.ov [role=dialog]){max-height:min(88dvh,760px);overflow:auto}
+body:has(header.appbar) :where(.warn,.error,.msg,[role=alert]){overflow-wrap:anywhere}
+body:has(header.appbar) .lt-toast{max-width:min(560px,calc(100vw - 28px));text-align:center}
+
+/* Desktop header: brand / centered navigation / account, one coherent row. */
+@media(min-width:1101px){
+  body.lt-ada-nav header.appbar{
+    display:grid;grid-template-columns:44px minmax(220px,300px) minmax(390px,1fr) auto;
+    grid-template-areas:"logo brand nav account";
+    align-items:center;column-gap:clamp(12px,1.2vw,22px);
+    width:min(1440px,calc(100vw - 64px));min-height:84px;
+    margin:18px auto 22px;padding:10px clamp(16px,1.5vw,24px);
+  }
+  body.lt-ada-nav header.appbar>.logo{grid-area:logo;width:44px;height:44px;object-fit:contain}
+  body.lt-ada-nav header.appbar>.tt{grid-area:brand;min-width:0;max-width:none}
+  body.lt-ada-nav header.appbar>.tt b{font-size:clamp(16px,1.15vw,19px);line-height:1.25}
+  body.lt-ada-nav header.appbar>.tt span{font-size:12px;line-height:1.35}
+  body.lt-ada-nav header.appbar>.lt-nav{grid-area:nav;position:static;inset:auto;z-index:auto;
+    display:flex;align-items:center;justify-content:space-evenly;gap:clamp(4px,.6vw,10px);
+    width:100%;max-width:none;min-width:0;margin:0;padding:0 8px;
+    border:0;background:transparent;box-shadow:none}
+  body.lt-ada-nav header.appbar>.lt-nav a{flex:1 1 0;max-width:150px;min-width:0;min-height:62px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    padding:5px 7px;border:0!important;border-radius:11px;background:transparent;
+    color:var(--ux-muted);font-size:12.5px;font-weight:700;line-height:1.15;text-decoration:none}
+  body.lt-ada-nav header.appbar>.lt-nav a .ic{width:22px;height:22px;flex:none}
+  body.lt-ada-nav header.appbar>.lt-nav a.on{color:var(--ux-primary);background:#F1F5FC}
+  body.lt-ada-nav header.appbar>.lt-nav a.on span{border:0;padding:0}
+  body.lt-ada-nav header.appbar>.lt-akun{grid-area:account;justify-self:end;margin:0 0 0 4px;
+    padding-left:clamp(12px,1vw,18px);border-left:1px solid var(--ux-border);max-width:250px}
+  body.lt-ada-nav header.appbar>.lt-akun .lt-akun-tombol{min-height:44px;max-width:100%}
+  body.lt-ada-nav header.appbar>.lt-akun .lt-akun-nama{max-width:145px}
+  body.lt-ada-nav header.appbar>.sp,body.lt-ada-nav header.appbar>.who,
+  body.lt-ada-nav header.appbar>.lt-header-back{display:none!important}
+}
+/* Tablet and compact desktop: preserve the brand/account row, navigation below. */
+@media(max-width:1100px){
+  body.lt-ada-nav header.appbar{display:grid;grid-template-columns:40px minmax(0,1fr) auto;
+    grid-template-areas:"logo brand account" "nav nav nav";align-items:center;gap:8px 12px;
+    width:calc(100% - 32px);margin:14px auto 16px;padding:10px 12px}
+  body.lt-ada-nav header.appbar>.logo{grid-area:logo;width:38px;height:38px}
+  body.lt-ada-nav header.appbar>.tt{grid-area:brand;min-width:0}
+  body.lt-ada-nav header.appbar>.tt b{font-size:15px}
+  body.lt-ada-nav header.appbar>.tt span{font-size:11.5px}
+  body.lt-ada-nav header.appbar>.lt-akun{grid-area:account;justify-self:end;margin:0}
+  body.lt-ada-nav header.appbar>.lt-nav{grid-area:nav;position:static;inset:auto;
+    display:flex;justify-content:space-around;align-items:center;gap:4px;
+    width:100%;max-width:none;margin:2px 0 0;padding:7px 0 0;
+    border:0;border-top:1px solid var(--ux-border);background:transparent;box-shadow:none}
+  body.lt-ada-nav header.appbar>.lt-nav a{flex:1 1 0;max-width:none;min-width:0;min-height:48px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    padding:3px 2px;border:0!important;border-radius:9px;background:transparent;
+    color:var(--ux-muted);font-size:11px;font-weight:700;line-height:1.1;white-space:nowrap}
+  body.lt-ada-nav header.appbar>.lt-nav a .ic{width:20px;height:20px;flex:none}
+  body.lt-ada-nav header.appbar>.lt-nav a.on{background:#F1F5FC;color:var(--ux-primary)}
+  body.lt-ada-nav header.appbar>.lt-nav a.on span{border:0;padding:0}
+  body.lt-ada-nav header.appbar>.sp,body.lt-ada-nav header.appbar>.who,
+  body.lt-ada-nav header.appbar>.lt-header-back{display:none!important}
+}
+@media(max-width:520px){
+  body.lt-ada-nav header.appbar{width:calc(100% - 20px);margin:10px auto 14px;padding:9px 10px;gap:7px 8px}
+  body.lt-ada-nav header.appbar>.logo{width:34px;height:34px}
+  body.lt-ada-nav header.appbar>.tt b{font-size:14px}
+  body.lt-ada-nav header.appbar>.tt span{font-size:10.5px}
+  body.lt-ada-nav header.appbar>.lt-akun .lt-akun-tombol{min-height:38px;padding:3px 6px 3px 3px;gap:5px}
+  body.lt-ada-nav header.appbar>.lt-akun .lt-avatar{width:30px;height:30px}
+  body.lt-ada-nav header.appbar>.lt-akun .lt-akun-nama{display:none}
+  body.lt-ada-nav header.appbar>.lt-akun .lt-chevron{font-size:13px}
+  body.lt-ada-nav header.appbar>.lt-nav{gap:1px;padding-top:6px}
+  body.lt-ada-nav header.appbar>.lt-nav a{min-height:44px;font-size:10px;gap:2px}
+  body.lt-ada-nav header.appbar>.lt-nav a .ic{width:18px;height:18px}
+}
+/* The exam canvas keeps its own focused layout; shared focus and type rules remain. */
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
