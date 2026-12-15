@@ -5,7 +5,7 @@
     const h=document.querySelector("header.appbar");if(!h)return;
     const kembali=h.dataset.kembali,teks=h.dataset.kembaliTeks||"Beranda";
     h.innerHTML=`<img class="logo" src="logo.png?v=2" alt="Logo SMP Negeri 5"><div class="tt"><b><span class="lt-merk">Lima<em>test</em></span>${h.dataset.judul?" · "+esc(h.dataset.judul):""}</b><span>SMP Negeri 5 Kota Tangerang</span></div>
-      <div class="sp"></div><span class="who" id="who"></span>${kembali?`<a href="${esc(kembali)}">${esc(teks)}</a>`:""}<div class="lt-akun" id="ltAkun"><button class="lt-akun-tombol" id="ltAkunTombol" type="button" aria-haspopup="menu" aria-expanded="false"><span class="lt-avatar" id="ltAvatar">?</span><span class="lt-akun-nama" id="ltNama">Profil</span><span class="lt-chevron">⌄</span></button><div class="lt-akun-menu" id="ltAkunMenu" role="menu" hidden><button type="button" data-profil="lihat">Profil saya</button><button type="button" data-profil="edit">Edit profil</button><button type="button" data-profil="sandi" id="ltMenuSandi">Ganti kata sandi</button><button type="button" data-profil="keluar" class="lt-menu-keluar">Keluar</button></div></div>`;
+      ${kembali?`<a href="${esc(kembali)}">${esc(teks)}</a>`:""}<div class="lt-akun" id="ltAkun"><button class="lt-akun-tombol" id="ltAkunTombol" type="button" aria-haspopup="menu" aria-expanded="false"><span class="lt-avatar" id="ltAvatar">?</span><span class="lt-akun-nama" id="ltNama">Profil</span><span class="lt-chevron">⌄</span></button><div class="lt-akun-menu" id="ltAkunMenu" role="menu" hidden><button type="button" data-profil="lihat">Profil saya</button><button type="button" data-profil="edit">Edit profil</button><button type="button" data-profil="sandi" id="ltMenuSandi">Ganti kata sandi</button><button type="button" data-profil="keluar" class="lt-menu-keluar">Keluar</button></div></div>`;
     h.querySelector("#ltAkunTombol").onclick=()=>{const m=h.querySelector("#ltAkunMenu"),b=h.querySelector("#ltAkunTombol");m.hidden=!m.hidden;b.setAttribute("aria-expanded",String(!m.hidden));};
     h.querySelector("#ltAkunMenu").onclick=async e=>{
       const b=e.target.closest("[data-profil]");if(!b)return;
@@ -64,7 +64,7 @@
       const tujuan=await tujuanMonitor(me);
       if(tujuan!==location.pathname.split("/").pop()+location.search)location.href=tujuan;
     };
-    const bar=document.querySelector("header.appbar");if(bar)bar.insertAdjacentElement("afterend",n);else document.body.prepend(n);document.body.classList.add("lt-ada-nav");
+    const bar=document.querySelector("header.appbar");if(bar){const akun=bar.querySelector(".lt-akun");if(akun)bar.insertBefore(n,akun);else bar.append(n);}else document.body.prepend(n);document.body.classList.add("lt-ada-nav");
   }
   // satu ujian berlangsung: langsung ke monitornya; selain itu ke daftar jadwal. Query hanya saat diketuk.
   async function tujuanMonitor(me){
