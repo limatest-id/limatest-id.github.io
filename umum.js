@@ -1,5 +1,6 @@
 // limatest - fungsi bersama: bilah atas, jendela konfirmasi, notifikasi, sapaan.
 (function(){
+  document.body?.classList.add("lt-app");
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function bilah(){
     const h=document.querySelector("header.appbar");if(!h)return;
