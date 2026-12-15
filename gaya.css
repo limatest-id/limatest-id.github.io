@@ -675,3 +675,14 @@ body.fokus::before{display:none}
 @media(hover:hover){.stats .stat.klik:hover{transform:rotate(0) translateY(-2px)}}
 .stats .stat.pilih{outline:3px solid #1D2B5E;outline-offset:2px}
 @media print{body::before{display:none}.stats .stat{transform:none!important;box-shadow:none;border:1px solid #999}.stats .stat::before{display:none}}
+
+/* bilah atas lebih lega: logo SMP 5 dan tulisan Limatest diperbesar, "test" diberi stabilo kuning */
+header.appbar,body.lt-ada-nav header.appbar{padding:12px clamp(14px,1.6vw,22px)}
+header.appbar img.logo,body.lt-ada-nav header.appbar img.logo{width:clamp(52px,4.4vw,64px);height:clamp(52px,4.4vw,64px);flex:none;filter:drop-shadow(0 2px 0 rgba(29,43,94,.22))}
+header.appbar .tt b .lt-merk,body.lt-ada-nav header.appbar .tt b .lt-merk{font-size:clamp(28px,2.6vw,36px);line-height:1.05}
+header.appbar .lt-merk em{background:linear-gradient(transparent 58%,var(--butter) 58%);padding:0 2px}
+header.appbar .tt b{font-size:clamp(15px,1.2vw,18px)}
+header.appbar .tt>span,body.lt-ada-nav header.appbar .tt>span{font-size:clamp(12.5px,1vw,14px)}
+body.lt-ada-nav header.appbar .tt{flex:0 0 clamp(230px,29%,400px);max-width:400px}
+@media(max-width:900px){body.lt-ada-nav header.appbar .tt{flex:1 1 150px;max-width:none}}
+@media(max-width:600px){header.appbar .tt b .lt-merk,body.lt-ada-nav header.appbar .tt b .lt-merk{font-size:28px}}
