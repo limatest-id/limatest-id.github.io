@@ -39,14 +39,14 @@ header.appbar button.keluar{display:inline-flex;align-items:center;padding:8px 1
 
 /* menu profil akun */
 header.appbar .lt-akun{position:relative;flex:0 0 auto}
-header.appbar .lt-akun-tombol{display:flex;align-items:center;gap:8px;min-height:42px;padding:3px 9px 3px 4px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--blue-d);font:700 13px/1.2 inherit;cursor:pointer}
+header.appbar .lt-akun-tombol{display:flex;align-items:center;gap:8px;min-height:42px;padding:3px 9px 3px 4px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--blue-d);font:inherit;font-weight:700;font-size:13px;line-height:1.2;cursor:pointer}
 header.appbar .lt-avatar{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:50%;background:var(--field);color:var(--blue-d);font-size:15px;font-weight:800;background-size:cover;background-position:center}
 header.appbar .lt-avatar.ada-foto{color:transparent}
 header.appbar .lt-akun-nama{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header.appbar .lt-chevron{font-size:16px;color:var(--muted)}
 .lt-akun-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:35;width:190px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:0 12px 30px rgba(22,62,122,.16)}
 .lt-akun-menu[hidden]{display:none}
-.lt-akun-menu button{display:block;width:100%;padding:10px 11px;border:0;border-radius:8px;background:#fff;color:var(--ink);font:600 13.5px inherit;text-align:left;cursor:pointer}
+.lt-akun-menu button{display:block;width:100%;padding:10px 11px;border:0;border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-weight:600;font-size:13.5px;text-align:left;cursor:pointer}
 .lt-akun-menu button:hover{background:var(--field)}
 .lt-akun-menu button.lt-menu-keluar{color:var(--danger);border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:4px}
 .lt-akun-menu button[hidden]{display:none}
@@ -67,9 +67,9 @@ header.appbar .lt-chevron{font-size:16px;color:var(--muted)}
 .lt-profil-modal input[type=file]{display:block;width:100%;margin-top:7px;font:13px inherit}
 .lt-profil-ket{font-size:12.5px;line-height:1.5;color:var(--muted);margin:8px 0 14px}
 .lt-profil-pesan{min-height:1.3em;margin:10px 0;color:var(--danger);font-size:13px}
-.lt-profil-simpan{width:100%;min-height:44px;border:0;border-radius:10px;padding:10px 14px;background:var(--brick);color:#fff;font:700 14px inherit;cursor:pointer}
+.lt-profil-simpan{width:100%;min-height:44px;border:0;border-radius:10px;padding:10px 14px;background:var(--brick);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
 .lt-profil-simpan:disabled{opacity:.6;cursor:wait}
-.lt-profil-hapusfoto{display:block;margin:8px 0 0;padding:7px 0;border:0;background:none;color:var(--danger);font:600 12.5px inherit;cursor:pointer}
+.lt-profil-hapusfoto{display:block;margin:8px 0 0;padding:7px 0;border:0;background:none;color:var(--danger);font:inherit;font-weight:600;font-size:12.5px;cursor:pointer}
 @media(max-width:600px){header.appbar .lt-akun-nama{display:none}header.appbar .lt-akun-tombol{padding-right:5px}.lt-profil-modal{padding:20px 18px}}
 
 /* langkah */
