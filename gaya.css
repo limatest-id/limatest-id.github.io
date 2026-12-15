@@ -436,7 +436,7 @@ h1{font-family:"Fraunces",Georgia,serif;font-style:italic;font-weight:600;letter
 h2{font-family:"Fraunces",Georgia,serif;font-weight:600}
 /* merek: tinta biru + stabilo kuning di "test" */
 .lt-merk{color:var(--brick)!important}
-.lt-merk em{color:var(--brick)!important;background:linear-gradient(transparent 58%,var(--butter) 58% 92%,transparent 92%)}
+.lt-merk em{color:var(--brick)!important;background:none}
 .np-logo .lt-merk em{background:none}
 /* Nelita sebagai stiker */
 .nelita .nl-b{filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 4px 5px rgba(29,43,94,.25))}
@@ -680,7 +680,7 @@ body.fokus::before{display:none}
 header.appbar,body.lt-ada-nav header.appbar{padding:12px clamp(14px,1.6vw,22px)}
 header.appbar img.logo,body.lt-ada-nav header.appbar img.logo{width:clamp(52px,4.4vw,64px);height:clamp(52px,4.4vw,64px);flex:none;filter:drop-shadow(0 2px 0 rgba(29,43,94,.22))}
 header.appbar .tt b .lt-merk,body.lt-ada-nav header.appbar .tt b .lt-merk{font-size:clamp(28px,2.6vw,36px);line-height:1.05}
-header.appbar .lt-merk em{background:linear-gradient(transparent 58%,var(--butter) 58%);padding:0 2px}
+header.appbar .lt-merk em{background:none;padding:0}
 header.appbar .tt b{font-size:clamp(15px,1.2vw,18px)}
 header.appbar .tt>span,body.lt-ada-nav header.appbar .tt>span{font-size:clamp(12.5px,1vw,14px)}
 body.lt-ada-nav header.appbar .tt{flex:0 0 clamp(230px,29%,400px);max-width:400px}
@@ -707,3 +707,10 @@ body[data-lebar=kerja] main>:is(#gate,#app,#panel){max-width:var(--w-kerja);marg
 @media(min-width:901px){body.lt-ada-nav header.appbar{width:100%!important;max-width:var(--w-data)!important;margin:18px auto!important}}
 /* panah kembali hanya untuk tautan kembali, bukan menu di bilah atas */
 header.appbar .lt-nav a::before,.lt-nav a::before{content:none!important;display:none!important}
+
+/* proporsi merek: tinggi logo ~ tinggi blok teks, jarak rapat, rata tengah */
+header.appbar{gap:14px}
+header.appbar img.logo,body.lt-ada-nav header.appbar img.logo{width:clamp(46px,3.8vw,56px);height:clamp(46px,3.8vw,56px)}
+header.appbar .tt b .lt-merk,body.lt-ada-nav header.appbar .tt b .lt-merk{font-size:clamp(26px,2.3vw,32px);line-height:1}
+header.appbar .tt>span,body.lt-ada-nav header.appbar .tt>span{font-size:clamp(12px,.95vw,13.5px);margin-top:3px;line-height:1.2}
+@media(max-width:600px){header.appbar .tt b .lt-merk,body.lt-ada-nav header.appbar .tt b .lt-merk{font-size:26px}header.appbar img.logo,body.lt-ada-nav header.appbar img.logo{width:44px;height:44px}}
