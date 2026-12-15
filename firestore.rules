@@ -90,12 +90,20 @@ service cloud.firestore {
         || (masuk() && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['perangkatAktif', 'gantiPassword', 'terakhirAktif']))
         || (masuk() && uidSaya() == uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['terakhirAktif', 'namaTampilan', 'fotoProfil'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['terakhirAktif', 'namaTampilan'])
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['namaTampilan'])
-              || (request.resource.data.namaTampilan is string && request.resource.data.namaTampilan.size() >= 2 && request.resource.data.namaTampilan.size() <= 50))
-            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['fotoProfil'])
-              || request.resource.data.fotoProfil == null
-              || (request.resource.data.fotoProfil is string && request.resource.data.fotoProfil.size() <= 39000)));
+              || (request.resource.data.namaTampilan is string && request.resource.data.namaTampilan.size() >= 2 && request.resource.data.namaTampilan.size() <= 50)));
+    }
+
+
+    // Foto profil disimpan terpisah agar dokumen users tetap ringan saat daftar akun dimuat.
+    match /fotoProfil/{uid} {
+      allow read: if masuk() && uidSaya() == uid;
+      allow create, update: if masuk() && uidSaya() == uid
+        && request.resource.data.keys().hasOnly(['data', 'diperbarui'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 39000;
+      allow delete: if masuk() && uidSaya() == uid;
     }
 
     // Audit perubahan peran. Dokumen dibuat bersamaan dengan update profil.
