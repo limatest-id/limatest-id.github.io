@@ -591,3 +591,6 @@ body.lt-nav-collapsed main{width:calc(100% - 104px);margin-left:88px}
 }
 @media(prefers-reduced-motion:reduce){body.lt-ada-nav .lt-nav,.lt-nav-backdrop,.lt-menu-toggle span{transition:none}}
 @media print{body.lt-ada-nav .lt-nav,body.lt-ada-nav .lt-menu-toggle,body.lt-ada-nav .lt-nav-backdrop{display:none!important}body.lt-ada-nav main{width:100%;max-width:none;margin:0}}
+
+/* Header ikut lebar area kerja, tidak memakai offset halaman penuh */
+@media(min-width:761px){body.lt-ada-nav header.appbar{width:100%;margin-left:0}}
