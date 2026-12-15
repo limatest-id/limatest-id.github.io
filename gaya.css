@@ -696,3 +696,50 @@ body.lt-ada-nav .go:active:not(:disabled){
 @media(prefers-reduced-motion:reduce){
   body.lt-ada-nav .lt-nav a{transition:none}
 }
+
+
+/* ================= NAVIGASI TAB ATAS: guru/admin =================
+   Menggantikan sidebar/bottom bar dengan tab horizontal di bawah header.
+   Semua halaman dan perilaku navigasi yang ada tetap dipertahankan.
+*/
+body.lt-ada-nav{--lt-sidebar-w:0px;padding-left:clamp(12px,2.4vw,36px);padding-right:clamp(12px,2.4vw,36px)}
+body.lt-ada-nav .lt-nav,
+body.lt-nav-collapsed .lt-nav{
+  position:sticky;inset:auto;z-index:30;width:100%;max-width:1600px;
+  margin:12px auto 18px;padding:7px 9px;display:block;overflow-x:auto;overflow-y:hidden;
+  border:2px solid #1D2B5E;border-radius:12px;background:#FFFEF9;
+  background-image:repeating-linear-gradient(transparent 0 27px,rgba(153,184,222,.16) 27px 28px);
+  box-shadow:3px 3px 0 rgba(29,43,94,.16);scrollbar-width:thin;
+}
+body.lt-ada-nav .lt-nav-links{display:flex;align-items:center;gap:7px;width:max-content;min-width:100%}
+body.lt-ada-nav .lt-nav a,
+body.lt-nav-collapsed .lt-nav a{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  min-height:42px;gap:8px;padding:8px 16px;border:1px solid transparent;border-radius:8px;
+  color:var(--blue-d);font-size:14px;font-weight:650;white-space:nowrap;text-decoration:none;
+}
+body.lt-ada-nav .lt-nav a .ic{width:19px;height:19px;flex:none}
+body.lt-ada-nav .lt-nav a.on{
+  background:#FFF1A8;border:1px solid #E2C84D;color:#1D2B5E;
+  box-shadow:2px 2px 0 rgba(29,43,94,.14)
+}
+body.lt-ada-nav main,
+body.lt-nav-collapsed main{
+  width:100%;max-width:1600px;min-width:0;margin:0 auto;
+}
+body.lt-ada-nav header.appbar{width:100%;max-width:1600px;margin:0 auto}
+body.lt-ada-nav .lt-menu-toggle,
+body.lt-ada-nav .lt-nav-backdrop{display:none!important}
+@media(max-width:760px){
+  body.lt-ada-nav{padding:10px 10px calc(24px + env(safe-area-inset-bottom,0px))}
+  body.lt-ada-nav .lt-nav{margin:9px auto 14px;padding:5px 6px;border-radius:10px}
+  body.lt-ada-nav .lt-nav-links{gap:4px;min-width:max-content}
+  body.lt-ada-nav .lt-nav a{min-height:40px;padding:7px 12px;font-size:13px;gap:6px}
+  body.lt-ada-nav .lt-nav a .ic{width:17px;height:17px}
+  body.lt-ada-nav header.appbar{gap:7px;padding:8px 9px}
+  body.lt-ada-nav header.appbar .who{max-width:28vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:390px){
+  body.lt-ada-nav .lt-nav a{padding:7px 10px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){body.lt-ada-nav .lt-nav{scroll-behavior:auto}}
