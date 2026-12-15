@@ -281,3 +281,21 @@ body.lt-page-guru #app .ov .card{
   body.lt-page-guru #app>.card:first-of-type .row>label.file{width:100%;justify-content:center}
   body.lt-page-guru #app #list>.item{padding:13px}
 }
+
+/* Two-column authoring workspace: setup on the left, guidance on the right. */
+@media(min-width:900px){
+  body.lt-page-guru #app>.card:first-of-type{
+    display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);
+    column-gap:clamp(18px,2.5vw,30px);row-gap:14px;align-items:start;
+  }
+  body.lt-page-guru #app>.card:first-of-type>h2,
+  body.lt-page-guru #app>.card:first-of-type>.grid,
+  body.lt-page-guru #app>.card:first-of-type>#aturan,
+  body.lt-page-guru #app>.card:first-of-type>.msg{grid-column:1/-1}
+  body.lt-page-guru #app>.card:first-of-type>.row{grid-column:1;align-self:start}
+  body.lt-page-guru #app>.card:first-of-type>.dua{grid-column:2;grid-row:4 / span 2;margin-top:-2px}
+  body.lt-page-guru #app>.card:first-of-type>.dua details{margin-top:0;margin-bottom:10px}
+}
+@media(max-width:899px){
+  body.lt-page-guru #app>.card:first-of-type{display:block}
+}
