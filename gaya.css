@@ -594,3 +594,105 @@ body.lt-nav-collapsed main{width:calc(100% - 104px);margin-left:88px}
 
 /* Header ikut lebar area kerja, tidak memakai offset halaman penuh */
 @media(min-width:761px){body.lt-ada-nav header.appbar{width:100%;margin-left:0}}
+
+
+/* ================= LIMATEST NOTEBOOK WORKSPACE =================
+   Kulit visual ruang kerja guru/admin: tetap memakai identitas buku tulis
+   yang sudah ada (kertas krem, garis biru, tinta navy, stabilo butter).
+   Dekorasi dibatasi pada area kerja agar halaman ujian tetap tenang.
+*/
+body.lt-ada-nav{
+  background-color:#FBF6E6;
+  background-image:
+    linear-gradient(90deg,transparent 0 26px,rgba(210,105,105,.18) 26px 28px,transparent 28px),
+    repeating-linear-gradient(transparent 0 27px,rgba(153,184,222,.30) 27px 28px);
+  background-attachment:fixed;
+}
+body.lt-ada-nav .lt-nav{
+  background-color:#FFFEF9;
+  background-image:
+    linear-gradient(90deg,transparent 0 23px,rgba(210,105,105,.22) 23px 25px,transparent 25px),
+    repeating-linear-gradient(transparent 0 31px,rgba(153,184,222,.18) 31px 32px);
+  border-right:2px solid #1D2B5E;
+  box-shadow:4px 0 0 rgba(29,43,94,.08);
+}
+body.lt-ada-nav .lt-nav-head{
+  border-bottom:2px dashed #B8CBE7;
+  position:relative;
+}
+body.lt-ada-nav .lt-nav-head b{
+  font-family:"Cherry Bomb One","Comic Neue",cursive;
+  font-size:21px;
+  font-weight:400;
+}
+body.lt-ada-nav .lt-nav-head em{color:#2A47B5}
+body.lt-ada-nav .lt-nav a{
+  border:1px solid transparent;
+  border-radius:7px;
+  transition:background .16s,border-color .16s,transform .16s;
+}
+body.lt-ada-nav .lt-nav a.on{
+  background:#FFF1A8;
+  border:1px solid #E2C84D;
+  color:#1D2B5E;
+  box-shadow:2px 2px 0 rgba(29,43,94,.18);
+}
+body.lt-ada-nav .lt-nav a.on .ic{color:#1D2B5E}
+body.lt-ada-nav .lt-nav-foot{
+  border-top:2px dashed #B8CBE7;
+  font-family:"Caveat",cursive;
+  font-size:17px;
+}
+body.lt-ada-nav header.appbar{
+  background-color:#FFFEF9;
+  background-image:repeating-linear-gradient(transparent 0 27px,rgba(153,184,222,.16) 27px 28px);
+  border:2px solid #1D2B5E;
+  border-bottom:3px solid #1D2B5E;
+  border-radius:12px;
+  box-shadow:3px 3px 0 rgba(29,43,94,.22);
+}
+body.lt-ada-nav .lt-menu-toggle{
+  border:2px solid #1D2B5E;
+  border-radius:9px;
+  box-shadow:2px 2px 0 rgba(29,43,94,.22);
+}
+body.lt-ada-nav main{
+  min-width:0;
+}
+body.lt-ada-nav main>.card,
+body.lt-ada-nav main .card{
+  border-color:#B8CBE7;
+  box-shadow:2px 3px 0 rgba(29,43,94,.10);
+}
+body.lt-ada-nav main h1,
+body.lt-ada-nav main h2{
+  text-decoration-color:#E8C93A;
+  text-decoration-thickness:4px;
+  text-underline-offset:5px;
+}
+body.lt-ada-nav .btn:not(.ghost):not(:disabled),
+body.lt-ada-nav .go:not(:disabled){
+  box-shadow:3px 3px 0 #1D2B5E;
+}
+body.lt-ada-nav .btn:active:not(:disabled),
+body.lt-ada-nav .go:active:not(:disabled){
+  transform:translate(2px,2px);
+  box-shadow:1px 1px 0 #1D2B5E;
+}
+@media(max-width:760px){
+  body.lt-ada-nav{
+    background-attachment:scroll;
+    background-image:repeating-linear-gradient(transparent 0 27px,rgba(153,184,222,.24) 27px 28px);
+  }
+  body.lt-ada-nav .lt-nav{
+    border-right:2px solid #1D2B5E;
+    box-shadow:8px 0 26px rgba(29,43,94,.20);
+  }
+  body.lt-ada-nav header.appbar{
+    border-radius:10px;
+    box-shadow:2px 2px 0 rgba(29,43,94,.18);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  body.lt-ada-nav .lt-nav a{transition:none}
+}
