@@ -5,11 +5,17 @@
     const h=document.querySelector("header.appbar");if(!h)return;
     const kembali=h.dataset.kembali,teks=h.dataset.kembaliTeks||"Beranda";
     h.innerHTML=`<img class="logo" src="logo.png?v=2" alt="Logo SMP Negeri 5"><div class="tt"><b><span class="lt-merk">Lima<em>test</em></span>${h.dataset.judul?" · "+esc(h.dataset.judul):""}</b><span>SMP Negeri 5 Kota Tangerang</span></div>
-      <div class="sp"></div><span class="who" id="who"></span>${kembali?`<a href="${esc(kembali)}">${esc(teks)}</a>`:""}<button class="keluar" type="button">Logout</button>`;
+      <div class="sp"></div><span class="who" id="who"></span>${kembali?`<a href="${esc(kembali)}">${esc(teks)}</a>`:""}<div class="lt-akun"><button class="lt-menu-toggle" type="button" aria-label="Menu akun" aria-expanded="false" aria-controls="lt-menu-akun"><span></span><span></span><span></span></button><div class="lt-menu-akun" id="lt-menu-akun" hidden><div class="lt-menu-akun-label">Akun Limatest</div><div class="lt-menu-akun-nama" id="lt-akun-nama">Pengguna</div><button class="keluar" type="button">Logout</button></div></div>`;
+    const menu=h.querySelector(".lt-menu-akun"),tombol=h.querySelector(".lt-menu-toggle");
+    const tutupMenu=()=>{menu.hidden=true;tombol.setAttribute("aria-expanded","false");};
+    tombol.onclick=()=>{menu.hidden=!menu.hidden;tombol.setAttribute("aria-expanded",String(!menu.hidden));};
     h.querySelector(".keluar").onclick=async()=>{
+      tutupMenu();
       if(!await konfirmasi("Logout dari limatest?","Kamu perlu login lagi untuk melanjutkan.","Logout",true))return;
       try{await window.firebase?.auth?.().signOut();}catch(e){}location.href="./";
     };
+    document.addEventListener("pointerdown",e=>{if(!h.querySelector(".lt-akun").contains(e.target))tutupMenu();});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")tutupMenu();});
   }
   function konfirmasi(judul,teks,ya="Ya",bahaya=false,tidak="Batal"){
     return new Promise(res=>{
@@ -51,14 +57,18 @@
     if(!HAL_GURU.includes(HALAMAN)||document.querySelector(".lt-nav"))return;
     const item=[["beranda","beranda.html","rumah","Beranda"],["guru","guru.html","buku","Bank soal"],["sesi","sesi.html","kalender","Jadwal"],["monitor","sesi.html","pantau","Monitor"]];
     if(me.peran==="admin")item.push(["admin","admin.html","grup","Data"]);
-    const n=document.createElement("nav");n.className="lt-nav";n.setAttribute("aria-label","Menu utama");
-    n.innerHTML=item.map(([h,url,i,t])=>`<a href="${url}" data-h="${h}"${h===HALAMAN?' class="on" aria-current="page"':""}>${ik(i)}<span>${t}</span></a>`).join("");
+    const n=document.createElement("nav");n.className="lt-nav";n.id="lt-top-nav";n.setAttribute("aria-label","Navigasi utama");
+    n.innerHTML=`<div class="lt-nav-links">`+
+      item.map(([h,url,i,t])=>`<a href="${url}" data-h="${h}"${h===HALAMAN?' class="on" aria-current="page"':""}>${ik(i)}<span>${t}</span></a>`).join("")+`</div>`;
     n.querySelector('[data-h="monitor"]').onclick=async e=>{
       e.preventDefault();
       const tujuan=await tujuanMonitor(me);
       if(tujuan!==location.pathname.split("/").pop()+location.search)location.href=tujuan;
     };
-    document.body.appendChild(n);document.body.classList.add("lt-ada-nav");
+    const h=document.querySelector("header.appbar");
+    if(h)h.insertAdjacentElement("afterend",n);
+    else document.body.insertBefore(n,document.querySelector("main"));
+    document.body.classList.add("lt-ada-nav");
   }
   // satu ujian berlangsung: langsung ke monitornya; selain itu ke daftar jadwal. Query hanya saat diketuk.
   async function tujuanMonitor(me){
@@ -173,7 +183,7 @@
   }
   // tema musiman: aksen halaman di luar ujian berganti tiap periode (pink saat PTS, mint saat PAS); layar ujian tetap tenang
   try{const b=new Date().getMonth()+1,m=[3,9,10].includes(b)?"pink":[5,6,11,12].includes(b)?"mint":"";if(m)document.documentElement.dataset.musim=m;}catch(e){}
-  window.LT={postit,warnaMapel,konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
+  window.LT={postit,warnaMapel,konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima,setWho:t=>{const w=document.getElementById("who"),a=document.getElementById("lt-akun-nama");if(w)w.textContent=t;if(a)a.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
   // putaran memuat selama teks "Memeriksa akun..." tampil; hilang begitu teksnya diganti
   function memuat(){const g=document.getElementById("gateMsg");if(!g||!/Memeriksa/.test(g.textContent))return;
