@@ -5,11 +5,16 @@
     const h=document.querySelector("header.appbar");if(!h)return;
     const kembali=h.dataset.kembali,teks=h.dataset.kembaliTeks||"Beranda";
     h.innerHTML=`<img class="logo" src="logo.png?v=2" alt="Logo SMP Negeri 5"><div class="tt"><b><span class="lt-merk">Lima<em>test</em></span>${h.dataset.judul?" · "+esc(h.dataset.judul):""}</b><span>SMP Negeri 5 Kota Tangerang</span></div>
-      <div class="sp"></div><span class="who" id="who"></span>${kembali?`<a href="${esc(kembali)}">${esc(teks)}</a>`:""}<button class="keluar" type="button">Logout</button>`;
-    h.querySelector(".keluar").onclick=async()=>{
-      if(!await konfirmasi("Logout dari limatest?","Kamu perlu login lagi untuk melanjutkan.","Logout",true))return;
-      try{await window.firebase?.auth?.().signOut();}catch(e){}location.href="./";
+      <div class="sp"></div><span class="who" id="who"></span>${kembali?`<a href="${esc(kembali)}">${esc(teks)}</a>`:""}<div class="lt-akun" id="ltAkun"><button class="lt-akun-tombol" id="ltAkunTombol" type="button" aria-haspopup="menu" aria-expanded="false"><span class="lt-avatar" id="ltAvatar">?</span><span class="lt-akun-nama" id="ltNama">Profil</span><span class="lt-chevron">⌄</span></button><div class="lt-akun-menu" id="ltAkunMenu" role="menu" hidden><button type="button" data-profil="lihat">Profil saya</button><button type="button" data-profil="edit">Edit profil</button><button type="button" data-profil="sandi" id="ltMenuSandi">Ganti kata sandi</button><button type="button" data-profil="keluar" class="lt-menu-keluar">Keluar</button></div></div>`;
+    h.querySelector("#ltAkunTombol").onclick=()=>{const m=h.querySelector("#ltAkunMenu"),b=h.querySelector("#ltAkunTombol");m.hidden=!m.hidden;b.setAttribute("aria-expanded",String(!m.hidden));};
+    h.querySelector("#ltAkunMenu").onclick=async e=>{
+      const b=e.target.closest("[data-profil]");if(!b)return;
+      h.querySelector("#ltAkunMenu").hidden=true;h.querySelector("#ltAkunTombol").setAttribute("aria-expanded","false");
+      if(b.dataset.profil==="keluar"){if(!await konfirmasi("Logout dari limatest?","Kamu perlu login lagi untuk melanjutkan.","Logout",true))return;try{await window.firebase?.auth?.().signOut();}catch(e){}location.href="./";return;}
+      bukaProfil(b.dataset.profil);
     };
+    document.addEventListener("pointerdown",e=>{if(!h.querySelector("#ltAkun")?.contains(e.target)){const m=h.querySelector("#ltAkunMenu");if(m)m.hidden=true;h.querySelector("#ltAkunTombol")?.setAttribute("aria-expanded","false");}});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"){const m=h.querySelector("#ltAkunMenu");if(m)m.hidden=true;h.querySelector("#ltAkunTombol")?.setAttribute("aria-expanded","false");document.querySelector(".lt-profil-ov")?.remove();}});
   }
   function konfirmasi(judul,teks,ya="Ya",bahaya=false,tidak="Batal"){
     return new Promise(res=>{
@@ -28,6 +33,7 @@
     document.body.appendChild(t);tt=setTimeout(()=>t.remove(),3200);
   }
   function sapaan(d){
+    if(d)perbaruiIdentitas(d);
     if(d&&(d.peran==="guru"||d.peran==="admin_pembantu"||d.peran==="admin")){navGuru(d);pembukaGuru(d);}
     const rapi=w=>w===w.toUpperCase()?w.charAt(0)+w.slice(1).toLowerCase():w;
     const nama=String(d?.nama||"");const depan=rapi(String(d?.panggilan||nama.split(/\s+/).find(w=>!/\.$/.test(w))||nama||""));
@@ -173,12 +179,77 @@
   }
   // tema musiman: aksen halaman di luar ujian berganti tiap periode (pink saat PTS, mint saat PAS); layar ujian tetap tenang
   try{const b=new Date().getMonth()+1,m=[3,9,10].includes(b)?"pink":[5,6,11,12].includes(b)?"mint":"";if(m)document.documentElement.dataset.musim=m;}catch(e){}
-  window.LT={postit,warnaMapel,konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
+
+  // ---------- profil akun: foto & nama tampilan tersimpan di dokumen users ----------
+  let profilAktif=null,profilUid=null;
+  const labelPeran={admin:"ADMIN",admin_pembantu:"Admin",guru:"Guru",siswa:"Peserta didik"};
+  function perbaruiIdentitas(d){
+    profilAktif=d||profilAktif;
+    const nama=String(d?.namaTampilan||d?.nama||"Pengguna"),avatar=document.getElementById("ltAvatar"),teks=document.getElementById("ltNama");
+    if(teks)teks.textContent=nama;
+    if(avatar){avatar.textContent=nama.trim().charAt(0).toUpperCase()||"?";avatar.style.backgroundImage=d?.fotoProfil?"url('"+String(d.fotoProfil).replace(/['()\\\s]/g,"")+"')":"none";avatar.classList.toggle("ada-foto",!!d?.fotoProfil);}
+    const sandi=document.getElementById("ltMenuSandi");if(sandi)sandi.hidden=d?.peran==="siswa";
+  }
+  function identitasDariAuth(){
+    const h=document.querySelector("header.appbar"),fb=window.firebase;
+    if(!h||!fb?.apps?.length||!fb.firestore)return;
+    try{fb.auth().onAuthStateChanged(async u=>{
+      if(!u){profilAktif=null;profilUid=null;return;}
+      try{
+        let id=u.uid,s=await fb.firestore().collection("users").doc(id).get();
+        if(!s.exists&&u.email&&u.emailVerified){const m=await fb.firestore().collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){id=m.data().uid;s=await fb.firestore().collection("users").doc(id).get();}}
+        if(!s.exists)return;profilUid=id;perbaruiIdentitas(s.data());
+      }catch(e){}
+    });}catch(e){}
+  }
+  function tutupProfil(){document.querySelector(".lt-profil-ov")?.remove();}
+  function bukaProfil(mode){
+    const fb=window.firebase,u=fb?.auth?.().currentUser,d=profilAktif;if(!u||!d||!profilUid)return;
+    tutupProfil();
+    const nama=String(d.namaTampilan||d.nama||""),foto=d.fotoProfil||"",role=labelPeran[d.peran]||"Pengguna";
+    const ov=document.createElement("div");ov.className="lt-profil-ov";
+    ov.innerHTML='<section class="lt-profil-modal" role="dialog" aria-modal="true" aria-labelledby="ltProfilJudul"><button class="lt-profil-tutup" type="button" aria-label="Tutup">×</button><h2 id="ltProfilJudul"></h2><div class="lt-profil-isi"></div></section>';
+    document.body.appendChild(ov);
+    const isi=ov.querySelector(".lt-profil-isi"),judul=ov.querySelector("#ltProfilJudul");
+    const rapi=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    judul.textContent=mode==="sandi"?"Ganti kata sandi":mode==="edit"?"Edit profil":"Profil saya";
+    ov.querySelector(".lt-profil-tutup").onclick=tutupProfil;ov.onclick=e=>{if(e.target===ov)tutupProfil();};
+    if(mode==="sandi"){
+      const adaPassword=u.providerData?.some(p=>p.providerId==="password");
+      isi.innerHTML=adaPassword?'<p class="lt-profil-ket">Khusus akun guru dan administrator. Masukkan kata sandi saat ini untuk verifikasi.</p><form id="ltFormSandi"><label>Kata sandi saat ini<input type="password" id="ltSandiLama" autocomplete="current-password" required></label><label>Kata sandi baru (minimal 8 karakter)<input type="password" id="ltSandiBaru" autocomplete="new-password" minlength="8" required></label><label>Ulangi kata sandi baru<input type="password" id="ltSandiUlang" autocomplete="new-password" required></label><p class="lt-profil-pesan" id="ltSandiPesan" role="status"></p><button class="lt-profil-simpan" type="submit">Simpan kata sandi</button></form>':'<p class="lt-profil-ket">Akun ini menggunakan login Google/belajar.id. Pengaturan kata sandi dilakukan melalui penyedia akun tersebut.</p>';
+      const form=isi.querySelector("#ltFormSandi");if(form)form.onsubmit=async e=>{
+        e.preventDefault();const lama=isi.querySelector("#ltSandiLama").value,baru=isi.querySelector("#ltSandiBaru").value,ulang=isi.querySelector("#ltSandiUlang").value,p=isi.querySelector("#ltSandiPesan"),btn=form.querySelector("button");
+        if(baru.length<8){p.textContent="Kata sandi baru minimal 8 karakter.";return;}if(baru!==ulang){p.textContent="Kedua kata sandi baru tidak sama.";return;}
+        btn.disabled=true;p.textContent="Memproses…";
+        try{const cred=fb.auth.EmailAuthProvider.credential(u.email,lama);await u.reauthenticateWithCredential(cred);await u.updatePassword(baru);p.textContent="Kata sandi berhasil diperbarui.";form.reset();}
+        catch(e){p.textContent=e.code==="auth/wrong-password"||e.code==="auth/invalid-credential"?"Kata sandi saat ini tidak sesuai.":e.code==="auth/weak-password"?"Kata sandi terlalu lemah.":"Gagal memperbarui kata sandi ("+(e.code||"error")+").";}
+        btn.disabled=false;
+      };
+    }else if(mode==="edit"){
+      isi.innerHTML='<div class="lt-profil-preview">'+(foto?'<img src="'+rapi(foto)+'" alt="Foto profil">':'<span>'+rapi(nama.charAt(0).toUpperCase()||"?")+'</span>')+'</div><label>Nama tampilan<input id="ltNamaEdit" maxlength="50" autocomplete="nickname"></label><label>Foto profil<input id="ltFotoFile" type="file" accept="image/jpeg,image/png,image/webp"></label><p class="lt-profil-ket">Foto akan diperkecil otomatis. Maksimal 2 MB sebelum diproses; gunakan foto JPG, PNG, atau WebP.</p><button type="button" class="lt-profil-hapusfoto" id="ltHapusFoto">Hapus foto</button><p class="lt-profil-pesan" id="ltEditPesan" role="status"></p><button class="lt-profil-simpan" id="ltSimpanProfil" type="button">Simpan perubahan</button>';
+      isi.querySelector("#ltNamaEdit").value=nama;
+      let fotoBaru=foto;
+      const file=isi.querySelector("#ltFotoFile"),preview=isi.querySelector(".lt-profil-preview");
+      file.onchange=()=>{const f=file.files?.[0];if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>2*1024*1024){isi.querySelector("#ltEditPesan").textContent="Pilih foto JPG, PNG, atau WebP maksimal 2 MB.";file.value="";return;}
+        const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const cv=document.createElement("canvas"),sc=Math.min(1,256/Math.max(im.width,im.height));cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);let q=.78;fotoBaru=cv.toDataURL("image/jpeg",q);while(fotoBaru.length>38000&&q>.35){q-=.08;fotoBaru=cv.toDataURL("image/jpeg",q);}if(fotoBaru.length>39000){isi.querySelector("#ltEditPesan").textContent="Ukuran foto masih terlalu besar. Coba foto lain.";return;}preview.innerHTML='<img src="'+fotoBaru+'" alt="Pratinjau foto">';};im.onerror=()=>{isi.querySelector("#ltEditPesan").textContent="Foto tidak dapat dibaca.";};im.src=rd.result;};rd.readAsDataURL(f);};
+      isi.querySelector("#ltHapusFoto").onclick=()=>{fotoBaru="";preview.innerHTML='<span>'+rapi(nama.charAt(0).toUpperCase()||"?")+'</span>';};
+      isi.querySelector("#ltSimpanProfil").onclick=async()=>{const nm=isi.querySelector("#ltNamaEdit").value.trim(),p=isi.querySelector("#ltEditPesan"),btn=isi.querySelector("#ltSimpanProfil");if(nm.length<2){p.textContent="Nama tampilan minimal 2 karakter.";return;}
+        btn.disabled=true;p.textContent="Menyimpan…";const patch={namaTampilan:nm,fotoProfil:fotoBaru||null};
+        try{await fb.firestore().collection("users").doc(profilUid).update(patch);profilAktif={...profilAktif,...patch};perbaruiIdentitas(profilAktif);p.textContent="Profil berhasil diperbarui.";setTimeout(tutupProfil,650);}
+        catch(e){p.textContent="Gagal menyimpan profil ("+(e.code||"error")+").";btn.disabled=false;}
+      };
+    }else{
+      isi.innerHTML='<div class="lt-profil-ringkas"><div class="lt-profil-preview">'+(foto?'<img src="'+rapi(foto)+'" alt="Foto profil">':'<span>'+rapi(nama.charAt(0).toUpperCase()||"?")+'</span>')+'</div><div><b>'+rapi(nama)+'</b><span>'+rapi(role)+'</span><small>'+rapi(u.email||"")+'</small></div></div><div class="lt-profil-detail"><span>Nama resmi akun</span><b>'+rapi(d.nama||"-")+'</b><span>Peran</span><b>'+rapi(role)+'</b></div><button type="button" class="lt-profil-simpan" id="ltKeEdit">Edit profil</button>';
+      isi.querySelector("#ltKeEdit").onclick=()=>{tutupProfil();bukaProfil("edit");};
+    }
+  }
+
+  window.LT={postit,warnaMapel,konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;const n=document.getElementById("ltNama");if(n&&t)n.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
   // putaran memuat selama teks "Memeriksa akun..." tampil; hilang begitu teksnya diganti
   function memuat(){const g=document.getElementById("gateMsg");if(!g||!/Memeriksa/.test(g.textContent))return;
     g.classList.add("lt-memuat");new MutationObserver((_,o)=>{g.classList.remove("lt-memuat");o.disconnect();}).observe(g,{childList:true,characterData:true,subtree:true});}
-  const siap=()=>{if(HAL_GURU.includes(HALAMAN))document.body.classList.add("lt-guru");bilah();kaki();memuat();};
+  const siap=()=>{if(HAL_GURU.includes(HALAMAN))document.body.classList.add("lt-guru");bilah();kaki();memuat();identitasDariAuth();};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",siap);else siap();
   // kotak isian tidak tertutup keyboard HP: beri ruang di bawah lalu geser kotak ke tengah layar yang terlihat
   (function(){
