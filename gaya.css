@@ -756,3 +756,6 @@ header.appbar .lt-menu-akun[hidden]{display:none!important}
 .lt-menu-akun-nama{padding:7px 0 12px;color:#1D2B5E;font-size:14px;font-weight:750;overflow-wrap:anywhere}
 header.appbar .lt-menu-akun button.keluar{width:100%;justify-content:center;min-height:38px;margin-top:2px}
 @media(max-width:600px){header.appbar .lt-akun{margin-left:auto}header.appbar .lt-menu-toggle{width:40px;height:40px}header.appbar .lt-menu-akun{right:0}}
+
+/* Header hamburger is an account control, not a navigation drawer. */
+body.lt-ada-nav header.appbar .lt-akun .lt-menu-toggle{display:inline-flex!important}
