@@ -299,3 +299,249 @@ body.lt-page-guru #app .ov .card{
 @media(max-width:899px){
   body.lt-page-guru #app>.card:first-of-type{display:block}
 }
+
+
+/* ==========================================================================
+   LIMATEST — PRODUCT-WIDE EXPERIENCE SYSTEM
+   Shared interaction and layout polish for teacher, admin and student flows.
+   All rules are presentation-only; page behavior and data contracts are intact.
+   ========================================================================== */
+:root{
+  --lt-canvas:#F4F7FC;
+  --lt-paper:#FFFFFF;
+  --lt-paper-soft:#F8FAFE;
+  --lt-ink:#1B2B4B;
+  --lt-muted:#687791;
+  --lt-line:#E2E8F1;
+  --lt-blue:#2858B8;
+  --lt-blue-dark:#1D438C;
+  --lt-blue-soft:#EDF3FD;
+  --lt-gold:#E8CC79;
+  --lt-green:#187A55;
+  --lt-red:#B74444;
+  --lt-radius:16px;
+  --lt-shadow:0 4px 18px rgba(25,47,84,.055);
+  --lt-shadow-hover:0 10px 26px rgba(25,47,84,.09);
+}
+body.lt-app{
+  background:var(--lt-canvas);
+  color:var(--lt-ink);
+  padding-top:clamp(12px,2vw,24px);
+  padding-bottom:clamp(32px,5vw,60px);
+}
+body.lt-app main,body.lt-app .wrap{
+  width:min(100%,1360px);
+  margin-inline:auto;
+}
+body.lt-app :where(h1,h2,h3){color:#1B315D}
+body.lt-app :where(.sub,.note,.hint,.help,.ket){color:var(--lt-muted)}
+body.lt-app :where(.card,.kini,.item,.uj,.tiket,.empty,.scroll,.link){
+  border-color:var(--lt-line);
+}
+body.lt-app .card{
+  background:var(--lt-paper);
+  border-radius:var(--lt-radius);
+  box-shadow:var(--lt-shadow);
+}
+body.lt-app :where(.btn,.go,.mini,.navb,.navbtn,.ghost){
+  border-radius:11px;
+  font-weight:700;
+}
+body.lt-app :where(.btn,.go){min-height:44px}
+body.lt-app :where(.btn:not(.ghost),.go){
+  background:var(--lt-blue);
+  box-shadow:0 2px 5px rgba(40,88,184,.13);
+}
+body.lt-app :where(.btn:not(.ghost),.go):hover{
+  background:var(--lt-blue-dark);
+}
+body.lt-app :where(.btn.ghost,.ghost,.mini,.navbtn){
+  background:#fff;border:1px solid var(--lt-line);color:#34496D;
+}
+body.lt-app :where(.btn.ghost,.ghost,.mini,.navbtn):hover{
+  background:var(--lt-blue-soft);border-color:#B9CBE7;
+}
+body.lt-app :where(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){
+  background:#FBFCFE;border:1px solid #D8E1EE;border-radius:10px;
+  color:var(--lt-ink);font:inherit;min-height:43px;padding:9px 12px;
+  max-width:100%;
+}
+body.lt-app textarea{line-height:1.55;resize:vertical}
+body.lt-app :where(input,select,textarea):focus{
+  border-color:#7FA5E7;outline:0;
+  box-shadow:0 0 0 3px rgba(66,119,202,.13);
+}
+body.lt-app :where(label){color:#3C4D69;font-weight:650}
+body.lt-app :where(button,a,input,select,textarea,summary):focus-visible{
+  outline:3px solid #8BB7F0!important;outline-offset:2px!important;
+}
+body.lt-app :where(button,a){touch-action:manipulation}
+body.lt-app :where(button:disabled,input:disabled,select:disabled,textarea:disabled){
+  opacity:.58;cursor:not-allowed;
+}
+body.lt-app :where(.tabs,[role=tablist]){
+  display:flex;gap:7px;flex-wrap:wrap;
+}
+body.lt-app .tabs button{
+  border-radius:11px;min-height:42px;padding:9px 15px;
+}
+body.lt-app .tabs button[aria-pressed=true],
+body.lt-app .tabs button[aria-selected=true]{
+  background:var(--lt-blue-soft);border-color:#B9CBE7;color:var(--lt-blue-dark);
+}
+body.lt-app :where(.scroll,.table-wrap){
+  max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;
+  border:1px solid var(--lt-line);border-radius:13px;background:#fff;
+}
+body.lt-app table{border-collapse:separate;border-spacing:0;min-width:100%}
+body.lt-app th{
+  background:#F1F5FB;color:#34496D;font-weight:750;
+  position:sticky;top:0;z-index:1;
+}
+body.lt-app :where(th,td){padding:10px 12px;vertical-align:middle}
+body.lt-app tbody tr:nth-child(even){background:#FBFCFE}
+body.lt-app tbody tr:hover{background:#F3F7FD}
+body.lt-app tr:last-child td{border-bottom:0}
+body.lt-app :where(.stats,.stat){
+  border-radius:13px;
+}
+body.lt-app .stats{gap:12px}
+body.lt-app .stat{
+  border:1px solid var(--lt-line);background:#F8FAFE;padding:13px 15px;
+}
+body.lt-app .stat b{color:#244A91;font-variant-numeric:tabular-nums}
+body.lt-app :where(.empty,.msg,[role=alert]){overflow-wrap:anywhere}
+body.lt-app :where(.ov,.lt-ov,.lt-profil-ov){backdrop-filter:blur(4px)}
+body.lt-app :where(.ov .card,.lt-mdl,.lt-profil-modal){
+  border:1px solid var(--lt-line);box-shadow:0 24px 70px rgba(19,35,67,.22);
+}
+body.lt-app :where(.ov [role=dialog]){max-height:min(88dvh,760px);overflow:auto}
+body.lt-app .lt-toast{max-width:min(560px,calc(100vw - 28px));text-align:center}
+
+/* Page widths and breathing room */
+body.lt-page-beranda main{max-width:1120px}
+body.lt-page-guru main{max-width:1240px}
+body.lt-page-sesi main,body.lt-page-monitor main,
+body.lt-page-admin main,body.lt-page-penugasan main,
+body.lt-page-wali main{max-width:1360px}
+body.lt-page-ujian .wrap,body.lt-page-latihan .wrap{
+  max-width:920px;margin-inline:auto;
+}
+body.lt-page-beranda .hero{margin:8px 0 20px;align-items:center}
+body.lt-page-beranda .hero h1{font-size:clamp(26px,3.4vw,38px)}
+body.lt-page-beranda .br{
+  min-height:76px;padding:15px 17px;border:1px solid var(--lt-line);
+  border-radius:15px;background:#fff;box-shadow:0 2px 8px rgba(25,47,84,.035);
+}
+body.lt-page-beranda .br:active{transform:translateY(1px);box-shadow:none}
+@media(hover:hover){body.lt-page-beranda .br:hover{
+  border-color:#AFC4E6;box-shadow:var(--lt-shadow-hover);transform:translateY(-1px)
+}}
+body.lt-page-beranda .br .tx b{font-size:15px}
+body.lt-page-beranda :where(.kini,.item,.br){transition:box-shadow .16s ease,border-color .16s ease,transform .16s ease}
+
+/* Bank Soal and teacher workspace */
+body.lt-page-guru #app>h1{font-size:clamp(29px,3.2vw,40px)}
+body.lt-page-guru #app>.card{padding:clamp(18px,2.3vw,28px);margin-bottom:20px}
+body.lt-page-guru #app>.card>h2{margin-bottom:16px}
+body.lt-page-guru #app #list>.item{border-radius:14px}
+body.lt-page-guru #app .stats>.stat{background:#F8FAFE}
+
+/* Jadwal: clear status and action hierarchy */
+body.lt-page-sesi #app>.sub{margin-bottom:18px}
+body.lt-page-sesi #app>.tab,
+body.lt-page-sesi #app>.tabs{margin:12px 0 18px}
+body.lt-page-sesi #app .item,
+body.lt-page-sesi #app .sesi button{
+  border:1px solid var(--lt-line);border-radius:14px;background:#fff;
+  padding:15px 17px;box-shadow:0 2px 8px rgba(25,47,84,.035);
+}
+body.lt-page-sesi #app .fab{
+  box-shadow:0 8px 22px rgba(40,88,184,.25);
+}
+
+/* Monitoring: make key status and progress easy to scan */
+body.lt-page-monitor #app #stats{margin:14px 0 18px}
+body.lt-page-monitor #app>.card{padding:clamp(15px,2vw,22px);margin-bottom:16px}
+body.lt-page-monitor #app .row{row-gap:9px}
+body.lt-page-monitor #app .scroll{max-height:min(68vh,760px)}
+body.lt-page-monitor #app table{font-size:13.5px}
+
+/* Administration and assignments: forms and data tables */
+body.lt-page-admin #app>.card,
+body.lt-page-penugasan #app>.card,
+body.lt-page-wali #app>.card{
+  padding:clamp(16px,2vw,24px);margin-bottom:17px;
+}
+body.lt-page-admin #app>.tabs,
+body.lt-page-penugasan #app>.tabs{margin:16px 0 20px}
+body.lt-page-admin label.file{
+  border:1px dashed #A9BFDF;border-radius:12px;background:#F5F8FE;
+  color:#2858A8;padding:11px 15px;
+}
+body.lt-page-penugasan .grid{gap:14px}
+body.lt-page-penugasan .field{min-width:0}
+body.lt-page-wali #app .scroll{max-height:72vh}
+
+/* Student exam: focused, quiet and readable */
+body.lt-page-ujian,body.lt-page-latihan{background:#F3F6FB}
+body.lt-page-ujian .wrap,body.lt-page-latihan .wrap{
+  width:min(100%,920px);padding-inline:clamp(10px,2vw,20px);
+}
+body.lt-page-ujian .wrap>header.appbar,
+body.lt-page-latihan .wrap>header.appbar{
+  border:1px solid var(--lt-line);border-radius:14px;background:#fff;
+  box-shadow:0 3px 12px rgba(25,47,84,.045);margin-bottom:18px;
+}
+body.lt-page-ujian :where(#vPilih,#vNilai,#vProfil,#vToken,#vTunggu,#vUjian)>.card,
+body.lt-page-latihan :where(#vMulai,#vSelesai,#vUjian)>.card{
+  border:1px solid var(--lt-line);border-radius:17px;background:#fff;
+  box-shadow:0 5px 20px rgba(25,47,84,.055);
+}
+body.lt-page-ujian .bar,body.lt-page-latihan .bar{
+  border:1px solid var(--lt-line);border-radius:13px;
+  box-shadow:0 4px 14px rgba(25,47,84,.07);
+}
+body.lt-page-ujian :where(.uj,.sesi button),
+body.lt-page-latihan :where(.tesbunyi,.hasil){
+  border-radius:13px;
+}
+body.lt-page-ujian :where(.btn,.go),body.lt-page-latihan :where(.btn,.go){
+  min-height:46px;
+}
+body.lt-page-ujian .rules,body.lt-page-latihan .rules{line-height:1.65}
+body.lt-page-ujian textarea,body.lt-page-latihan textarea{line-height:1.65}
+
+/* Responsive rules */
+@media(max-width:900px){
+  body.lt-app{padding-inline:16px}
+  body.lt-page-admin main,body.lt-page-penugasan main,
+  body.lt-page-monitor main,body.lt-page-sesi main,
+  body.lt-page-wali main{max-width:100%}
+}
+@media(max-width:600px){
+  body.lt-app{padding:10px 10px 32px}
+  body.lt-app main,body.lt-app .wrap{width:100%}
+  body.lt-app :where(.card){padding:15px;border-radius:14px}
+  body.lt-app :where(h1){font-size:clamp(24px,7vw,31px)}
+  body.lt-app :where(.stats){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  body.lt-app .stat{padding:10px 11px}
+  body.lt-app :where(.scroll,.table-wrap){border-radius:11px}
+  body.lt-app :where(th,td){padding:9px 10px}
+  body.lt-app :where(.btn,.go){min-height:44px}
+  body.lt-page-beranda .br{min-height:68px;padding:12px}
+  body.lt-page-guru #app>.card{padding:15px}
+  body.lt-page-monitor #app .row>*{max-width:100%}
+  body.lt-page-monitor #app .row :where(select,input){flex:1 1 140px}
+  body.lt-page-penugasan .grid{grid-template-columns:1fr!important}
+  body.lt-page-admin .tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
+  body.lt-page-admin .tabs button{white-space:nowrap}
+  body.lt-page-ujian .wrap,body.lt-page-latihan .wrap{padding-inline:0}
+  body.lt-page-ujian :where(.card),body.lt-page-latihan :where(.card){padding:15px}
+}
+@media(prefers-reduced-motion:reduce){
+  body.lt-app *,body.lt-app *::before,body.lt-app *::after{
+    scroll-behavior:auto!important;animation-duration:.01ms!important;
+    animation-iteration-count:1!important;transition-duration:.01ms!important;
+  }
+}
