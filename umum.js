@@ -5,11 +5,17 @@
     const h=document.querySelector("header.appbar");if(!h)return;
     const kembali=h.dataset.kembali,teks=h.dataset.kembaliTeks||"Beranda";
     h.innerHTML=`<img class="logo" src="logo.png?v=2" alt="Logo SMP Negeri 5"><div class="tt"><b><span class="lt-merk">Lima<em>test</em></span>${h.dataset.judul?" · "+esc(h.dataset.judul):""}</b><span>SMP Negeri 5 Kota Tangerang</span></div>
-      <div class="sp"></div><span class="who" id="who"></span>${kembali?`<a href="${esc(kembali)}">${esc(teks)}</a>`:""}<button class="keluar" type="button">Logout</button>`;
+      <div class="sp"></div><span class="who" id="who"></span>${kembali?`<a href="${esc(kembali)}">${esc(teks)}</a>`:""}<div class="lt-akun"><button class="lt-menu-toggle" type="button" aria-label="Menu akun" aria-expanded="false" aria-controls="lt-menu-akun"><span></span><span></span><span></span></button><div class="lt-menu-akun" id="lt-menu-akun" hidden><div class="lt-menu-akun-label">Akun Limatest</div><div class="lt-menu-akun-nama" id="lt-akun-nama">Pengguna</div><button class="keluar" type="button">Logout</button></div></div>`;
+    const menu=h.querySelector(".lt-menu-akun"),tombol=h.querySelector(".lt-menu-toggle");
+    const tutupMenu=()=>{menu.hidden=true;tombol.setAttribute("aria-expanded","false");};
+    tombol.onclick=()=>{menu.hidden=!menu.hidden;tombol.setAttribute("aria-expanded",String(!menu.hidden));};
     h.querySelector(".keluar").onclick=async()=>{
+      tutupMenu();
       if(!await konfirmasi("Logout dari limatest?","Kamu perlu login lagi untuk melanjutkan.","Logout",true))return;
       try{await window.firebase?.auth?.().signOut();}catch(e){}location.href="./";
     };
+    document.addEventListener("pointerdown",e=>{if(!h.querySelector(".lt-akun").contains(e.target))tutupMenu();});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")tutupMenu();});
   }
   function konfirmasi(judul,teks,ya="Ya",bahaya=false,tidak="Batal"){
     return new Promise(res=>{
@@ -177,7 +183,7 @@
   }
   // tema musiman: aksen halaman di luar ujian berganti tiap periode (pink saat PTS, mint saat PAS); layar ujian tetap tenang
   try{const b=new Date().getMonth()+1,m=[3,9,10].includes(b)?"pink":[5,6,11,12].includes(b)?"mint":"";if(m)document.documentElement.dataset.musim=m;}catch(e){}
-  window.LT={postit,warnaMapel,konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
+  window.LT={postit,warnaMapel,konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima,setWho:t=>{const w=document.getElementById("who"),a=document.getElementById("lt-akun-nama");if(w)w.textContent=t;if(a)a.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
   // putaran memuat selama teks "Memeriksa akun..." tampil; hilang begitu teksnya diganti
   function memuat(){const g=document.getElementById("gateMsg");if(!g||!/Memeriksa/.test(g.textContent))return;
