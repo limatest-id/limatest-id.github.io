@@ -90,7 +90,12 @@ service cloud.firestore {
         || (masuk() && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['perangkatAktif', 'gantiPassword', 'terakhirAktif']))
         || (masuk() && uidSaya() == uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['terakhirAktif']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['terakhirAktif', 'namaTampilan', 'fotoProfil'])
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['namaTampilan'])
+              || (request.resource.data.namaTampilan is string && request.resource.data.namaTampilan.size() >= 2 && request.resource.data.namaTampilan.size() <= 50))
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['fotoProfil'])
+              || request.resource.data.fotoProfil == null
+              || (request.resource.data.fotoProfil is string && request.resource.data.fotoProfil.size() <= 39000)));
     }
 
     // Audit perubahan peran. Dokumen dibuat bersamaan dengan update profil.
