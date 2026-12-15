@@ -58,7 +58,7 @@
       const tujuan=await tujuanMonitor(me);
       if(tujuan!==location.pathname.split("/").pop()+location.search)location.href=tujuan;
     };
-    document.body.appendChild(n);document.body.classList.add("lt-ada-nav");
+    const bar=document.querySelector("header.appbar");if(bar)bar.insertAdjacentElement("afterend",n);else document.body.prepend(n);document.body.classList.add("lt-ada-nav");
   }
   // satu ujian berlangsung: langsung ke monitornya; selain itu ke daftar jadwal. Query hanya saat diketuk.
   async function tujuanMonitor(me){
