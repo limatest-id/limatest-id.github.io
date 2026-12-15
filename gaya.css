@@ -540,3 +540,12 @@ html body #vPilih a.latih{display:flex;align-items:center;gap:12px;margin:0;padd
 
 /* PC: header atas lebih lebar dari isi halaman */
 @media(min-width:1100px){header.appbar{width:min(1320px,calc(100vw - 64px));margin-left:calc(50% - min(660px,calc(50vw - 32px)))}}
+
+
+/* navigasi utama dipindah ke atas halaman */
+.lt-nav{position:sticky;top:0;bottom:auto;left:auto;right:auto;z-index:20;width:100%;max-width:1000px;margin:0 auto 18px;border-top:0;border-bottom:2px solid var(--ink);box-shadow:0 3px 10px rgba(22,62,122,.06);padding:6px max(4px,env(safe-area-inset-right,0px)) 6px max(4px,env(safe-area-inset-left,0px));}
+.lt-nav a{min-height:46px;flex:1 1 0;max-width:180px;}
+body.lt-ada-nav{padding-bottom:0!important;}
+body.lt-ada-nav .lt-kaki{padding-bottom:18px;}
+@media(max-width:520px){.lt-nav{gap:0;margin-bottom:14px;padding-top:4px;padding-bottom:4px}.lt-nav a{min-height:44px;font-size:.68rem}.lt-nav a .ic{width:20px;height:20px}}
+@media print{.lt-nav{display:none}}
