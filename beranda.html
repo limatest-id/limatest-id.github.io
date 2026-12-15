@@ -52,7 +52,7 @@ h2{margin:20px 0 8px;color:var(--blue-d)}
 </style>
   <link rel="stylesheet" href="ux.css">
 </head>
-<body>
+<body data-lebar="kerja">
 <main>
 <header class="appbar"></header>
 <script src="umum.js"></script>
@@ -60,9 +60,11 @@ h2{margin:20px 0 8px;color:var(--blue-d)}
 
 <section id="app" hidden>
   <div class="hero"><div><h1 id="halo"></h1><p id="tgl"></p></div><span class="chip" id="peran"></span></div>
+  <div class="dua"><div class="kiri">
   <div id="kini"><div class="empty">Memuat…</div></div>
   <section id="perluBox" hidden><h2>Perlu tindakan</h2><div class="baris" id="perlu"></div></section>
   <section id="hariBox" hidden><h2>Ujian hari ini</h2><div class="list" id="hari"></div></section>
+  </div><div class="kanan">
   <h2>Menu kerja</h2>
   <div class="baris" id="steps"></div>
   <section id="aktifBox" hidden>
@@ -70,6 +72,7 @@ h2{margin:20px 0 8px;color:var(--blue-d)}
     <div class="list" id="aktifList"></div>
     <p style="font-size:13px;color:var(--muted);margin:6px 0 0" id="aktifNote"></p>
   </section>
+  </div></div>
 </section>
 </main>
 

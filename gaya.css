@@ -686,3 +686,24 @@ header.appbar .tt>span,body.lt-ada-nav header.appbar .tt>span{font-size:clamp(12
 body.lt-ada-nav header.appbar .tt{flex:0 0 clamp(230px,29%,400px);max-width:400px}
 @media(max-width:900px){body.lt-ada-nav header.appbar .tt{flex:1 1 150px;max-width:none}}
 @media(max-width:600px){header.appbar .tt b .lt-merk,body.lt-ada-nav header.appbar .tt b .lt-merk{font-size:28px}}
+
+/* kerangka halaman seragam: tiga lebar baku (baca 760, kerja 1100, data 1280). Bilah atas guru selalu selebar kerangka, isi halaman mengikuti jenisnya. */
+:root{--w-baca:760px;--w-kerja:1100px;--w-data:1280px}
+body[data-lebar] main{max-width:var(--w-kerja)}
+body[data-kerangka=guru] main,body.lt-ada-nav[data-lebar] main{max-width:var(--w-data)}
+body[data-lebar=baca] main>:is(#gate,#app,#panel){max-width:var(--w-baca);margin-inline:auto}
+body[data-lebar=kerja] main>:is(#gate,#app,#panel){max-width:var(--w-kerja);margin-inline:auto}
+@media(min-width:1000px){
+  .dua{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 28px;align-items:start}
+  .dua .kanan>h2:first-child{margin-top:2px}
+}
+/* Nelita menghias tepi layar yang sangat lebar (hanya halaman kerangka, bukan layar ujian) */
+@media(min-width:1560px){
+  html:has(body[data-lebar])::before,html:has(body[data-lebar])::after{content:"";position:fixed;width:130px;height:130px;background-position:center;background-repeat:no-repeat;background-size:contain;pointer-events:none;z-index:1}
+  html:has(body[data-lebar])::before{left:max(10px,calc((100vw - var(--w-data))/2 - 150px));bottom:18px;background-image:url(nelita/senang.webp)}
+  html:has(body[data-lebar])::after{right:max(10px,calc((100vw - var(--w-data))/2 - 150px));top:150px;background-image:url(nelita/santai.webp)}
+}
+@media print{html::before,html::after{display:none!important}}
+@media(min-width:901px){body.lt-ada-nav header.appbar{width:100%!important;max-width:var(--w-data)!important;margin:18px auto!important}}
+/* panah kembali hanya untuk tautan kembali, bukan menu di bilah atas */
+header.appbar .lt-nav a::before,.lt-nav a::before{content:none!important;display:none!important}
