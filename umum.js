@@ -198,7 +198,7 @@
       try{
         let id=u.uid,s=await fb.firestore().collection("users").doc(id).get();
         if(!s.exists&&u.email&&u.emailVerified){const m=await fb.firestore().collection("guruEmail").doc(u.email.toLowerCase()).get();if(m.exists){id=m.data().uid;s=await fb.firestore().collection("users").doc(id).get();}}
-        if(!s.exists)return;profilUid=id;perbaruiIdentitas(s.data());
+        if(!s.exists)return;profilUid=id;const foto=await fb.firestore().collection("fotoProfil").doc(id).get();perbaruiIdentitas({...s.data(),fotoProfil:foto.exists?foto.data().data:""});
       }catch(e){}
     });}catch(e){}
   }
@@ -234,8 +234,10 @@
         const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const cv=document.createElement("canvas"),sc=Math.min(1,256/Math.max(im.width,im.height));cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);let q=.78;fotoBaru=cv.toDataURL("image/jpeg",q);while(fotoBaru.length>38000&&q>.35){q-=.08;fotoBaru=cv.toDataURL("image/jpeg",q);}if(fotoBaru.length>39000){isi.querySelector("#ltEditPesan").textContent="Ukuran foto masih terlalu besar. Coba foto lain.";return;}preview.innerHTML='<img src="'+fotoBaru+'" alt="Pratinjau foto">';};im.onerror=()=>{isi.querySelector("#ltEditPesan").textContent="Foto tidak dapat dibaca.";};im.src=rd.result;};rd.readAsDataURL(f);};
       isi.querySelector("#ltHapusFoto").onclick=()=>{fotoBaru="";preview.innerHTML='<span>'+rapi(nama.charAt(0).toUpperCase()||"?")+'</span>';};
       isi.querySelector("#ltSimpanProfil").onclick=async()=>{const nm=isi.querySelector("#ltNamaEdit").value.trim(),p=isi.querySelector("#ltEditPesan"),btn=isi.querySelector("#ltSimpanProfil");if(nm.length<2){p.textContent="Nama tampilan minimal 2 karakter.";return;}
-        btn.disabled=true;p.textContent="Menyimpan…";const patch={namaTampilan:nm,fotoProfil:fotoBaru||null};
-        try{await fb.firestore().collection("users").doc(profilUid).update(patch);profilAktif={...profilAktif,...patch};perbaruiIdentitas(profilAktif);p.textContent="Profil berhasil diperbarui.";setTimeout(tutupProfil,650);}
+        btn.disabled=true;p.textContent="Menyimpan…";
+        try{const db=fb.firestore(),batch=db.batch();batch.update(db.collection("users").doc(profilUid),{namaTampilan:nm});
+          const fotoRef=db.collection("fotoProfil").doc(profilUid);if(fotoBaru)batch.set(fotoRef,{data:fotoBaru,diperbarui:fb.firestore.FieldValue.serverTimestamp()});else if(foto)batch.delete(fotoRef);
+          await batch.commit();profilAktif={...profilAktif,namaTampilan:nm,fotoProfil:fotoBaru};perbaruiIdentitas(profilAktif);p.textContent="Profil berhasil diperbarui.";setTimeout(tutupProfil,650);}
         catch(e){p.textContent="Gagal menyimpan profil ("+(e.code||"error")+").";btn.disabled=false;}
       };
     }else{
