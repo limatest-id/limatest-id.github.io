@@ -51,33 +51,18 @@
     if(!HAL_GURU.includes(HALAMAN)||document.querySelector(".lt-nav"))return;
     const item=[["beranda","beranda.html","rumah","Beranda"],["guru","guru.html","buku","Bank soal"],["sesi","sesi.html","kalender","Jadwal"],["monitor","sesi.html","pantau","Monitor"]];
     if(me.peran==="admin")item.push(["admin","admin.html","grup","Data"]);
-    const n=document.createElement("nav");n.className="lt-nav";n.id="lt-sidebar";n.setAttribute("aria-label","Menu utama");
-    n.innerHTML=`<div class="lt-nav-head"><img src="logo.png?v=2" alt=""><div><b>Lima<em>test</em></b><small>SMP Negeri 5 Tangerang</small></div></div><div class="lt-nav-links">`+
-      item.map(([h,url,i,t])=>`<a href="${url}" data-h="${h}"${h===HALAMAN?' class="on" aria-current="page"':""}>${ik(i)}<span>${t}</span></a>`).join("")+`</div><div class="lt-nav-foot">Lima<em>test</em> · Ruang kerja</div>`;
+    const n=document.createElement("nav");n.className="lt-nav";n.id="lt-top-nav";n.setAttribute("aria-label","Navigasi utama");
+    n.innerHTML=`<div class="lt-nav-links">`+
+      item.map(([h,url,i,t])=>`<a href="${url}" data-h="${h}"${h===HALAMAN?' class="on" aria-current="page"':""}>${ik(i)}<span>${t}</span></a>`).join("")+`</div>`;
     n.querySelector('[data-h="monitor"]').onclick=async e=>{
       e.preventDefault();
       const tujuan=await tujuanMonitor(me);
       if(tujuan!==location.pathname.split("/").pop()+location.search)location.href=tujuan;
     };
-    const tombol=document.createElement("button");tombol.type="button";tombol.className="lt-menu-toggle";tombol.setAttribute("aria-controls","lt-sidebar");tombol.setAttribute("aria-expanded","true");tombol.setAttribute("aria-label","Tutup menu navigasi");tombol.innerHTML='<span></span><span></span><span></span>';
-    const h=document.querySelector("header.appbar");if(h)h.prepend(tombol);
-    const lapis=document.createElement("button");lapis.type="button";lapis.className="lt-nav-backdrop";lapis.setAttribute("aria-label","Tutup menu");
-    const mobile=()=>matchMedia("(max-width: 760px)").matches;
-    const tutup=()=>{document.body.classList.remove("lt-nav-mobile-open");tombol.setAttribute("aria-expanded","false");tombol.setAttribute("aria-label","Buka menu navigasi");};
-    const buka=()=>{document.body.classList.add("lt-nav-mobile-open");tombol.setAttribute("aria-expanded","true");tombol.setAttribute("aria-label","Tutup menu navigasi");};
-    tombol.onclick=()=>{
-      if(mobile()){document.body.classList.contains("lt-nav-mobile-open")?tutup():buka();return;}
-      document.body.classList.remove("lt-nav-mobile-open");
-      const ciut=document.body.classList.toggle("lt-nav-collapsed");
-      tombol.setAttribute("aria-expanded",String(!ciut));
-      tombol.setAttribute("aria-label",ciut?"Perluas menu navigasi":"Ciutkan menu navigasi");
-    };
-    lapis.onclick=tutup;
-    n.addEventListener("click",e=>{if(e.target.closest("a")&&mobile())tutup();});
-    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mobile())tutup();});
-    window.addEventListener("resize",()=>{if(!mobile())tutup();});
-    document.body.append(lapis,n);document.body.classList.add("lt-ada-nav");
-    if(mobile()){document.body.classList.remove("lt-nav-mobile-open");tombol.setAttribute("aria-expanded","false");tombol.setAttribute("aria-label","Buka menu navigasi");}
+    const h=document.querySelector("header.appbar");
+    if(h)h.insertAdjacentElement("afterend",n);
+    else document.body.insertBefore(n,document.querySelector("main"));
+    document.body.classList.add("lt-ada-nav");
   }
   // satu ujian berlangsung: langsung ke monitornya; selain itu ke daftar jadwal. Query hanya saat diketuk.
   async function tujuanMonitor(me){
