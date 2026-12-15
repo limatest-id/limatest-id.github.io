@@ -62,14 +62,22 @@
     const tombol=document.createElement("button");tombol.type="button";tombol.className="lt-menu-toggle";tombol.setAttribute("aria-controls","lt-sidebar");tombol.setAttribute("aria-expanded","true");tombol.setAttribute("aria-label","Tutup menu navigasi");tombol.innerHTML='<span></span><span></span><span></span>';
     const h=document.querySelector("header.appbar");if(h)h.prepend(tombol);
     const lapis=document.createElement("button");lapis.type="button";lapis.className="lt-nav-backdrop";lapis.setAttribute("aria-label","Tutup menu");
+    const mobile=()=>matchMedia("(max-width: 760px)").matches;
     const tutup=()=>{document.body.classList.remove("lt-nav-mobile-open");tombol.setAttribute("aria-expanded","false");tombol.setAttribute("aria-label","Buka menu navigasi");};
     const buka=()=>{document.body.classList.add("lt-nav-mobile-open");tombol.setAttribute("aria-expanded","true");tombol.setAttribute("aria-label","Tutup menu navigasi");};
-    tombol.onclick=()=>document.body.classList.contains("lt-nav-mobile-open")||document.body.classList.contains("lt-nav-collapsed")? (document.body.classList.contains("lt-nav-mobile-open")?tutup():document.body.classList.remove("lt-nav-collapsed")) : (matchMedia("(max-width: 760px)").matches?buka():document.body.classList.add("lt-nav-collapsed"));
+    tombol.onclick=()=>{
+      if(mobile()){document.body.classList.contains("lt-nav-mobile-open")?tutup():buka();return;}
+      document.body.classList.remove("lt-nav-mobile-open");
+      const ciut=document.body.classList.toggle("lt-nav-collapsed");
+      tombol.setAttribute("aria-expanded",String(!ciut));
+      tombol.setAttribute("aria-label",ciut?"Perluas menu navigasi":"Ciutkan menu navigasi");
+    };
     lapis.onclick=tutup;
-    n.addEventListener("click",e=>{if(e.target.closest("a")&&matchMedia("(max-width: 760px)").matches)tutup();});
-    document.addEventListener("keydown",e=>{if(e.key==="Escape")tutup();});
+    n.addEventListener("click",e=>{if(e.target.closest("a")&&mobile())tutup();});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mobile())tutup();});
+    window.addEventListener("resize",()=>{if(!mobile())tutup();});
     document.body.append(lapis,n);document.body.classList.add("lt-ada-nav");
-    if(matchMedia("(max-width: 760px)").matches){document.body.classList.remove("lt-nav-mobile-open");tombol.setAttribute("aria-expanded","false");tombol.setAttribute("aria-label","Buka menu navigasi");}
+    if(mobile()){document.body.classList.remove("lt-nav-mobile-open");tombol.setAttribute("aria-expanded","false");tombol.setAttribute("aria-label","Buka menu navigasi");}
   }
   // satu ujian berlangsung: langsung ke monitornya; selain itu ke daftar jadwal. Query hanya saat diketuk.
   async function tujuanMonitor(me){
