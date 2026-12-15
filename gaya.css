@@ -585,3 +585,58 @@ body.lt-ada-nav{padding-bottom:0!important;}
 body.lt-ada-nav .lt-kaki{padding-bottom:18px;}
 @media(max-width:520px){.lt-nav{gap:0;margin-bottom:14px;padding-top:4px;padding-bottom:4px}.lt-nav a{min-height:44px;font-size:.68rem}.lt-nav a .ic{width:20px;height:20px}}
 @media print{.lt-nav{display:none}}
+
+
+/* ---- header satu baris: identitas, navigasi, dan akun ---- */
+@media(min-width:901px){
+  body.lt-ada-nav header.appbar{flex-wrap:nowrap;gap:clamp(8px,1vw,16px);align-items:center}
+  body.lt-ada-nav header.appbar .tt{flex:0 1 auto;min-width:175px}
+  body.lt-ada-nav header.appbar .sp,
+  body.lt-ada-nav header.appbar .who{display:none!important}
+  body.lt-ada-nav header.appbar .lt-nav{
+    position:static;order:0;flex:1 1 auto;width:auto;max-width:none;min-width:0;
+    display:flex;align-items:center;justify-content:center;gap:clamp(2px,.5vw,8px);
+    margin:0;padding:0 4px;border:0;box-shadow:none;background:transparent;
+  }
+  body.lt-ada-nav header.appbar .lt-nav a{
+    flex:1 1 0;max-width:150px;min-width:0;min-height:42px;
+    flex-direction:row;gap:7px;padding:0 8px;border-radius:10px;
+    white-space:nowrap;font-size:clamp(11px,.8vw,13px);
+  }
+  body.lt-ada-nav header.appbar .lt-nav a .ic{width:19px;height:19px;flex:none}
+  body.lt-ada-nav header.appbar .lt-nav a.on{background:var(--field)}
+  body.lt-ada-nav header.appbar .lt-nav a.on span{border:0;padding:0}
+  body.lt-ada-nav header.appbar .lt-akun{margin-left:auto}
+  body.lt-ada-nav header.appbar{margin-bottom:18px}
+}
+@media(max-width:900px){
+  body.lt-ada-nav header.appbar{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+  body.lt-ada-nav header.appbar .tt{flex:1 1 130px;min-width:0}
+  body.lt-ada-nav header.appbar .lt-akun{order:2;margin-left:auto}
+  body.lt-ada-nav header.appbar .lt-nav{
+    position:static;order:3;flex:1 0 100%;width:100%;max-width:none;
+    display:flex;justify-content:space-around;gap:2px;
+    margin:0;padding:4px 0 0;border:0;border-top:1px solid var(--line);
+    box-shadow:none;background:transparent;
+  }
+  body.lt-ada-nav header.appbar .lt-nav a{
+    flex:1 1 0;max-width:none;min-width:0;min-height:38px;
+    flex-direction:row;gap:4px;padding:0 3px;font-size:clamp(10px,2.4vw,12px);
+    white-space:nowrap;
+  }
+  body.lt-ada-nav header.appbar .lt-nav a .ic{width:18px;height:18px;flex:none}
+  body.lt-ada-nav header.appbar .lt-nav a.on{background:var(--field)}
+  body.lt-ada-nav header.appbar .lt-nav a.on span{border:0;padding:0}
+  body.lt-ada-nav header.appbar .sp,
+  body.lt-ada-nav header.appbar .who{display:none!important}
+}
+@media(max-width:420px){
+  body.lt-ada-nav header.appbar{padding:8px 9px;gap:7px}
+  body.lt-ada-nav header.appbar .logo{width:34px;height:34px}
+  body.lt-ada-nav header.appbar .tt b{font-size:14px}
+  body.lt-ada-nav header.appbar .lt-akun-tombol{min-height:38px;gap:5px;padding-right:7px}
+  body.lt-ada-nav header.appbar .lt-akun-nama{max-width:88px;font-size:11px}
+  body.lt-ada-nav header.appbar .lt-avatar{width:30px;height:30px}
+  body.lt-ada-nav header.appbar .lt-nav a{font-size:10px;gap:3px}
+  body.lt-ada-nav header.appbar .lt-nav a .ic{width:16px;height:16px}
+}
