@@ -331,7 +331,7 @@ function mediaHtml(list){
   const navSiswa=document.createElement("nav");navSiswa.className="lt-nav";navSiswa.setAttribute("aria-label","Menu siswa");navSiswa.hidden=true;
   navSiswa.innerHTML=[["beranda","rumah","Beranda"],["latihan","catat","Latihan"],["nilai","nilai","Nilai"],["profil","profil","Profil"]]
     .map(([h,i,t])=>`<a href="${h==="latihan"?"latihan.html":"#"+h}" data-h="${h}">${LT.ik(i)}<span>${t}</span></a>`).join("");
-  document.body.appendChild(navSiswa);
+  LT.pasangNav(navSiswa);
   const aturNav=v=>{const tab=TAB_NAV[v]||null;navSiswa.hidden=!tab;document.body.classList.toggle("lt-ada-nav",!!tab);
     navSiswa.querySelectorAll("a").forEach(a=>{const on=a.dataset.h===tab;a.classList.toggle("on",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});};
   navSiswa.onclick=e=>{const a=e.target.closest("a[data-h]");if(!a||a.dataset.h==="latihan")return;e.preventDefault();

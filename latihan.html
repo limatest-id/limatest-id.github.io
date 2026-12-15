@@ -366,7 +366,7 @@ header.appbar button.keluar{display:none}
   navSiswa.innerHTML=[["beranda","ujian.html","rumah","Beranda"],["latihan","latihan.html","catat","Latihan"],["nilai","ujian.html#nilai","nilai","Nilai"],["profil","ujian.html#profil","profil","Profil"]]
     .map(([h,url,i,t])=>`<a href="${url}" data-h="${h}"${h==="latihan"?' class="on" aria-current="page"':""}>${LT.ik(i)}<span>${t}</span></a>`).join("");
   navSiswa.querySelector('[data-h="latihan"]').onclick=e=>{e.preventDefault();scrollTo(0,0);};
-  document.body.appendChild(navSiswa);
+  LT.pasangNav(navSiswa);
   function aturNav(on){navSiswa.hidden=!on;document.body.classList.toggle("lt-ada-nav",on);}
   aturNav(true);
   function bukaGrid(){$("grid").innerHTML=urut.map((qi,i)=>`<button data-i="${i}" class="${ragu[qi]?"r":jaw[qi]!=null?"j":""} ${i===cur?"c":""}">${i+1}</button>`).join("");$("ovGrid").hidden=false;}

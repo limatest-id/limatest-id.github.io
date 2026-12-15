@@ -714,3 +714,23 @@ header.appbar img.logo,body.lt-ada-nav header.appbar img.logo{width:clamp(46px,3
 header.appbar .tt b .lt-merk,body.lt-ada-nav header.appbar .tt b .lt-merk{font-size:clamp(26px,2.3vw,32px);line-height:1}
 header.appbar .tt>span,body.lt-ada-nav header.appbar .tt>span{font-size:clamp(12px,.95vw,13.5px);margin-top:3px;line-height:1.2}
 @media(max-width:600px){header.appbar .tt b .lt-merk,body.lt-ada-nav header.appbar .tt b .lt-merk{font-size:26px}header.appbar img.logo,body.lt-ada-nav header.appbar img.logo{width:44px;height:44px}}
+
+/* menu siswa: HP = bilah bawah (biru), komputer = bilah atas di bawah header */
+.lt-nav a.on,.lt-nav a.on span{color:#fff!important}
+.lt-nav a.on{background:var(--blue-d)!important;border-radius:12px}
+.lt-nav a.on span{border-bottom:0!important;padding-bottom:0!important}
+.lt-nav a:not(.on){color:var(--blue-d)}
+@media(max-width:900px){
+  body>.lt-nav{position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;max-width:none;margin:0;border:0;border-top:2px solid var(--blue-d);background:#fff;box-shadow:0 -4px 16px rgba(22,62,122,.1);padding:5px 6px calc(5px + env(safe-area-inset-bottom,0px))}
+  body>.lt-nav a{min-height:52px;max-width:none}
+  body:has(>.lt-nav:not([hidden])){padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:901px){
+  .wrap>.lt-nav,main>.lt-nav{position:sticky;top:10px;bottom:auto;width:100%;max-width:none;margin:0 0 18px;border:2px solid var(--blue-d);border-radius:16px;background:#fff;box-shadow:0 3px 0 var(--blue-d);padding:6px;gap:6px}
+  .wrap>.lt-nav a,main>.lt-nav a{max-width:none;flex:1 1 0;flex-direction:row;gap:8px;font-size:.95rem;min-height:46px}
+}
+/* header siswa: tanpa nav di dalamnya, jadi nama merek boleh melebar */
+body.lt-ada-nav .wrap>header.appbar .tt{flex:1 1 auto;max-width:none}
+body.lt-ada-nav .wrap>header.appbar .lt-akun{margin-left:auto}
+.wrap>header.appbar,body.lt-ada-nav .wrap>header.appbar{width:auto!important;max-width:none!important;margin:0 0 14px!important}
+.wrap>header.appbar,body.lt-ada-nav .wrap>header.appbar{display:flex!important;flex-wrap:nowrap;align-items:center}

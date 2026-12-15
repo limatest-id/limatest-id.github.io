@@ -247,7 +247,14 @@
     }
   }
 
-  window.LT={postit,warnaMapel,konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
+  function pasangNav(nav){
+    const mq=matchMedia("(min-width:901px)");
+    const taruh=()=>{const hd=document.querySelector(".wrap>header.appbar,main>header.appbar");
+      if(mq.matches&&hd){if(nav.previousElementSibling!==hd)hd.after(nav);}
+      else if(nav.parentNode!==document.body)document.body.appendChild(nav);};
+    taruh();(mq.addEventListener?mq.addEventListener("change",taruh):mq.addListener(taruh));
+  }
+  window.LT={pasangNav,postit,warnaMapel,konfirmasi,kelasRingkas,salin,yakinHapus,rumus,catatAktif,lalu,toast,sapaan,ik,salam,chipMapel,nelita,nelitaSapa,nelitaPembuka,lima,setWho:t=>{const w=document.getElementById("who");if(w)w.textContent=t;}};
   function kaki(){if(document.querySelector(".lt-kaki"))return;const f=document.createElement("footer");f.className="lt-kaki";f.textContent="© Tim IT & Kurikulum SMPN 5 Tangerang";document.body.appendChild(f);}
   // putaran memuat selama teks "Memeriksa akun..." tampil; hilang begitu teksnya diganti
   function memuat(){const g=document.getElementById("gateMsg");if(!g||!/Memeriksa/.test(g.textContent))return;
