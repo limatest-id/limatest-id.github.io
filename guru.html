@@ -66,7 +66,20 @@ details summary{cursor:pointer;font-weight:600}
 .q .vid{position:relative;width:100%;max-width:560px;aspect-ratio:16/9;margin:10px 0;border-radius:10px;overflow:hidden;background:#000}
 .q .vid.tt{aspect-ratio:9/16;max-width:325px}
 .q .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.qa{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.qa{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.menu-aksi{position:relative;display:inline-block;flex:none}
+.menu-aksi>summary{list-style:none;display:grid;place-items:center;width:38px;height:36px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font-size:23px;font-weight:700;line-height:1;cursor:pointer;user-select:none}
+.menu-aksi>summary::-webkit-details-marker{display:none}
+.menu-aksi>summary:focus-visible{outline:3px solid color-mix(in srgb,var(--brick) 35%,transparent);outline-offset:2px}
+.menu-aksi[open]>summary{background:var(--field);border-color:var(--brick)}
+.menu-aksi .menu-isi{position:absolute;right:0;top:calc(100% + 6px);z-index:15;min-width:174px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(29,43,94,.16);display:grid;gap:3px}
+.menu-aksi .menu-isi button{width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+.menu-aksi .menu-isi button:hover,.menu-aksi .menu-isi button:focus-visible{background:var(--field);outline:none}
+.menu-aksi .menu-isi button:disabled{opacity:.4;cursor:not-allowed}
+.menu-aksi .menu-isi button.bahaya{color:var(--danger)}
+.item .aksi{align-items:center}
+.item .menu-aksi .menu-isi{top:calc(100% + 5px)}
+@media(max-width:600px){.item{align-items:flex-start}.item .aksi{margin-left:auto}.menu-aksi .menu-isi{min-width:190px}}
 .ov{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,#000 55%,transparent);display:grid;place-items:center;padding:16px}
 .ov .card{width:100%;max-width:680px;max-height:92vh;overflow:auto;margin:0}
 textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:90px;resize:vertical}
@@ -604,8 +617,8 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
     const im=a=>a.map(x=>`<img src="${x}" alt="">`).join("");
     const labelKesulitan=x=>`<small class="sub" style="display:inline-block;margin:0 0 0 8px">Kategori: ${({mudah:"Mudah",sedang:"Sedang",hots:"HOTS",sulit:"HOTS"}[x.kesulitan]||"Sedang")}</small>`;
     const labelTipe=x=>`<small class="sub" style="display:inline-block;margin:0 0 0 8px">Tipe: ${x.w!=null?"Berbasis wacana":"Mandiri"}</small>`;
-    const aksi=(j,i,n)=>`<div class="qa"><button class="btn ghost sm" data-q="edit" data-j="${j}" data-i="${i}">Edit</button><button class="btn ghost sm" data-q="up" data-j="${j}" data-i="${i}" ${i===0?"disabled":""}>↑</button><button class="btn ghost sm" data-q="down" data-j="${j}" data-i="${i}" ${i===n-1?"disabled":""}>↓</button><button class="btn ghost sm" data-q="del" data-j="${j}" data-i="${i}">Hapus</button></div>`;
-    const wacHtml=wac.length?`<h2>Wacana</h2><p class="sub" style="margin:0 0 6px">Soal yang memakai wacana yang sama tampil berurutan di ujian; urutan kelompok diacak.</p>`+wac.map((w,k)=>`<div class="q wac ${w.masalah.length?"bad":""}"><span class="no"><i class="ic ic-buku" aria-hidden="true"></i> Wacana ${k+1}</span><small class="sub">dipakai soal: ${pg.map((x,i)=>x.w===k?i+1:0).filter(Boolean).join(", ")||"-"}</small><div style="white-space:pre-wrap;margin-top:6px">${esc(w.teks)}</div>${im(w.img||[])}${mediaHtml(w.media)}${w.masalah.length?`<div class="warn"><i class="ic ic-awas" aria-hidden="true"></i> ${esc(w.masalah.join(", "))}</div>`:""}<div class="qa"><button class="btn ghost sm" data-q="wedit" data-j="wacana" data-i="${k}">Edit</button><button class="btn ghost sm" data-q="wdel" data-j="wacana" data-i="${k}">Hapus</button></div></div>`).join("")+`<button class="btn ghost" data-q="wadd" data-j="wacana" style="margin:6px 0 10px">+ Tambah wacana</button>`:`<button class="btn ghost" data-q="wadd" data-j="wacana" style="margin:0 0 10px">+ Tambah wacana (teks bacaan untuk beberapa soal)</button>`;
+    const aksi=(j,i,n)=>`<div class="qa"><button class="btn ghost sm" data-q="edit" data-j="${j}" data-i="${i}">Edit</button><details class="menu-aksi"><summary aria-label="Tindakan lain untuk soal ${i+1}" title="Tindakan lain">⋯</summary><div class="menu-isi"><button type="button" data-q="up" data-j="${j}" data-i="${i}" ${i===0?"disabled":""}>↑ Pindahkan ke atas</button><button type="button" data-q="down" data-j="${j}" data-i="${i}" ${i===n-1?"disabled":""}>↓ Pindahkan ke bawah</button><button type="button" class="bahaya" data-q="del" data-j="${j}" data-i="${i}">Hapus soal</button></div></details></div>`;
+    const wacHtml=wac.length?`<h2>Wacana</h2><p class="sub" style="margin:0 0 6px">Soal yang memakai wacana yang sama tampil berurutan di ujian; urutan kelompok diacak.</p>`+wac.map((w,k)=>`<div class="q wac ${w.masalah.length?"bad":""}"><span class="no"><i class="ic ic-buku" aria-hidden="true"></i> Wacana ${k+1}</span><small class="sub">dipakai soal: ${pg.map((x,i)=>x.w===k?i+1:0).filter(Boolean).join(", ")||"-"}</small><div style="white-space:pre-wrap;margin-top:6px">${esc(w.teks)}</div>${im(w.img||[])}${mediaHtml(w.media)}${w.masalah.length?`<div class="warn"><i class="ic ic-awas" aria-hidden="true"></i> ${esc(w.masalah.join(", "))}</div>`:""}<div class="qa"><button class="btn ghost sm" data-q="wedit" data-j="wacana" data-i="${k}">Edit wacana</button><details class="menu-aksi"><summary aria-label="Tindakan lain untuk wacana ${k+1}" title="Tindakan lain">⋯</summary><div class="menu-isi"><button type="button" class="bahaya" data-q="wdel" data-j="wacana" data-i="${k}">Hapus wacana</button></div></details></div></div>`).join("")+`<button class="btn ghost" data-q="wadd" data-j="wacana" style="margin:6px 0 10px">+ Tambah wacana</button>`:`<button class="btn ghost" data-q="wadd" data-j="wacana" style="margin:0 0 10px">+ Tambah wacana (teks bacaan untuk beberapa soal)</button>`;
     $("qs").innerHTML=wacHtml+`<h2>Pilihan ganda</h2>`+(pg.map((x,i)=>`<div class="q ${x.masalah.length?"bad":""}"><span class="no">${i+1}.</span>${x.w!=null&&wac[x.w]?`<small class="wtag"><i class="ic ic-buku" aria-hidden="true"></i> Wacana ${x.w+1}</small> `:""}${br(x.q)}${labelKesulitan(x)}${labelTipe(x)}${im(x.img)}${mediaHtml(x.media)}
       <ul class="opsi">${x.opsi.map((o,j)=>`<li class="${j===x.kunci?"key":""}">${br(o.teks)}${im(o.img)}${o.tetap?' <small>(tetap di bawah)</small>':""}</li>`).join("")}</ul>
       ${x.masalah.length?`<div class="warn"><i class="ic ic-awas" aria-hidden="true"></i> ${esc(x.masalah.join(", "))}</div>`:""}${aksi("pg",i,pg.length)}</div>`).join("")||'<p class="sub">Belum ada soal pilihan ganda.</p>')
@@ -830,23 +843,26 @@ if(typeof module!=="undefined")module.exports={bacaSoal,bacaMedia};
       $("list").innerHTML=rows.length?rows.map(([id,x])=>`<div class="item"><div><b>${x.jenis==="UH"?esc(x.judul||"Ulangan Harian")+" · ":""}${esc(x.mapel)} · Kelas ${esc(x.jenjang)}</b>
         <small>${esc(x.periode)} · ${x.jumlahPG} PG, ${x.jumlahEssay} essay · ${esc(x.namaPembuat)}${x.dibuat?" · "+x.dibuat.toDate().toLocaleDateString("id-ID"):""}</small></div>
         <div class="aksi">${bolehUbah(x)
-          ?`<button class="btn ghost sm" data-edit="${esc(id)}">Buka &amp; edit</button>${(x.jenis||"PTS")!=="UH"&&(x.pembuat===uidSaya||me.peran==="admin")?`<button class="btn ghost sm" data-kolab="${esc(id)}"><i class="ic ic-grup" aria-hidden="true"></i> Kolaborator${(x.kolaborator||[]).length?" ("+x.kolaborator.length+")":""}</button>`:""}${(x.pembuat===uidSaya||me.peran==="admin")?`<button class="btn ghost sm" data-arsip="${esc(id)}" data-v="${x.arsip?"0":"1"}">${x.arsip?"Keluarkan dari arsip":"Arsipkan"}</button><button class="btn ghost sm" data-del="${esc(id)}" style="color:var(--danger)">Hapus</button>`:""}`
+          ?`<button class="btn sm" data-edit="${esc(id)}">Buka &amp; edit</button>${(x.pembuat===uidSaya||me.peran==="admin")?`<details class="menu-aksi"><summary aria-label="Tindakan lain untuk bank soal" title="Tindakan lain">⋯</summary><div class="menu-isi">${(x.jenis||"PTS")!=="UH"?`<button type="button" data-kolab="${esc(id)}"><i class="ic ic-grup" aria-hidden="true"></i> Kolaborator${(x.kolaborator||[]).length?" ("+x.kolaborator.length+")":""}</button>`:""}<button type="button" data-arsip="${esc(id)}" data-v="${x.arsip?"0":"1"}">${x.arsip?"Keluarkan dari arsip":"Arsipkan"}</button><button type="button" class="bahaya" data-del="${esc(id)}">Hapus bank soal</button></div></details>`:""}`
           :`<span class="sub" style="margin:0"><i class="ic ic-kunci" aria-hidden="true"></i> Hanya ${esc(x.namaPembuat||"pembuatnya")} yang bisa mengubah</span>`}</div></div>`).join(""):(nA?'<p class="sub">Semua bank soal ada di arsip.</p>':'<p class="sub">Belum ada soal.</p>');
     }catch(e){$("list").innerHTML=`<p class="msg">Gagal memuat: ${esc(e.code||e.message)}</p>`;}
   }
   $("lihatArsip").onchange=()=>muatDaftar();
   $("list").onclick=async e=>{
-    if(e.target.dataset?.edit)return bukaBank(e.target.dataset.edit);
-    if(e.target.dataset?.kolab){const id=e.target.dataset.kolab;const x=bankMap.get(id);if(x)bukaKolab(id,x);return;}
-    if(e.target.dataset?.arsip){const v=e.target.dataset.v==="1";e.target.disabled=true;
-      try{await db.collection("bankSoal").doc(e.target.dataset.arsip).update({arsip:v});muatDaftar();LT.toast(v?"Dipindah ke arsip":"Dikeluarkan dari arsip","ok");}catch(err){e.target.disabled=false;LT.toast("Gagal: "+(err.code||err.message),"gagal");}return;}
-    const id=e.target.dataset?.del;if(!id)return;
+    const b=e.target.closest("button[data-edit],button[data-kolab],button[data-arsip],button[data-del]");
+    if(!b)return;
+    const menu=b.closest("details.menu-aksi");if(menu)menu.open=false;
+    if(b.dataset.edit)return bukaBank(b.dataset.edit);
+    if(b.dataset.kolab){const id=b.dataset.kolab;const x=bankMap.get(id);if(x)bukaKolab(id,x);return;}
+    if(b.dataset.arsip){const v=b.dataset.v==="1";b.disabled=true;
+      try{await db.collection("bankSoal").doc(b.dataset.arsip).update({arsip:v});muatDaftar();LT.toast(v?"Dipindah ke arsip":"Dikeluarkan dari arsip","ok");}catch(err){b.disabled=false;LT.toast("Gagal: "+(err.code||err.message),"gagal");}return;}
+    const id=b.dataset.del;if(!id)return;
     if(!await LT.yakinHapus("bank soal ini","Soal, gambar, dan kunci jawabannya dihapus. Jadwal ujian yang memakai bank ini tidak bisa dinilai lagi."))return;
-    e.target.disabled=true;
+    b.disabled=true;
     try{
       const g=await db.collection("bankSoal").doc(id).collection("gambar").get();
-      const b=db.batch();g.forEach(d=>b.delete(d.ref));b.delete(db.collection("bankSoal").doc(id));b.delete(db.collection("kunciJawaban").doc(id));await b.commit();muatDaftar();LT.toast("Bank soal dihapus","ok");
-    }catch(err){e.target.disabled=false;LT.toast("Gagal menghapus","gagal");}
+      const batch=db.batch();g.forEach(d=>batch.delete(d.ref));batch.delete(db.collection("bankSoal").doc(id));batch.delete(db.collection("kunciJawaban").doc(id));await batch.commit();muatDaftar();LT.toast("Bank soal dihapus","ok");
+    }catch(err){b.disabled=false;LT.toast("Gagal menghapus","gagal");}
   };
 })();
 </script>
