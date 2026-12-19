@@ -141,7 +141,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const q=k?sesiRef.collection("peserta").where("kelas","==",k):sesiRef.collection("peserta");
     unsub=q.onSnapshot(s=>{const lama=peserta;peserta=new Map();s.forEach(d=>peserta.set(d.id,d.data()));
       if(!awal){const baru=[...peserta.entries()].filter(([u,p])=>(p.pelanggaran||0)>(lama.get(u)?.pelanggaran||0));
-        if(baru.length){bip(baru.some(([,p])=>p.status==="terkunci"));LT.toast("Pelanggaran: "+baru.map(([,p])=>p.nama+" ("+p.kelas+") ke-"+p.pelanggaran+(p.status==="terkunci"?", TERKUNCI":"")).join(" · "),"gagal");}}
+        if(baru.length){bip(baru.some(([,p])=>p.status==="terkunci"));LT.toast("Pelanggaran: "+baru.map(([,p])=>p.nama+" ("+p.kelas+") ke-"+((p.pelanggaran||0)+(p.pelanggaranLama||0))+(p.status==="terkunci"?", TERKUNCI":"")).join(" · "),"gagal");}}
       awal=false;gambar();if(UHE&&!essDigambar){essDigambar=true;gambarEssay();}else if(UHE){gambarEssay();}},e=>{$("nMsg").textContent="Gagal memuat peserta: "+(e.code||e.message);});
   }
   let actx=null;
@@ -218,7 +218,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const ids=new Set([...siswa.keys(),...peserta.keys()]),out=[];
     for(const id of ids){const s=siswa.get(id)||{},p=peserta.get(id);
       out.push({id,nama:p?.nama||s.nama||"?",nisn:p?.nisn||s.nisn||"",kelas:p?.kelas||s.kelas||"",status:p?.status||"belum",
-        dijawab:p?Object.keys(p.jawaban||{}).length:0,pelanggaran:p?.pelanggaran||0,nilai:p?.nilai??null,benar:p?.jumlahBenar??null,
+        dijawab:p?Object.keys(p.jawaban||{}).length:0,pelanggaran:(p?.pelanggaran||0)+(p?.pelanggaranLama||0),resetHP:p?.resetHP||0,nilai:p?.nilai??null,benar:p?.jumlahBenar??null,
         aktif:p?.terakhir?.toMillis?.()||0,hadir:hadirH[p?.kelas||s.kelas]?.[id]?1:0,hadirOleh:hadirH[p?.kelas||s.kelas]?.[id]?.oleh||"",kirim:p?.kirim?.toMillis?.()||0,p});}
     return out;
   }
@@ -247,7 +247,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <td>${r.p?`<button class="hd ${r.hadir?"ya":"cek"}" data-a="hadir" data-id="${r.id}" title="${r.hadir?"Ketuk untuk membatalkan":"Mengerjakan tapi belum dicek hadir di ruangan"}">${r.hadir?"✓ Hadir":'<i class="ic ic-awas" aria-hidden="true"></i> Cek'}</button>${r.hadir&&r.hadirOleh?`<small class="hdo">oleh ${esc(r.hadirOleh)}</small>`:""}`:'<span class="sub" style="font-size:12px">-</span>'}</td>
       <td><span class="tag t-${r.status}">${({belum:"belum masuk",essay:"tahap essay",mengerjakan:"mengerjakan PG"})[r.status]||r.status}</span></td>
       <td><span class="mini"><i style="width:${S.jumlahPG?r.dijawab/S.jumlahPG*100:0}%"></i></span>${r.dijawab}/${S.jumlahPG}</td>
-      <td class="n ${r.pelanggaran?"pel":""}">${r.pelanggaran}</td><td class="n">${r.nilai??"-"}</td>
+      <td class="n ${r.pelanggaran?"pel":""}">${r.pelanggaran}${r.resetHP?`<br><small title="Berapa kali HP direset">HP direset ${r.resetHP}×</small>`:""}</td><td class="n">${r.nilai??"-"}</td>
       <td>${r.aktif?(now-r.aktif<120000?"baru saja":jam(r.p.terakhir)):""}</td>
       <td>${r.status==="terkunci"?`<button class="btn sm" data-a="buka" data-id="${r.id}">Buka kunci</button> `:""}${r.p&&r.status!=="selesai"?`<button class="btn ghost sm" data-a="reset" data-id="${r.id}">Reset HP</button>`:""}</td></tr>`).join("")
       ||'<tr><td colspan="10" class="sub" style="padding:16px">Tidak ada data.</td></tr>';
@@ -328,8 +328,13 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const b=e.target.closest("button[data-a]");if(!b)return;b.disabled=true;
     const ref=sesiRef.collection("peserta").doc(b.dataset.id);
     try{
-      if(b.dataset.a==="buka"){const p=peserta.get(b.dataset.id);await ref.update({status:p?.kirimPG?"essay":"mengerjakan",dibukaGuru:FV.increment(1)});}
-      if(b.dataset.a==="reset")await ref.update({perangkat:null});
+      // Buka kunci: hitungan dikembalikan ke satu di bawah batas (pelanggaran berikutnya langsung mengunci lagi),
+      // dan kelebihannya dipindah ke pelanggaranLama supaya jumlah total tetap tercatat.
+      // Tanpa ini, pelanggaran berikutnya melewati batas, ditolak server, dan HP siswa terkunci tanpa terlihat di monitor.
+      if(b.dataset.a==="buka"){const p=peserta.get(b.dataset.id),batas=Math.max(1,+S.batasPelanggaran||3),sisa=batas-1,kini=+p?.pelanggaran||0;
+        await ref.update({status:p?.kirimPG?"essay":"mengerjakan",dibukaGuru:FV.increment(1),pelanggaran:Math.min(kini,sisa),pelanggaranLama:FV.increment(Math.max(0,kini-sisa))});}
+      if(b.dataset.a==="reset"){if(!await LT.konfirmasi("Reset HP peserta ini?","Ujian bisa dilanjutkan di HP lain. HP lama otomatis berhenti begitu HP baru masuk. Jawaban yang belum dikirim di HP lama tidak ikut pindah.","Reset HP")){b.disabled=false;return;}
+        await ref.update({perangkat:null,resetHP:FV.increment(1)});}
       if(b.dataset.a==="hadir"){const id=b.dataset.id,k=peserta.get(id)?.kelas,sdh=!!hadirH[k]?.[id];
         if(sdh)await hadirRef(k).update({["h."+id]:FV.delete()});else await hadirRef(k).set({tanggal:tglUjian(),kelas:k,h:{[id]:{oleh:namaSaya,jam:FV.serverTimestamp()}}},{merge:true});b.disabled=false;return;}
       b.textContent="✓";

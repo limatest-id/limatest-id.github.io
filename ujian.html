@@ -344,7 +344,7 @@ function mediaHtml(list){
   const show=v=>{if(v!=="vPilih")document.querySelector(".nelita-sapa")?.remove();VIEWS.forEach(x=>$(x).hidden=x!==v);$("pre").hidden=false;$("vUjian").hidden=true;aturNav(v);};
   const IKON={"🏁":"bendera","✅":"centang","🔒":"kunci","📱":"hp","⚠️":"awas","⏰":"bendera"};
   const SEDIH=["📱","⚠️","🔒"];
-  const info=(icon,judul,teks,essay,ringkas)=>{if(P&&["✅","⚠️","🏁"].includes(icon))teks+=` Pelanggaran: ${P.pelanggaran||0} kali.`;$("iIcon").innerHTML=SEDIH.includes(icon)?LT.nelita(icon==="📱"?"bingung":"kaget",110):(IKON[icon]?LT.ik(IKON[icon]):"")+(icon==="✅"?LT.nelita("senang",68)+'<span class="cap">TERKIRIM</span>':"");$("vInfo").classList.toggle("rayakan",icon==="✅");$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
+  const info=(icon,judul,teks,essay,ringkas)=>{if(P&&["✅","⚠️","🏁"].includes(icon))teks+=` Pelanggaran: ${(P.pelanggaran||0)+(P.pelanggaranLama||0)} kali.`;$("iIcon").innerHTML=SEDIH.includes(icon)?LT.nelita(icon==="📱"?"bingung":"kaget",110):(IKON[icon]?LT.ik(IKON[icon]):"")+(icon==="✅"?LT.nelita("senang",68)+'<span class="cap">TERKIRIM</span>':"");$("vInfo").classList.toggle("rayakan",icon==="✅");$("iJudul").textContent=judul;$("iTeks").textContent=teks;$("iEssay").hidden=!essay;
     $("iLk").hidden=$("iRing").hidden=!ringkas;
     if(ringkas)$("iRing").innerHTML=`<div><small>Dikirim pukul</small><b>${jam(sekarang())}</b></div><div><small>Soal PG dijawab</small><b>${ringkas.dijawab} / ${ringkas.total}</b></div><div><small>Ditandai ragu</small><b>${ringkas.ragu??0} soal</b></div>${ringkas.menit?`<div><small>Lama mengerjakan</small><b>${ringkas.menit} menit</b></div>`:""}`;
     show("vInfo");};
@@ -620,7 +620,8 @@ function mediaHtml(list){
           soal={
             pg:docs.slice(0,nPG).flatMap(d=>d.data()?.pg||[]),
             essay:docs.slice(nPG,nPG+nEssay).flatMap(d=>d.data()?.essay||[]),
-            wacana:(docs.slice(nPG+nEssay).flatMap(d=>d.data()?.wacana||[]).length?docs.slice(nPG+nEssay).flatMap(d=>d.data()?.wacana||[]):(meta.wacana||[]))
+            // Paket per siswa selalu menyimpan wacana di dokumen wacana_N (boleh kosong).
+            wacana:docs.slice(nPG+nEssay).flatMap(d=>d.data()?.wacana||[])
           };
           if(!soal.pg.length)throw new Error("Paket PG khusus akunmu kosong. Hubungi guru/pengawas.");
           paketIndividu=true;
@@ -660,6 +661,13 @@ function mediaHtml(list){
   function dengarPeserta(){
     unsubP?.();
     unsubP=pRef.onSnapshot(d=>{const x=d.data();if(!x)return;
+      // HP lain sudah mengambil alih akun ini (setelah pengawas menekan Reset HP): HP ini langsung berhenti.
+      if(x.perangkat&&x.perangkat!==dev){
+        if(P)P.perangkat=x.perangkat;
+        aktif=false;keluarUjian();unsubS?.();unsubS=null;unsubP?.();unsubP=null;
+        info("📱","Akun dipakai di perangkat lain","Ujian dilanjutkan di HP lain. HP ini dihentikan. Kalau ini keliru, lapor ke pengawas.");
+        return;
+      }
       if(x.status==="terkunci"&&aktif){aktif=false;keluarUjian();info("🔒","Ujian terkunci","Batas pelanggaran tercapai. Hubungi pengawas untuk membukanya.");}
       else if((x.status==="mengerjakan"||x.status==="essay")&&P?.status==="terkunci"){P=x;lanjut(x);}
       if(P)P.status=x.status;
@@ -688,7 +696,13 @@ function mediaHtml(list){
     try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}
     try{wake=await navigator.wakeLock?.request("screen");}catch(e){}
     // hemat kuota: perangkat sudah tercatat saat masuk; tulis ulang hanya bila HP direset pengawas
-    if(P?.perangkat!==dev){try{await pRef.update({perangkat:dev,terakhir:FV.serverTimestamp()});P.perangkat=dev;}catch(e){}}
+    // Dua HP yang menekan Mulai bersamaan: hanya satu yang diterima server; HP yang kalah berhenti di sini.
+    if(P?.perangkat!==dev){
+      try{await pRef.update({perangkat:dev,terakhir:FV.serverTimestamp()});P.perangkat=dev;}
+      catch(e){let pemilik=null;try{pemilik=(await pRef.get({source:"server"})).data()?.perangkat||null;}catch(e2){}
+        if(pemilik!==dev){keluarUjian();return info("📱","Akun dipakai di perangkat lain","Satu akun hanya boleh dipakai di satu HP. Minta pengawas mereset perangkatmu bila perlu.");}
+        P.perangkat=dev;}
+    }
     aturNav(null);$("pre").hidden=true;$("vUjian").hidden=false;sapa10=false;document.body.classList.add("fokus");$("uMapel").textContent=S.mapel;$("uMp").innerHTML=LT.chipMapel(S.mapel,true);$("bEss").hidden=!soal?.essay?.length;
     history.pushState({u:1},"");aktif=true;lastV=sekarang();cekJaringan();
     $("uMapel").textContent=namaUjian(S);$("essNote").textContent=isUH()?"Jawaban tersimpan di HP. Periksa kembali, lalu tekan Kirim Essay jika sudah yakin.":"Tulis jawaban di lembar kertas. Tetap di halaman ini sampai selesai.";
@@ -954,7 +968,7 @@ function mediaHtml(list){
       pRef.update({pelanggaran:FV.increment(1),terakhir:FV.serverTimestamp(),...(n>=S.batasPelanggaran?{status:"terkunci",...(tahap==="pg"?{jawaban:{...jaw},ragu:[...ragu]}:{})}:{})}).catch(()=>{});
       db.collection("logPelanggaran").add({uid:user.uid,sesi:S.id,nama:me.nama,kelas:me.kelas,jenis,ke:n,waktu:FV.serverTimestamp()}).catch(()=>{});
     }catch(e){}
-    if(n>=S.batasPelanggaran){aktif=false;setTimeout(diamkan,8000);keluarUjian();info("🔒","Ujian terkunci",`Kamu keluar dari halaman ujian ${n} kali. Hubungi pengawas untuk membukanya.`);return;}
+    if(n>=S.batasPelanggaran){aktif=false;setTimeout(diamkan,8000);keluarUjian();info("🔒","Ujian terkunci",`Pelanggaran sudah ${n+(P.pelanggaranLama||0)} kali. Hubungi pengawas untuk membukanya.`);return;}
     $("wNel").innerHTML=LT.nelita("bingung",84);$("wInfo").textContent=`Pelanggaran ${n} dari ${S.batasPelanggaran}. Jika mencapai ${S.batasPelanggaran}, ujian terkunci.`;$("ovWarn").hidden=false;
   }
   $("wOk").onclick=async()=>{diamkan();$("ovWarn").hidden=true;lastV=sekarang();if(APP&&aktif&&!APP.terkunci()){jedaSemat=sekarang()+20000;APP.kunci();}try{await document.documentElement.requestFullscreen?.({navigationUI:"hide"});}catch(e){}};
