@@ -6,6 +6,15 @@
 <title>limatest - Periode & Penugasan</title>
 <link rel="stylesheet" href="gaya.css">
 <style>
+.alurPn ol{list-style:none;counter-reset:lk;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.alurPn li{counter-increment:lk;position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 12px 10px 48px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.alurPn li::before{content:counter(lk);position:absolute;left:12px;top:10px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#EEF2FA;color:var(--ink)}
+.alurPn li.ok::before{content:"✓";background:#D9F2E3;color:#1C7A45}
+.alurPn li b{flex:1 1 100%}.alurPn li>span{flex:1 1 200px;font-size:14px;color:var(--muted)}
+.btn.kecil{min-height:36px;padding:5px 14px;font-size:14px}
+.unggah{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:12px 0 4px;padding:22px 14px;border:2px dashed #B9C6E4;border-radius:16px;background:#F7F9FE;text-align:center;cursor:pointer}
+.unggah:hover{background:#EEF3FD}.unggah b{font-size:17px}.unggah span{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.unggah.ada{border-color:#6FBF8E;background:#F1FAF4}.unggah input{position:absolute;width:1px;height:1px;opacity:0}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;padding:20px max(4vw,16px) 48px}
 main{max-width:1050px;margin:0 auto}h1{font-size:29px;margin:0 0 5px}h2{font-size:19px;margin:0 0 8px}
@@ -33,14 +42,21 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
 <section id="app" hidden>
   <nav class="tabs" aria-label="Modul penugasan">
     <button data-tab="periode" aria-selected="true">Periode</button>
-    <button data-tab="penugasan" aria-selected="false">Penugasan</button>
-    <button data-tab="impor" aria-selected="false">Impor Data</button>
+    <button data-tab="impor" aria-selected="false">⬆ Unggah Excel</button>
+    <button data-tab="penugasan" aria-selected="false">Daftar penugasan</button>
     <button data-tab="template" aria-selected="false">Template & Panduan</button>
     <button data-tab="skbm" aria-selected="false">SKBM</button>
   </nav>
   <h1>Periode & penugasan guru</h1>
   <p class="sub">Kelola periode, SKBM, dan penugasan guru. Semua perubahan dicatat sebagai riwayat.</p>
-  <div class="card"><div class="row"><b>Periode aktif:</b><span class="tag" id="periodeAktif">Belum dipilih</span><span class="grow"></span><a href="admin.html">Kelola akun guru</a></div></div>
+  <div class="card alurPn">
+    <div class="row"><b>Periode aktif:</b><span class="tag" id="periodeAktif">Belum dipilih</span><span class="grow"></span><a href="admin.html">Kelola akun guru</a></div>
+    <ol>
+      <li id="lk1"><b>Buat & aktifkan periode</b><span>Di tab Periode, buat periode lalu ketuk “Jadikan aktif”.</span></li>
+      <li id="lk2"><b>Isi template</b><span>Satu baris = satu guru (NIP), satu mapel, satu kelas.</span><button class="btn ghost kecil" type="button" id="unduhTemplate2">Unduh template</button></li>
+      <li id="lk3"><b>Unggah Excel penugasan</b><span>Guru langsung bisa memilih kelasnya saat menjadwalkan ujian.</span><button class="btn kecil" type="button" id="keUnggah">Unggah sekarang</button></li>
+    </ol>
+  </div>
 
   <section id="view-periode">
     <div class="card">
@@ -67,8 +83,10 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
 
   <section id="view-impor" hidden>
     <div class="card">
-      <h2>Impor penugasan dari Excel</h2>
-      <div class="grid"><div class="field"><label for="imporPeriode">Periode tujuan</label><select id="imporPeriode"></select></div><div class="field"><label for="fileImpor">Pilih file Excel</label><input id="fileImpor" type="file" accept=".xlsx,.xls"></div></div>
+      <h2>Unggah penugasan guru</h2>
+      <div class="field"><label for="imporPeriode">Periode tujuan</label><select id="imporPeriode"></select></div>
+      <label class="unggah" for="fileImpor"><b>📄 Pilih file Excel penugasan</b><span id="namaFileImpor">Ketuk di sini untuk memilih file .xlsx</span><input id="fileImpor" type="file" accept=".xlsx,.xls"></label>
+      <p class="note">Belum punya file? <a href="#" id="unduhTemplate3">Unduh template</a> atau <a href="#" id="unduhContoh3">template berisi contoh</a>.</p>
       <p class="note">Satu baris harus mewakili satu guru, satu mapel, satu jenjang, dan satu kelas. Identitas guru dicocokkan dengan NIP akun Limatest.</p>
       <div class="row"><button class="btn" id="periksaImpor" disabled>Periksa & tampilkan pratinjau</button><button class="btn ghost" id="simpanImpor" disabled>Simpan penugasan valid</button></div>
       <div class="stats" id="imporStats"></div><p class="msg" id="imporMsg"></p>
@@ -143,7 +161,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
   }
   auth.onAuthStateChanged(async u=>{
     if(!u){$("gateMsg").textContent="Silakan login dengan akun ADMIN.";return;}
-    try{const me=await identitas(u);LT.setWho(LT.sapaan(me));LT.catatAktif(db,adminUid);$("gate").hidden=true;$("app").hidden=false;await muatSemua();}
+    try{const me=await identitas(u);LT.setWho(LT.sapaan(me));LT.catatAktif(db,adminUid);$("gate").hidden=true;$("app").hidden=false;await muatSemua();if(location.hash==="#unggah")tab("impor");}
     catch(e){$("gateMsg").textContent=e.code||e.message;}
   });
   // Bangun ulang grant otorisasi dari slot periode. Ini juga memigrasikan
@@ -185,6 +203,9 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
     const ap=periode.find(x=>x.id===aid);
     $("periodeAktif").textContent=ap?ap.kode:"Belum dipilih";
     isiPeriodeSelect();gambarPeriode();
+    if(ap)$("imporPeriode").value=ap.id;
+    $("lk1").classList.toggle("ok",!!ap);
+    try{const ada=aid?!(await db.collection("slotPenugasan").where("periodeId","==",aid).limit(1).get()).empty:false;$("lk3").classList.toggle("ok",ada);$("lk2").classList.toggle("ok",ada);}catch(e){}
   }
   function isiPeriodeSelect(){
     ["filterPeriode","imporPeriode","skbmPeriode"].forEach(id=>{
@@ -217,14 +238,16 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
     });await muatSemua();}
     catch(e){LT.toast("Gagal mengaktifkan periode: "+(e.code||e.message),"gagal");}
   }
-  $("unduhTemplate").onclick=()=>buatTemplate(false);$("unduhContoh").onclick=()=>buatTemplate(true);
+  $("unduhTemplate").onclick=()=>buatTemplate(false);$("unduhTemplate2").onclick=()=>buatTemplate(false);
+  $("unduhTemplate3").onclick=e=>{e.preventDefault();buatTemplate(false);};$("unduhContoh3").onclick=e=>{e.preventDefault();buatTemplate(true);};
+  $("keUnggah").onclick=()=>{tab("impor");$("view-impor").scrollIntoView({behavior:"smooth",block:"start"});};$("unduhContoh").onclick=()=>buatTemplate(true);
   function buatTemplate(contoh){
     const data=[["NIP","Nama Guru","Mata Pelajaran","Jenjang","Kelas","Tanggal Efektif (opsional)"]];
     if(contoh)data.push(["198501012010011001","Nama Guru Contoh","Informatika","IX","9A"],["198501012010011001","Nama Guru Contoh","Informatika","IX","9B"]);
     const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(data);ws["!cols"]=[{wch:23},{wch:32},{wch:28},{wch:12},{wch:10},{wch:25}];XLSX.utils.book_append_sheet(wb,ws,"Penugasan");
     XLSX.writeFile(wb,contoh?"Template_Penugasan_Contoh.xlsx":"Template_Penugasan_Guru.xlsx");
   }
-  $("fileImpor").onchange=e=>{fileAktif=e.target.files[0]||null;$("periksaImpor").disabled=!fileAktif;pratinjau=[];$("simpanImpor").disabled=true;};
+  $("fileImpor").onchange=e=>{fileAktif=e.target.files[0]||null;$("namaFileImpor").textContent=fileAktif?fileAktif.name:"Ketuk di sini untuk memilih file .xlsx";document.querySelector(".unggah").classList.toggle("ada",!!fileAktif);$("periksaImpor").disabled=!fileAktif;pratinjau=[];$("simpanImpor").disabled=true;};
   $("periksaImpor").onclick=async()=>{
     const pid=$("imporPeriode").value,pTujuan=periode.find(p=>p.id===pid);if(!pid||!fileAktif)return pesan("imporMsg","Pilih periode dan file Excel.");if(!pTujuan||pTujuan.status==="arsip")return pesan("imporMsg","Periode arsip tidak dapat menerima impor baru.");
     $("periksaImpor").disabled=true;pesan("imporMsg","Membaca file dan memeriksa akun guru…");
