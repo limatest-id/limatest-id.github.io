@@ -136,8 +136,10 @@ body.lt-app .lt-toast{max-width:min(560px,calc(100vw - 28px));text-align:center}
   body.lt-ada-nav header.appbar>.lt-akun .lt-avatar{width:30px;height:30px}
   body.lt-ada-nav header.appbar>.lt-akun .lt-akun-nama{display:none}
   body.lt-ada-nav header.appbar>.lt-akun .lt-chevron{font-size:13px}
-  body.lt-ada-nav header.appbar>.lt-nav{gap:1px;padding-top:6px}
-  body.lt-ada-nav header.appbar>.lt-nav a{min-height:44px;font-size:10px;gap:2px}
+  body.lt-ada-nav header.appbar>.lt-nav{gap:2px;padding-top:6px;align-items:stretch}
+  body.lt-ada-nav header.appbar>.lt-nav a{flex:1 1 0;min-width:0;padding:4px 1px;min-height:46px;font-size:10.5px;gap:2px;
+    white-space:normal;text-align:center;line-height:1.05;justify-content:flex-start}
+  body.lt-ada-nav header.appbar>.lt-nav a span{display:block;overflow-wrap:anywhere}
   body.lt-ada-nav header.appbar>.lt-nav a .ic{width:18px;height:18px}
 }
 /* The exam canvas keeps its own focused layout; shared focus and type rules remain. */

@@ -210,7 +210,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   function gambarKelas(){
     const b=bankTerpilih()[0];if(!b){$("kelas").innerHTML="";return;}
     const tersedia=me.peran==="admin"?[..."ABCDEFGHIJ".split("").map(h=>b.jenjang+h),...(String(b.jenjang)==="9"?["9K"]:[]) ]:(kelasDiampu[b.mapel]||[]).filter(k=>k.startsWith(String(b.jenjang)));
-    $("kelas").innerHTML=tersedia.length?tersedia.map(k=>`<label${k.endsWith("K")?' title="Kelas uji coba (khusus ADMIN)"':""}><input type="checkbox" value="${esc(k)}" ${k.endsWith("K")?"":"checked"}>${esc(k)}${k.endsWith("K")?" (uji)":""}</label>`).join(""):'<p class="sub">Tidak ada penugasan aktif untuk mata pelajaran dan jenjang ini. Hubungi ADMIN untuk memeriksa periode penugasan.</p>';
+    $("kelas").innerHTML=tersedia.length?tersedia.map(k=>`<label${k.endsWith("K")?' title="Kelas uji coba (khusus ADMIN)"':""}><input type="checkbox" value="${esc(k)}" ${k.endsWith("K")?"":"checked"}>${esc(k)}${k.endsWith("K")?" (uji)":""}</label>`).join(""):(!periodeAktifId?'<p class="sub">Belum ada <b>periode penugasan yang aktif</b>. ADMIN perlu membuat dan mengaktifkan periode di menu Penugasan, lalu mengimpor penugasan guru.</p>':'<p class="sub">Akun ini belum punya penugasan <b>'+esc(b.mapel)+' kelas '+esc(b.jenjang)+'</b> pada periode aktif. Minta ADMIN menambahkan baris penugasan (NIP, mapel, kelas) di menu Penugasan.</p>');
     const ag=agamaDari(b.mapel);
     $("agamaNote").textContent=ag?`Mapel agama: hanya peserta didik beragama ${ag} di kelas terpilih yang melihat sesi ini.`:"";
   }
