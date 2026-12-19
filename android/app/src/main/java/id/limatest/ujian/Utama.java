@@ -21,6 +21,14 @@ import android.os.Build;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.content.ContentValues;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.widget.Toast;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -253,7 +261,30 @@ public class Utama extends Activity {
 
   /** Dipanggil dari JavaScript sebagai window.LimatestApp.xxx() */
   class Jembatan {
-    @JavascriptInterface public String versi() { return "3"; }
+    @JavascriptInterface public String versi() { return "4"; }
+    /** Simpan berkas (mis. Excel dari XLSX.writeFile) ke folder Download. */
+    @JavascriptInterface public boolean simpanFile(String nama, String base64, String mime) {
+      try {
+        String n = nama == null ? "limatest.xlsx" : nama.replaceAll("[\\\\/:*?\"<>|]", "_");
+        byte[] data = Base64.decode(base64, Base64.DEFAULT);
+        if (Build.VERSION.SDK_INT >= 29) {
+          ContentValues cv = new ContentValues();
+          cv.put(MediaStore.Downloads.DISPLAY_NAME, n);
+          cv.put(MediaStore.Downloads.MIME_TYPE, mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
+          cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+          Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+          if (u == null) return false;
+          try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(data); }
+        } else {
+          File d = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+          if (d == null) return false;
+          d.mkdirs();
+          try (FileOutputStream o = new FileOutputStream(new File(d, n))) { o.write(data); }
+        }
+        runOnUiThread(() -> Toast.makeText(Utama.this, "Tersimpan di folder Download: " + n, Toast.LENGTH_LONG).show());
+        return true;
+      } catch (Exception e) { return false; }
+    }
     @JavascriptInterface public boolean earphone() { return adaEarphone(); }
     @JavascriptInterface public void bunyiTit(int n) { tit(Math.max(1, Math.min(n, 6))); }
     @JavascriptInterface public void sireneNyala() { sireneMulai(); }

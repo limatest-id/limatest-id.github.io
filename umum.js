@@ -303,4 +303,15 @@
     };
   })();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  // Aplikasi Android (WebView) tidak bisa mengunduh blob, jadi XLSX.writeFile dialihkan ke jembatan aplikasi.
+  function pasangUnduhApp(){
+    const app=window.LimatestApp,X=window.XLSX;if(!app||!X||X.__ltApp)return;X.__ltApp=true;
+    X.writeFile=(wb,nama,opsi={})=>{
+      if(typeof app.simpanFile!=="function"){toast("Unduhan belum didukung versi aplikasi ini. Perbarui aplikasi Limatest atau buka lewat Chrome.","gagal");return;}
+      const b64=X.write(wb,{...opsi,bookType:opsi.bookType||"xlsx",type:"base64"});
+      if(!app.simpanFile(String(nama||"limatest.xlsx"),b64,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))toast("Gagal menyimpan file ke folder Download.","gagal");
+    };
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",pasangUnduhApp);else pasangUnduhApp();
+  window.addEventListener("load",pasangUnduhApp);
 })();
